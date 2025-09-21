@@ -1,0 +1,13 @@
+name: main.yml
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  call-build-and-test:
+    uses: lucasdistasi/ci-workflows/.github/workflows/build-and-test.yml@main
