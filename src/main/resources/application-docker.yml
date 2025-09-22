@@ -1,0 +1,5 @@
+cedears-service-client:
+  mp-rest:
+    url: "http://cedears-service:8054"
+    connectTimeout: 5000
+    readTimeout: 5000

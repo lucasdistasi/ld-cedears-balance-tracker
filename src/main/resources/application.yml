@@ -15,3 +15,9 @@ mp:
 quarkus:
   http:
     port: 8055
+
+cedears-service-client:
+  mp-rest:
+    url: "http://localhost:8054"
+    connectTimeout: 5000
+    readTimeout: 5000
