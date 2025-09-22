@@ -1,17 +1,3 @@
-greeting:
-  message: "hello"
-mp:
-  messaging:
-    outgoing:
-      words-out:
-        topic: "words"
-    incoming:
-      words-in:
-        auto:
-          offset:
-            reset: "earliest"
-        topic: "words"
-
 quarkus:
   http:
     port: 8055
