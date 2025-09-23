@@ -1,3 +1,5 @@
+val lombokVersion = "1.18.42"
+
 plugins {
     java
     id("io.quarkus")
@@ -13,6 +15,10 @@ val quarkusPlatformArtifactId: String by project
 val quarkusPlatformVersion: String by project
 
 dependencies {
+    annotationProcessor("org.projectlombok:lombok:$lombokVersion")
+
+    compileOnly("org.projectlombok:lombok:$lombokVersion")
+
     implementation(enforcedPlatform("${quarkusPlatformGroupId}:${quarkusPlatformArtifactId}:${quarkusPlatformVersion}"))
     implementation("io.quarkus:quarkus-rest")
     implementation("io.quarkus:quarkus-info")
