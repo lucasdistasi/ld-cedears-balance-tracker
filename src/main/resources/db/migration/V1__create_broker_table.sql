@@ -1,0 +1,5 @@
+CREATE TABLE brokers
+(
+    id   BIGSERIAL PRIMARY KEY,
+    name VARCHAR(32) NOT NULL UNIQUE
+);
