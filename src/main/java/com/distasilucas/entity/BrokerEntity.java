@@ -22,7 +22,7 @@ import java.util.List;
 @NoArgsConstructor
 public class BrokerEntity extends PanacheEntity {
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true, length = 32)
     private String name;
 
     @ToString.Exclude
@@ -31,5 +31,10 @@ public class BrokerEntity extends PanacheEntity {
 
     public BrokerEntity(String name) {
         this.name = name.toUpperCase();
+    }
+
+    public BrokerEntity(Long id, String name) {
+        this.id = id;
+        this.name = name;
     }
 }

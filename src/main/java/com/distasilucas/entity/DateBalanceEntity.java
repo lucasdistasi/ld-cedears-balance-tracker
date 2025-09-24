@@ -20,10 +20,10 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class DateBalanceEntity extends PanacheEntity {
 
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal balance;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private LocalDate date;
 
     public DateBalanceEntity(BigDecimal balance, LocalDate date) {
