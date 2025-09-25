@@ -4,7 +4,7 @@ quarkus:
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:admin}
     jdbc:
-      url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${CEDEARS_DB:cedears_balance_db}
+      url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${CEDEARS_BALANCE_DB:cedears_balance_db}
   flyway:
     locations: classpath:db/migration
     migrate-at-start: true
