@@ -1,0 +1,5 @@
+CREATE TABLE brokers
+(
+    id   UUID PRIMARY KEY,
+    name VARCHAR(32) NOT NULL UNIQUE
+);
