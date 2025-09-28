@@ -33,7 +33,7 @@ class BrokerServiceTest {
     }
 
     @Test
-    void shouldFindBrokerById() {
+    void shouldReturnBrokerById() {
         var broker = TestUtils.brokerEntity();
 
         when(brokerRepositoryMock.findOptionalById(BROKER_ID)).thenReturn(Optional.of(broker));
