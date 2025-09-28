@@ -22,34 +22,34 @@ import static org.mockito.Mockito.when;
 class CedearsServiceTest {
 
     @Mock
-    private CedearsServiceClient cedearsServiceClient;
+    private CedearsServiceClient cedearsServiceClientMock;
     private CedearsService cedearsService;
 
     @BeforeEach
     void setup() {
-        cedearsService = new CedearsService(cedearsServiceClient);
+        cedearsService = new CedearsService(cedearsServiceClientMock);
     }
 
     @Test
     void shouldReturnCedearByTicker() {
         var cedear = TestUtils.cedear();
 
-        when(cedearsServiceClient.findById("SPY")).thenReturn(cedear);
+        when(cedearsServiceClientMock.findById("SPY")).thenReturn(cedear);
 
         var result = cedearsService.findByTicker("SPY");
 
         assertEquals(cedear, result);
-        verify(cedearsServiceClient).findById("SPY");
+        verify(cedearsServiceClientMock).findById("SPY");
     }
 
     @Test
     void shouldThrowApiExceptionWhenTickerNotFound() {
-        when(cedearsServiceClient.findById("IDK")).thenReturn(null);
+        when(cedearsServiceClientMock.findById("IDK")).thenReturn(null);
 
         var exception = assertThrows(ApiException.class, () -> cedearsService.findByTicker("IDK"));
 
         assertEquals("Cedear [IDK] not found", exception.getMessage());
-        verify(cedearsServiceClient).findById("IDK");
+        verify(cedearsServiceClientMock).findById("IDK");
     }
 
     @Test
@@ -57,23 +57,23 @@ class CedearsServiceTest {
         var cedears = List.of(TestUtils.cedear());
         var tickers = List.of("SPY");
 
-        when(cedearsServiceClient.findAll(tickers)).thenReturn(cedears);
+        when(cedearsServiceClientMock.findAll(tickers)).thenReturn(cedears);
 
         var result = cedearsService.findAllByTickers(tickers);
 
         assertEquals(1, result.size());
-        verify(cedearsServiceClient).findAll(tickers);
+        verify(cedearsServiceClientMock).findAll(tickers);
     }
 
     @Test
     void shouldReturnEmptyWhenRetrievingAllCedearsByTickers() {
         var tickers = List.of("SPY");
 
-        when(cedearsServiceClient.findAll(tickers)).thenReturn(Collections.emptyList());
+        when(cedearsServiceClientMock.findAll(tickers)).thenReturn(Collections.emptyList());
 
         var result = cedearsService.findAllByTickers(tickers);
 
         assertTrue(result.isEmpty());
-        verify(cedearsServiceClient).findAll(tickers);
+        verify(cedearsServiceClientMock).findAll(tickers);
     }
 }
