@@ -21,13 +21,6 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
         return findByIdOptional(id);
     }
 
-    public Optional<BrokerEntity> findOptionalByName(String name) {
-        log.info("Searching Optional<BrokerEntity> in database by name {}", name);
-
-        return find("name", name.toUpperCase())
-                .firstResultOptional();
-    }
-
     public List<BrokerEntity> findAllBrokers() {
         log.info("Searching List<BrokerEntity> in database");
 
@@ -35,17 +28,29 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
     }
 
     public BrokerEntity save(BrokerEntity entity) {
-        log.info("Saving broker in database {}", entity);
+        var brokerName = entity.getName().toUpperCase();
+        var result = find("name", brokerName).firstResultOptional();
+
+        if (result.isPresent()) {
+            var message = String.format("Broker with name %s already exists", brokerName);
+            throw new ApiException(message, Response.Status.BAD_REQUEST);
+        }
 
         persist(entity);
+        log.info("Saved Broker {}", entity);
 
         return entity;
     }
 
     public BrokerEntity update(UUID id, String name) {
-        log.info("Updating broker in database with id {}", id);
-
         var nameUpperCase = name.toUpperCase();
+        var exists = find("name", nameUpperCase).firstResultOptional();
+
+        if (exists.isPresent()) {
+            var message = String.format("Broker with name %s already exists", nameUpperCase);
+            throw new ApiException(message, Response.Status.BAD_REQUEST);
+        }
+
         var result = update("name = ?1 where id = ?2", nameUpperCase, id);
 
         if (result == 0) {

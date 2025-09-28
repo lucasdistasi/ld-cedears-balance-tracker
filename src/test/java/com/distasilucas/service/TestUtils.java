@@ -9,6 +9,8 @@ import java.util.UUID;
 
 public class TestUtils {
 
+    public static final UUID BROKER_ID = UUID.fromString("b1767d88-1f8f-4245-87fc-ac10cb2ffb6c");
+
     public static Cedear cedear() {
         return new Cedear(
                 "SPY",

@@ -12,8 +12,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
+import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,42 +34,42 @@ class BrokerServiceTest {
 
     @Test
     void shouldFindBrokerById() {
-        var id = UUID.fromString("b1767d88-1f8f-4245-87fc-ac10cb2ffb6c");
         var broker = TestUtils.brokerEntity();
 
-        when(brokerRepositoryMock.findOptionalById(id)).thenReturn(Optional.of(broker));
+        when(brokerRepositoryMock.findOptionalById(BROKER_ID)).thenReturn(Optional.of(broker));
 
-        var result = brokerService.findById(id);
+        var result = brokerService.findById(BROKER_ID);
 
         assertEquals(broker, result);
-        verify(brokerRepositoryMock).findOptionalById(id);
+        verify(brokerRepositoryMock).findOptionalById(BROKER_ID);
     }
 
     @Test
     void shouldThrowApiExceptionWhenBrokerNotFound() {
-        var id = UUID.fromString("b1767d88-1f8f-4245-87fc-ac10cb2ffb6c");
+        when(brokerRepositoryMock.findOptionalById(BROKER_ID)).thenReturn(Optional.empty());
 
-        when(brokerRepositoryMock.findOptionalById(id)).thenReturn(Optional.empty());
-
-        var exception = assertThrows(ApiException.class, () -> brokerService.findById(id));
+        var exception = assertThrows(ApiException.class, () -> brokerService.findById(BROKER_ID));
 
         assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getStatusCode());
         assertEquals("Broker with id [b1767d88-1f8f-4245-87fc-ac10cb2ffb6c] not found", exception.getMessage());
-        verify(brokerRepositoryMock).findOptionalById(id);
+        verify(brokerRepositoryMock).findOptionalById(BROKER_ID);
     }
 
     @Test
     void shouldRetrieveAllBrokers() {
-        when(brokerRepositoryMock.findAllBrokers()).thenReturn(List.of(TestUtils.brokerEntity()));
+        var brokerEntity = TestUtils.brokerEntity();
+
+        when(brokerRepositoryMock.findAllBrokers()).thenReturn(List.of(brokerEntity));
 
         var result = brokerService.findAll();
 
         assertEquals(1, result.size());
+        assertEquals(List.of(brokerEntity), result);
         verify(brokerRepositoryMock).findAllBrokers();
     }
 
     @Test
-    void shouldReturnEmptyWhenRetrieveAllBrokers() {
+    void shouldReturnEmptyWhenRetrievingAllBrokers() {
         when(brokerRepositoryMock.findAllBrokers()).thenReturn(Collections.emptyList());
 
         var result = brokerService.findAll();
