@@ -1,0 +1,20 @@
+package com.distasilucas.service;
+
+import com.distasilucas.model.external.Cedear;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+public class TestUtils {
+
+    public static Cedear cedear() {
+        return new Cedear(
+                "SPY",
+                "50000",
+                new BigDecimal("1.25"),
+                20L,
+                "RAVA",
+                LocalDateTime.of(2025, 9, 26, 16, 0, 0)
+        );
+    }
+}

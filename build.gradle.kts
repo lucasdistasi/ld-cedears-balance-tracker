@@ -1,4 +1,5 @@
 val lombokVersion = "1.18.42"
+val mockitoCoreVersion = "5.20.0"
 
 plugins {
     java
@@ -37,6 +38,8 @@ dependencies {
 
     testImplementation("io.quarkus:quarkus-junit5")
     testImplementation("io.rest-assured:rest-assured")
+    testImplementation("org.mockito:mockito-core:$mockitoCoreVersion")
+    testImplementation("io.quarkus:quarkus-junit5-mockito")
 }
 
 group = "com.distasilucas"
