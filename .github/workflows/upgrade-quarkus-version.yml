@@ -1,0 +1,58 @@
+name: Quarkus Update
+
+on:
+  schedule:
+    # at 01:00 at Saturday
+    - cron: "0 1 * * 6"
+  workflow_dispatch:
+
+jobs:
+  quarkus-update:
+    name: Update Quarkus
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Run Quarkus update
+        run: ./gradlew quarkusUpdate
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: quarkus-update
+          commit-message: "(chore): update Quarkus version"
+          title: "(chore): update Quarkus version"
+          body: "Automated update via `./gradlew quarkusUpdate`"
+          delete-branch: true
+
+  notify-by-telegram:
+    name: Notify by Telegram
+    uses: lucasdistasi/ci-workflows/.github/workflows/send-telegram-message.yml@main
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_GH_PR_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_TOPIC_ID: ${{ secrets.TELEGRAM_GH_PR_TOPIC_ID }}
+    with:
+      message: |
+        🚀 ${{ github.event.repository.name }}
+
+        📝 ${{ github.event.pull_request.title }}
+
+        👤 ${{ github.actor }}
+
+        📅 ${{ github.event.pull_request.created_at }}
+
+        🔀 ${{ github.event.pull_request.base.ref }} <- ${{ github.event.pull_request.head.ref }}
+
+        🔗 ${{ github.event.pull_request.html_url }}

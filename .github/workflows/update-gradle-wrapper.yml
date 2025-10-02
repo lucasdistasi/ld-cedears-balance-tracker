@@ -10,6 +10,27 @@ permissions:
   pull-requests: write
 
 jobs:
+  notify-by-telegram:
+    name: Notify by Telegram
+    uses: lucasdistasi/ci-workflows/.github/workflows/send-telegram-message.yml@main
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_GH_PR_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_TOPIC_ID: ${{ secrets.TELEGRAM_GH_PR_TOPIC_ID }}
+    with:
+      message: |
+        🔔 ${{ github.event.repository.name }}
+
+        📝 ${{ github.event.pull_request.title }}
+
+        👤 ${{ github.actor }}
+
+        📅 ${{ github.event.pull_request.created_at }}
+
+        🔀 ${{ github.event.pull_request.base.ref }} <- ${{ github.event.pull_request.head.ref }}
+
+        🔗 ${{ github.event.pull_request.html_url }}
+
   call-update-gradle-wrapper:
     uses: lucasdistasi/ci-workflows/.github/workflows/update-gradle-wrapper.yml@main
     with:
