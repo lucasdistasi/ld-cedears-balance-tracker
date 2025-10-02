@@ -32,6 +32,7 @@ jobs:
         🔗 ${{ github.event.pull_request.html_url }}
 
   call-update-gradle-wrapper:
+    name: Call Update Gradle Wrapper
     uses: lucasdistasi/ci-workflows/.github/workflows/update-gradle-wrapper.yml@main
     with:
       branch: ${{ github.ref_name }}
