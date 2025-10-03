@@ -25,7 +25,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
 
       - name: Run Quarkus update
-        run: ./gradlew quarkusUpdate -Drewrite.accept=true
+        run: yes | ./gradlew quarkusUpdate
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v7
