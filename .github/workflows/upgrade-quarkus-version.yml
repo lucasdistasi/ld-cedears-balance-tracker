@@ -30,6 +30,7 @@ jobs:
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v7
         with:
+          token: ${{ secrets.CI_PAT }}
           branch: quarkus-update
           commit-message: "(chore): update Quarkus version"
           title: "(chore): update Quarkus version"
