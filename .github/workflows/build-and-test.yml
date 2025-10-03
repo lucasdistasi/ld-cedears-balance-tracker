@@ -1,4 +1,4 @@
-name: Build & Test
+name: Notify, Build & Test
 
 on:
   pull_request:
@@ -8,5 +8,28 @@ permissions:
   contents: read
 
 jobs:
+  notify-by-telegram:
+    name: Notify by Telegram
+    if: >
+      github.actor != 'lucasdistasi' || github.event.pull_request.title == '(chore): update Quarkus version'
+    uses: lucasdistasi/ci-workflows/.github/workflows/send-telegram-message.yml@main
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_GH_PR_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_TOPIC_ID: ${{ secrets.TELEGRAM_GH_PR_TOPIC_ID }}
+    with:
+      message: |
+        🚀 ${{ github.event.repository.name }}
+
+        📝 ${{ github.event.pull_request.title }}
+
+        👤 ${{ github.actor }}
+
+        📅 ${{ github.event.pull_request.created_at }}
+
+        🔀 ${{ github.event.pull_request.base.ref }} <- ${{ github.event.pull_request.head.ref }}
+
+        🔗 ${{ github.event.pull_request.html_url }}
+
   call-build-and-test:
     uses: lucasdistasi/ci-workflows/.github/workflows/build-and-test.yml@main
