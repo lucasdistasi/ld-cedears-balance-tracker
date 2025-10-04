@@ -35,4 +35,7 @@ jobs:
           commit-message: "(chore): update Quarkus version"
           title: "(chore): update Quarkus version"
           body: "Automated update via `./gradlew quarkusUpdate`"
+          labels: |
+            automated
+            quarkus-update
           delete-branch: true
