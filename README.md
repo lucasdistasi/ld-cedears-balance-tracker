@@ -1,8 +1,44 @@
 # ld-cedears-balance-tracker
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+## 📝 Overview
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+**ld-cedears-balance-tracker** is a microservice responsible for tracking balances of CEDEARs.  
+It allows users to register transactions and brokers in order to keep a clear record of their holdings and valuations.  
+
+## ⚡ Features
+
+- Add a broker.
+- Add a transaction (which associates a CEDEAR with a broker and also emits an event to a Kafka topic for persistence).
+- Retrieve information about a CEDEAR (e.g., total invested amount, broker distribution).
+- View the historical valuation of the portfolio.
+- List basic details of CEDEARs currently held by the user.
+
+## 🌐 Context
+
+This microservice is part of a broader system:
+- It retrieves CEDEAR-related information from [**ld-cedears-service**](https://github.com/lucasdistasi/ld-cedears-service).
+- It is consumed by [**ld-portfolio-balance-tracker**](https://github.com/lucasdistasi/ld-portfolio-balance-tracker), which consolidates CEDEAR balances with other investments.
+
+___
+
+## 🛠️ Tech Stack
+
+- Java 21
+- Quarkus
+- REST
+- Flyway
+- Hibernate Validator
+- Messaging - Kafka Connector
+- REST Jackson
+- Jacoco
+- YAML Configuration
+- Hibernate ORM with Panache
+- Scheduler
+- JDBC Driver - PostgreSQL
+- JUnit 5
+- RestAssured
+
+<hr>
 
 ## Running the application in dev mode
 
@@ -52,52 +88,3 @@ Or, if you don't have GraalVM installed, you can run the native executable build
 You can then execute your native executable with: `./build/ld-cedears-balance-tracker-1.0-SNAPSHOT-runner`
 
 If you want to learn more about building native executables, please consult <https://quarkus.io/guides/gradle-tooling>.
-
-## Related Guides
-
-- REST ([guide](https://quarkus.io/guides/rest)): A Jakarta REST implementation utilizing build time processing and
-  Vert.x. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on
-  it.
-- Flyway ([guide](https://quarkus.io/guides/flyway)): Handle your database schema migrations
-- Hibernate Validator ([guide](https://quarkus.io/guides/validation)): Validate object properties (field, getter) and
-  method parameters for your beans (REST, CDI, Jakarta Persistence)
-- Messaging - Kafka Connector ([guide](https://quarkus.io/guides/kafka-getting-started)): Connect to Kafka with Reactive
-  Messaging
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus
-  REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- Jacoco - Code Coverage ([guide](https://quarkus.io/guides/tests-with-coverage)): Jacoco test coverage support
-- YAML Configuration ([guide](https://quarkus.io/guides/config-yaml)): Use YAML to configure your Quarkus application
-- Hibernate ORM with Panache ([guide](https://quarkus.io/guides/hibernate-orm-panache)): Simplify your persistence code
-  for Hibernate ORM via the active record or the repository pattern
-- Scheduler ([guide](https://quarkus.io/guides/scheduler)): Schedule jobs and tasks
-- JDBC Driver - PostgreSQL ([guide](https://quarkus.io/guides/datasource)): Connect to the PostgreSQL database via JDBC
-
-## Provided Code
-
-### YAML Config
-
-Configure your application with YAML
-
-[Related guide section...](https://quarkus.io/guides/config-reference#configuration-examples)
-
-The Quarkus application configuration is located in `src/main/resources/application.yml`.
-
-### Hibernate ORM
-
-Create your first JPA entity
-
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
-
-[Related Hibernate with Panache section...](https://quarkus.io/guides/hibernate-orm-panache)
-
-### Messaging codestart
-
-Use Quarkus Messaging
-
-[Related Apache Kafka guide section...](https://quarkus.io/guides/kafka-reactive-getting-started)
-
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
