@@ -11,7 +11,7 @@ jobs:
   notify-by-telegram:
     name: Notify by Telegram
     if: >
-      github.actor != 'lucasdistasi' || github.event.pull_request.title == '(chore): update Quarkus version'
+      github.actor != 'lucasdistasi' || github.event.pull_request.title == 'chore(deps): Update Gradle Wrapper'
     uses: lucasdistasi/ci-workflows/.github/workflows/send-telegram-message.yml@main
     secrets:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_GH_PR_BOT_TOKEN }}
@@ -32,4 +32,5 @@ jobs:
         🔗 ${{ github.event.pull_request.html_url }}
 
   call-build-and-test:
-    uses: lucasdistasi/ci-workflows/.github/workflows/build-and-test.yml@main
+    name: Build & Test
+    uses: lucasdistasi/ci-workflows/.github/workflows/build-and-test.yml@1b03b8976c0000f1a1660bdf255575629bb23081
