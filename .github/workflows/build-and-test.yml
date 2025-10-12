@@ -11,7 +11,9 @@ jobs:
   notify-by-telegram:
     name: Notify by Telegram
     if: >
-      github.actor != 'lucasdistasi' || github.event.pull_request.title == 'chore(deps): Update Gradle Wrapper'
+      github.actor != 'lucasdistasi' ||
+      github.event.pull_request.title == 'chore(deps): Update Gradle Wrapper' ||
+      github.event.pull_request.title == '(chore): update Quarkus version'
     uses: lucasdistasi/ci-workflows/.github/workflows/send-telegram-message.yml@main
     secrets:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_GH_PR_BOT_TOKEN }}
