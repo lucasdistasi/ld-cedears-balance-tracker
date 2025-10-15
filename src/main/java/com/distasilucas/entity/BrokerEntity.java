@@ -1,5 +1,6 @@
 package com.distasilucas.entity;
 
+import com.distasilucas.model.response.BrokerResponse;
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -40,6 +41,10 @@ public class BrokerEntity extends PanacheEntityBase {
     }
 
     public BrokerEntity(String name) {
-        this.name = name.toUpperCase();
+        this.name = name;
+    }
+
+    public BrokerResponse toResponse() {
+        return new BrokerResponse(this.id, this.name.toUpperCase());
     }
 }

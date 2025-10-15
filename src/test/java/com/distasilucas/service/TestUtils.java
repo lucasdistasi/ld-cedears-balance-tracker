@@ -3,6 +3,7 @@ package com.distasilucas.service;
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.model.external.Cedear;
+import com.distasilucas.model.request.BrokerRequest;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -24,13 +25,6 @@ public class TestUtils {
         );
     }
 
-    public static BrokerEntity brokerEntity() {
-        return new BrokerEntity(
-            UUID.fromString("b1767d88-1f8f-4245-87fc-ac10cb2ffb6c"),
-                "BALANZ"
-        );
-    }
-
     public static CedearEntity cedearEntity() {
         return new CedearEntity(
                 UUID.fromString("1733baaf-f676-48b1-b7a0-5f6597e1ba7e"),
@@ -38,5 +32,16 @@ public class TestUtils {
                 20L,
                 brokerEntity()
         );
+    }
+
+    public static BrokerEntity brokerEntity() {
+        return new BrokerEntity(
+                UUID.fromString("b1767d88-1f8f-4245-87fc-ac10cb2ffb6c"),
+                "Balanz"
+        );
+    }
+
+    public static BrokerRequest brokerRequest() {
+        return new BrokerRequest("Balanz");
     }
 }
