@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 public record Cedear(
         String ticker,
         String price,
+        String usdPrice,
         BigDecimal lastDayChange,
         Long ratio,
         String lastUpdatedBy,

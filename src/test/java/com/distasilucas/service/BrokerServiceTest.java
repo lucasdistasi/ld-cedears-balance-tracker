@@ -62,7 +62,7 @@ class BrokerServiceTest {
     void shouldSaveBrokerSuccessfully() {
         var brokerRequest = TestUtils.brokerRequest();
         var savedEntity = TestUtils.brokerEntity();
-        ArgumentCaptor<BrokerEntity> captor = ArgumentCaptor.forClass(BrokerEntity.class);
+        var captor = ArgumentCaptor.forClass(BrokerEntity.class);
 
         doNothing().when(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
         when(brokerRepositoryMock.save(captor.capture())).thenReturn(savedEntity);
@@ -71,7 +71,7 @@ class BrokerServiceTest {
 
         assertEquals(savedEntity, result);
         verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
-        verify(brokerRepositoryMock).save(captor.capture());
+        verify(brokerRepositoryMock).save(captor.getValue());
     }
 
 
