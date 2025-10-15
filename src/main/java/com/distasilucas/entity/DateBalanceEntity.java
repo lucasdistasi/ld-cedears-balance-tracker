@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -20,6 +21,7 @@ import java.util.UUID;
 @Setter
 @ToString
 @NoArgsConstructor
+@AllArgsConstructor
 public class DateBalanceEntity extends PanacheEntityBase {
 
     @Id
@@ -28,11 +30,15 @@ public class DateBalanceEntity extends PanacheEntityBase {
     @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal balance;
 
+    @Column(name = "usd_balance", nullable = false, precision = 19, scale = 4)
+    private BigDecimal usdBalance;
+
     @Column(nullable = false, unique = true)
     private LocalDate date;
 
-    public DateBalanceEntity(BigDecimal balance, LocalDate date) {
+    public DateBalanceEntity(BigDecimal balance, BigDecimal usdBalance, LocalDate date) {
         this.balance = balance;
+        this.usdBalance = usdBalance;
         this.date = date;
     }
 }
