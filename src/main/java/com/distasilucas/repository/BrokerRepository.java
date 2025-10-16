@@ -9,16 +9,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
 public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUID> {
-
-    public Optional<BrokerEntity> findOptionalById(UUID id) {
-        return findByIdOptional(id);
-    }
 
     public void validateNameDoesNotExists(String name) {
         var exists = find("name ILIKE :name", Parameters.with("name", name))
@@ -28,16 +22,6 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
             var message = String.format("Broker with name %s already exists", name);
             throw new ApiException(message, Response.Status.BAD_REQUEST);
         }
-    }
-
-    public List<BrokerEntity> findAllBrokers() {
-        return listAll();
-    }
-
-    public BrokerEntity save(BrokerEntity entity) {
-        persist(entity);
-
-        return entity;
     }
 
     public BrokerEntity update(UUID id, BrokerRequest brokerRequest) {
@@ -50,9 +34,5 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
         }
 
         return brokerRequest.toUpdatedEntity(id);
-    }
-
-    public boolean delete(UUID id) {
-        return deleteById(id);
     }
 }

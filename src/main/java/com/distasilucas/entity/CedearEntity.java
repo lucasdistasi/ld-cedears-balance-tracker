@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.UUID;
 
@@ -21,6 +22,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @ToString
+@DynamicUpdate
 @NoArgsConstructor
 @AllArgsConstructor
 public class CedearEntity extends PanacheEntityBase {

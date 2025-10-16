@@ -39,41 +39,39 @@ class BrokerServiceTest {
     void shouldReturnBrokerById() {
         var broker = TestUtils.brokerEntity();
 
-        when(brokerRepositoryMock.findOptionalById(BROKER_ID)).thenReturn(Optional.of(broker));
+        when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.of(broker));
 
         var result = brokerService.findById(BROKER_ID);
 
         assertEquals(broker, result);
-        verify(brokerRepositoryMock).findOptionalById(BROKER_ID);
+        verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
     }
 
     @Test
     void shouldThrowApiExceptionWhenBrokerNotFound() {
-        when(brokerRepositoryMock.findOptionalById(BROKER_ID)).thenReturn(Optional.empty());
+        when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.empty());
 
         var exception = assertThrows(NotFoundException.class, () -> brokerService.findById(BROKER_ID));
 
         assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getResponse().getStatus());
         assertEquals("Broker with id [b1767d88-1f8f-4245-87fc-ac10cb2ffb6c] not found", exception.getMessage());
-        verify(brokerRepositoryMock).findOptionalById(BROKER_ID);
+        verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
     }
 
     @Test
     void shouldSaveBrokerSuccessfully() {
         var brokerRequest = TestUtils.brokerRequest();
-        var savedEntity = TestUtils.brokerEntity();
         var captor = ArgumentCaptor.forClass(BrokerEntity.class);
 
         doNothing().when(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
-        when(brokerRepositoryMock.save(captor.capture())).thenReturn(savedEntity);
+        doNothing().when(brokerRepositoryMock).persist(captor.capture());
 
         var result = brokerService.save(brokerRequest);
 
-        assertEquals(savedEntity, result);
+        assertEquals(captor.getValue(), result);
         verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
-        verify(brokerRepositoryMock).save(captor.getValue());
+        verify(brokerRepositoryMock).persist(captor.getValue());
     }
-
 
     @Test
     void shouldUpdateBrokerSuccessfully() {
@@ -94,40 +92,40 @@ class BrokerServiceTest {
     void shouldRetrieveAllBrokers() {
         var brokerEntity = TestUtils.brokerEntity();
 
-        when(brokerRepositoryMock.findAllBrokers()).thenReturn(List.of(brokerEntity));
+        when(brokerRepositoryMock.listAll()).thenReturn(List.of(brokerEntity));
 
         var result = brokerService.findAll();
 
         assertEquals(1, result.size());
         assertEquals(List.of(brokerEntity), result);
-        verify(brokerRepositoryMock).findAllBrokers();
+        verify(brokerRepositoryMock).listAll();
     }
 
     @Test
     void shouldReturnEmptyWhenRetrievingAllBrokers() {
-        when(brokerRepositoryMock.findAllBrokers()).thenReturn(Collections.emptyList());
+        when(brokerRepositoryMock.listAll()).thenReturn(Collections.emptyList());
 
         var result = brokerService.findAll();
 
         assertTrue(result.isEmpty());
-        verify(brokerRepositoryMock).findAllBrokers();
+        verify(brokerRepositoryMock).listAll();
     }
 
     @Test
     void shouldDeleteBroker() {
-        when(brokerRepositoryMock.delete(BROKER_ID)).thenReturn(true);
+        when(brokerRepositoryMock.deleteById(BROKER_ID)).thenReturn(true);
 
         brokerService.deleteById(BROKER_ID);
 
-        verify(brokerRepositoryMock).delete(BROKER_ID);
+        verify(brokerRepositoryMock).deleteById(BROKER_ID);
     }
 
     @Test
     void shouldNotDeleteBrokerWhenNotFound() {
-        when(brokerRepositoryMock.delete(BROKER_ID)).thenReturn(false);
+        when(brokerRepositoryMock.deleteById(BROKER_ID)).thenReturn(false);
 
         brokerService.deleteById(BROKER_ID);
 
-        verify(brokerRepositoryMock).delete(BROKER_ID);
+        verify(brokerRepositoryMock).deleteById(BROKER_ID);
     }
 }

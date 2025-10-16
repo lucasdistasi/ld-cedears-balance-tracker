@@ -24,7 +24,7 @@ public class BrokerService {
     public BrokerEntity findById(UUID id) {
         log.info("Retrieving broker by id {}", id);
 
-        return brokerRepository.findOptionalById(id)
+        return brokerRepository.findByIdOptional(id)
                 .orElseThrow(() -> {
                     var message = String.format(BROKER_NOT_FOUND, id);
 
@@ -35,8 +35,9 @@ public class BrokerService {
     public BrokerEntity save(BrokerRequest brokerRequest) {
         log.info("Saving broker {}", brokerRequest);
         validateNameDoesNotExists(brokerRequest.name());
+        var entity = brokerRequest.toNewEntity();
 
-        var entity = brokerRepository.save(brokerRequest.toNewEntity());
+        brokerRepository.persist(entity);
         log.info("Saved Broker {}", entity);
 
         return entity;
@@ -57,12 +58,12 @@ public class BrokerService {
     public List<BrokerEntity> findAll() {
         log.info("Retrieving all brokers");
 
-        return brokerRepository.findAllBrokers();
+        return brokerRepository.listAll();
     }
 
     public void deleteById(UUID id) {
         log.info("Deleting broker with id {}", id);
-        var result = brokerRepository.delete(id);
+        var result = brokerRepository.deleteById(id);
 
         if (result) {
             log.info("Deleted broker from database with id {}", id);
