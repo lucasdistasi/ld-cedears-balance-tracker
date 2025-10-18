@@ -7,28 +7,37 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
 @ApplicationScoped
 public class DateBalanceRepository implements PanacheRepositoryBase<DateBalanceEntity, UUID> {
 
-    public Optional<DateBalanceEntity> findByDate(LocalDate date) {
-        log.info("Searching Optional<DateBalanceEntity> in database by date {}", date);
+    public void saveOrUpdate(DateBalanceEntity entity) {
+        var optionalDateBalance = find("date", entity.getDate()).firstResultOptional();
 
-        return find("date", date).firstResultOptional();
+        if (optionalDateBalance.isPresent()) {
+            var dateBalance = optionalDateBalance.get();
+            entity.setId(dateBalance.getId());
+            getEntityManager().merge(entity);
+
+            log.info("Updated DateBalanceEntity. Before {} | After {}", dateBalance, entity);
+        } else {
+            persist(entity);
+
+            log.info("Saved DateBalanceEntity {}", entity);
+        }
     }
 
     public List<DateBalanceEntity> findByDates(List<LocalDate> dates) {
         log.info("Searching List<DateBalanceEntity> in database by dates {}", dates);
 
-        return list("date in ?1", dates);
+        return list("date in ?1 order by date asc", dates);
     }
 
     public List<DateBalanceEntity> findBetweenDates(LocalDate from, LocalDate to) {
         log.info("Searching List<DateBalanceEntity> in database by date from {} to {}", from, to);
 
-        return list("date >= ?1 and date <= ?2", from, to);
+        return list("date >= ?1 and date <= ?2 order by date asc", from, to);
     }
 }

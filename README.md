@@ -1,9 +1,7 @@
-# ld-cedears-balance-tracker
-
 ## 📝 Overview
 
 **ld-cedears-balance-tracker** is a microservice responsible for tracking balances of CEDEARs.  
-It allows users to register transactions and brokers in order to keep a clear record of their holdings and valuations.  
+It allows users to register transactions and brokers in order to keep a clear record of their holdings and valuations.
 
 ## ⚡ Features
 
@@ -16,10 +14,39 @@ It allows users to register transactions and brokers in order to keep a clear re
 ## 🌐 Context
 
 This microservice is part of a broader system:
+
 - It retrieves CEDEAR-related information from [**ld-cedears-service**](https://github.com/lucasdistasi/ld-cedears-service).
-- It is consumed by [**ld-portfolio-balance-tracker**](https://github.com/lucasdistasi/ld-portfolio-balance-tracker), which consolidates CEDEAR balances with other investments.
+- It is consumed by [**ld-portfolio-balance-tracker**](https://github.com/lucasdistasi/ld-portfolio-balance-tracker),
+  which consolidates CEDEAR balances with other investments.
 
 ___
+
+## ⚙️ GitHub Workflows
+
+- **build-and-test.yml** — *Runs on every pull request open or update, sends a Telegram notification, and executes the
+  Gradle build and test tasks.*
+- **main.yml** — *Runs on every merge to main and executes the Gradle build and test tasks.*
+- **update-gradle-wrapper.yml** — *Checks for Gradle Wrapper updates and creates a pull request if any are found.*
+- **upgrade-quarkus-version.yml** — *Checks for quarkus updates and creates a pull request if there is a new version.*
+
+## 🔑 Actions secrets
+
+| Secret                       | Description                                                                                                                                                                                                                                                                    |
+|:-----------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **CI_PAT**                   | Used to automatically create pull requests when Gradle Wrapper or Quarkus updates are detected. Also required to trigger workflows, since PRs created by the GitHub Actions bot do not start workflows automatically. This token must be updated periodically when it expires. |
+| **TELEGRAM_CHAT_ID**         | ID of the Telegram group where notifications will be sent.                                                                                                                                                                                                                     |
+| **TELEGRAM_GH_PR_BOT_TOKEN** | Token of the Telegram bot used to send notifications when a pull request is created.                                                                                                                                                                                           |
+| **TELEGRAM_GH_PR_TOPIC_ID**  | ID of the Telegram topic where notifications will be sent when a pull request is created.                                                                                                                                                                                      |
+
+## 🤖 Dependabot secrets
+
+| Secret                       | Description                                                      |
+|:-----------------------------|:-----------------------------------------------------------------|
+| **TELEGRAM_CHAT_ID**         | Uses the same secrets and setup as listed under Actions Secrets. |
+| **TELEGRAM_GH_PR_BOT_TOKEN** | Uses the same secrets and setup as listed under Actions Secrets. |
+| **TELEGRAM_GH_PR_TOPIC_ID**  | Uses the same secrets and setup as listed under Actions Secrets. |
+
+---
 
 ## 🛠️ Tech Stack
 
