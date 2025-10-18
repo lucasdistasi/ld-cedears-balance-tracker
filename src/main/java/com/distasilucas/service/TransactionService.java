@@ -15,6 +15,9 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Optional;
 
+import static com.distasilucas.model.TransactionType.BUY;
+import static com.distasilucas.model.TransactionType.SELL;
+
 @Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor(onConstructor_ = {@Inject})
@@ -30,10 +33,12 @@ public class TransactionService {
         var brokerEntity = brokerService.findById(brokerId);
         var optionalCedearEntity = cedearService.findByTickerAndBrokerId(transactionRequest.ticker(), brokerId);
 
-        switch (transactionRequest.type()) {
-            case SELL -> sellCedear(optionalCedearEntity, transactionRequest);
-            case BUY -> buyCedear(optionalCedearEntity, brokerEntity, transactionRequest);
-            default -> throw new IllegalArgumentException("Unknown transaction type");
+        if (SELL.equals(transactionRequest.type())) {
+            sellCedear(optionalCedearEntity, transactionRequest);
+        }
+
+        if (BUY.equals(transactionRequest.type())) {
+            buyCedear(optionalCedearEntity, brokerEntity, transactionRequest);
         }
     }
 
