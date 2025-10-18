@@ -4,7 +4,7 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.request.TransactionRequest;
-import com.distasilucas.service.external.CedearsService;
+import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -22,7 +22,7 @@ public class TransactionService {
 
     private final CedearService cedearService;
     private final BrokerService brokerService;
-    private final CedearsService cedearsService;
+    private final CedearsServiceClient cedearsServiceClient;
 
     @Transactional
     public void execute(TransactionRequest transactionRequest) {
@@ -62,7 +62,7 @@ public class TransactionService {
 
     private void buyCedear(Optional<CedearEntity> optionalCedearEntity, BrokerEntity brokerEntity, TransactionRequest transactionRequest) {
         // TODO - perhaps retrieve all and validate ticker exists
-        var cedear = cedearsService.findByTicker(transactionRequest.ticker());
+        var cedear = cedearsServiceClient.findByTicker(transactionRequest.ticker());
 
         if (optionalCedearEntity.isPresent()) {
             CedearEntity entity = optionalCedearEntity.get();

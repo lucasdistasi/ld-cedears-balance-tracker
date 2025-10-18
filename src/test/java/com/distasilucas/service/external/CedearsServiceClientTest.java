@@ -1,6 +1,6 @@
 package com.distasilucas.service.external;
 
-import com.distasilucas.client.CedearsServiceClient;
+import com.distasilucas.client.CedearsServiceApiClient;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.service.TestUtils;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,37 +19,37 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class CedearsServiceTest {
+class CedearsServiceClientTest {
 
     @Mock
-    private CedearsServiceClient cedearsServiceClientMock;
-    private CedearsService cedearsService;
+    private CedearsServiceApiClient cedearsServiceApiClientMock;
+    private CedearsServiceClient cedearsServiceClient;
 
     @BeforeEach
     void setup() {
-        cedearsService = new CedearsService(cedearsServiceClientMock);
+        cedearsServiceClient = new CedearsServiceClient(cedearsServiceApiClientMock);
     }
 
     @Test
     void shouldReturnCedearByTicker() {
         var cedear = TestUtils.cedear();
 
-        when(cedearsServiceClientMock.findById("SPY")).thenReturn(cedear);
+        when(cedearsServiceApiClientMock.findById("SPY")).thenReturn(cedear);
 
-        var result = cedearsService.findByTicker("SPY");
+        var result = cedearsServiceClient.findByTicker("SPY");
 
         assertEquals(cedear, result);
-        verify(cedearsServiceClientMock).findById("SPY");
+        verify(cedearsServiceApiClientMock).findById("SPY");
     }
 
     @Test
     void shouldThrowApiExceptionWhenTickerNotFound() {
-        when(cedearsServiceClientMock.findById("IDK")).thenReturn(null);
+        when(cedearsServiceApiClientMock.findById("IDK")).thenReturn(null);
 
-        var exception = assertThrows(ApiException.class, () -> cedearsService.findByTicker("IDK"));
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findByTicker("IDK"));
 
         assertEquals("Cedear [IDK] not found", exception.getMessage());
-        verify(cedearsServiceClientMock).findById("IDK");
+        verify(cedearsServiceApiClientMock).findById("IDK");
     }
 
     @Test
@@ -57,23 +57,23 @@ class CedearsServiceTest {
         var cedears = List.of(TestUtils.cedear());
         var tickers = List.of("SPY");
 
-        when(cedearsServiceClientMock.findAll(tickers)).thenReturn(cedears);
+        when(cedearsServiceApiClientMock.findAll(tickers)).thenReturn(cedears);
 
-        var result = cedearsService.findAllByTickers(tickers);
+        var result = cedearsServiceClient.findAllByTickers(tickers);
 
         assertEquals(1, result.size());
-        verify(cedearsServiceClientMock).findAll(tickers);
+        verify(cedearsServiceApiClientMock).findAll(tickers);
     }
 
     @Test
     void shouldReturnEmptyWhenRetrievingAllCedearsByTickers() {
         var tickers = List.of("SPY");
 
-        when(cedearsServiceClientMock.findAll(tickers)).thenReturn(Collections.emptyList());
+        when(cedearsServiceApiClientMock.findAll(tickers)).thenReturn(Collections.emptyList());
 
-        var result = cedearsService.findAllByTickers(tickers);
+        var result = cedearsServiceClient.findAllByTickers(tickers);
 
         assertTrue(result.isEmpty());
-        verify(cedearsServiceClientMock).findAll(tickers);
+        verify(cedearsServiceApiClientMock).findAll(tickers);
     }
 }

@@ -1,6 +1,6 @@
 package com.distasilucas.service.external;
 
-import com.distasilucas.client.CedearsServiceClient;
+import com.distasilucas.client.CedearsServiceApiClient;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.external.Cedear;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -15,19 +15,19 @@ import static jakarta.ws.rs.core.Response.Status.NOT_FOUND;
 
 @Slf4j
 @ApplicationScoped
-public class CedearsService {
+public class CedearsServiceClient {
 
-    private final CedearsServiceClient cedearsServiceClient;
+    private final CedearsServiceApiClient cedearsServiceApiClient;
 
     @Inject
-    public CedearsService(@RestClient CedearsServiceClient cedearsServiceClient) {
-        this.cedearsServiceClient = cedearsServiceClient;
+    public CedearsServiceClient(@RestClient CedearsServiceApiClient cedearsServiceApiClient) {
+        this.cedearsServiceApiClient = cedearsServiceApiClient;
     }
 
     public Cedear findByTicker(String ticker) {
         log.info("Hitting [ld-cedears-service] to retrieve cedear with ticker {}", ticker);
 
-        Cedear cedear = cedearsServiceClient.findById(ticker);
+        Cedear cedear = cedearsServiceApiClient.findById(ticker);
 
         if (cedear == null) {
             var message = String.format(CEDEAR_NOT_FOUND, ticker);
@@ -40,6 +40,6 @@ public class CedearsService {
     public List<Cedear> findAllByTickers(List<String> tickers) {
         log.info("Hitting [ld-cedears-service] to retrieve cedears with tickers {}", tickers);
 
-        return cedearsServiceClient.findAll(tickers);
+        return cedearsServiceApiClient.findAll(tickers);
     }
 }

@@ -4,7 +4,7 @@ import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.model.external.Cedear;
 import com.distasilucas.service.CedearService;
 import com.distasilucas.service.DateBalanceService;
-import com.distasilucas.service.external.CedearsService;
+import com.distasilucas.service.external.CedearsServiceClient;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 public class DateBalanceScheduler {
 
     private final CedearService cedearService;
-    private final CedearsService cedearsService;
+    private final CedearsServiceClient cedearsServiceClient;
     private final DateBalanceService dateBalanceService;
 
     @Scheduled(every = "30m", delayed = "10s")
@@ -33,7 +33,7 @@ public class DateBalanceScheduler {
             var userCedearsTickers = userCedears.stream()
                     .map(CedearEntity::getTicker)
                     .toList();
-            var cedearPriceMap = cedearsService.findAllByTickers(userCedearsTickers)
+            var cedearPriceMap = cedearsServiceClient.findAllByTickers(userCedearsTickers)
                     .stream()
                     .collect(Collectors.toMap(Cedear::ticker, cedear -> cedear));
 

@@ -5,7 +5,7 @@ import com.distasilucas.model.external.Cedear;
 import com.distasilucas.service.CedearService;
 import com.distasilucas.service.DateBalanceService;
 import com.distasilucas.service.TestUtils;
-import com.distasilucas.service.external.CedearsService;
+import com.distasilucas.service.external.CedearsServiceClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,7 +30,7 @@ class DateBalanceSchedulerTest {
     private CedearService cedearService;
 
     @Mock
-    private CedearsService cedearsService;
+    private CedearsServiceClient cedearsServiceClient;
 
     @Mock
     private DateBalanceService dateBalanceService;
@@ -39,7 +39,7 @@ class DateBalanceSchedulerTest {
 
     @BeforeEach
     void setUp() {
-        scheduler = new DateBalanceScheduler(cedearService, cedearsService, dateBalanceService);
+        scheduler = new DateBalanceScheduler(cedearService, cedearsServiceClient, dateBalanceService);
     }
 
     @Test
@@ -51,7 +51,7 @@ class DateBalanceSchedulerTest {
         var cedearTSLA = new Cedear("TSLA", "42180", "29.43", null, 1L, "PPI", null);
 
         when(cedearService.findAll()).thenReturn(List.of(cedearApple, cedearTestla));
-        when(cedearsService.findAllByTickers(List.of("AAPL", "TSLA"))).thenReturn(List.of(cedearAAPL, cedearTSLA));
+        when(cedearsServiceClient.findAllByTickers(List.of("AAPL", "TSLA"))).thenReturn(List.of(cedearAAPL, cedearTSLA));
 
         scheduler.run();
 
