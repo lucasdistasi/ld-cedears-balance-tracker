@@ -13,9 +13,8 @@ quarkus:
       strategy: none
   http:
     port: 8055
-
-cedears-service-client:
-  mp-rest:
-    url: "http://localhost:8054"
-    connectTimeout: 5000
-    readTimeout: 5000
+  rest-client:
+    cedears-service-client:
+      url: "http://localhost:8054"
+      connect-timeout: 5000
+      read-timeout: 5000
