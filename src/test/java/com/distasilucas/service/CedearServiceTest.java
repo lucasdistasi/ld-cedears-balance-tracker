@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static com.distasilucas.service.TestUtils.CEDEAR_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -56,6 +57,31 @@ class CedearServiceTest {
     }
 
     @Test
+    void shouldReturnCedearByTickerAndBrokerId() {
+        var entity = TestUtils.cedearEntity();
+
+        when(cedearRepositoryMock.findByTickerAndBrokerId("SPY", BROKER_ID))
+                .thenReturn(Optional.of(entity));
+
+        var result = cedearService.findByTickerAndBrokerId("SPY", BROKER_ID);
+
+        assertTrue(result.isPresent());
+        assertEquals(entity, result.get());
+        verify(cedearRepositoryMock).findByTickerAndBrokerId("SPY", BROKER_ID);
+    }
+
+    @Test
+    void shouldReturnEmptyWhenCedearNotFoundByTickerAndBrokerId() {
+        when(cedearRepositoryMock.findByTickerAndBrokerId("XYZ", BROKER_ID))
+                .thenReturn(Optional.empty());
+
+        var result = cedearService.findByTickerAndBrokerId("XYZ", BROKER_ID);
+
+        assertTrue(result.isEmpty());
+        verify(cedearRepositoryMock).findByTickerAndBrokerId("XYZ", BROKER_ID);
+    }
+
+    @Test
     void shouldRetrieveAllCedears() {
         var entity = TestUtils.cedearEntity();
 
@@ -76,5 +102,42 @@ class CedearServiceTest {
 
         assertTrue(result.isEmpty());
         verify(cedearRepositoryMock).listAll();
+    }
+
+    @Test
+    void shouldSaveCedearEntity() {
+        var entity = TestUtils.cedearEntity();
+
+        cedearService.save(entity);
+
+        verify(cedearRepositoryMock).persist(entity);
+    }
+
+    @Test
+    void shouldUpdateQuantityForCedearEntity() {
+        var entity = TestUtils.cedearEntity();
+        entity.setQuantity(25L);
+
+        cedearService.updateQuantity(entity);
+
+        verify(cedearRepositoryMock).updateQuantity(entity.getId(), 25L);
+    }
+
+    @Test
+    void shouldDeleteCedearByIdWhenEntityExists() {
+        when(cedearRepositoryMock.deleteById(CEDEAR_ID)).thenReturn(true);
+
+        cedearService.deleteById(CEDEAR_ID);
+
+        verify(cedearRepositoryMock).deleteById(CEDEAR_ID);
+    }
+
+    @Test
+    void shouldNotDeleteCedearByIdWhenEntityDoesNotExist() {
+        when(cedearRepositoryMock.deleteById(CEDEAR_ID)).thenReturn(false);
+
+        cedearService.deleteById(CEDEAR_ID);
+
+        verify(cedearRepositoryMock).deleteById(CEDEAR_ID);
     }
 }

@@ -11,7 +11,7 @@ import java.util.List;
 
 @Path("/api/v1/cedears")
 @RegisterRestClient(configKey = "cedears-service-client")
-public interface CedearsServiceClient {
+public interface CedearsServiceApiClient {
 
     @GET
     @Path("/{id}")
