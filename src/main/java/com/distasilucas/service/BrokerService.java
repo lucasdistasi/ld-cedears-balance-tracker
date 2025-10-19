@@ -5,6 +5,7 @@ import com.distasilucas.model.request.BrokerRequest;
 import com.distasilucas.repository.BrokerRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,7 @@ public class BrokerService {
                 });
     }
 
+    @Transactional
     public BrokerEntity save(BrokerRequest brokerRequest) {
         log.info("Saving broker {}", brokerRequest);
         validateNameDoesNotExists(brokerRequest.name());
@@ -43,6 +45,7 @@ public class BrokerService {
         return entity;
     }
 
+    @Transactional
     public BrokerEntity update(UUID id, BrokerRequest brokerRequest) {
         log.info("Updating broker with id {}", id);
 
@@ -61,6 +64,7 @@ public class BrokerService {
         return brokerRepository.listAll();
     }
 
+    @Transactional
     public void deleteById(UUID id) {
         log.info("Deleting broker with id {}", id);
         var result = brokerRepository.deleteById(id);
