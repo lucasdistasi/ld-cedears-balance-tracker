@@ -1,4 +1,9 @@
 quarkus:
+  cache:
+    caffeine:
+      cedear-client-ticker-cach:
+        expire-after-write: 10m
+        maximum-size: 100
   datasource:
     db-kind: postgresql
     username: ${POSTGRES_USER:postgres}
