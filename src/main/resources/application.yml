@@ -1,7 +1,7 @@
 quarkus:
   cache:
     caffeine:
-      cedear-client-ticker-cach:
+      cedear-client-ticker-cache:
         expire-after-write: 10m
         maximum-size: 100
   datasource:

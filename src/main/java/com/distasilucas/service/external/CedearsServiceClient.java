@@ -24,7 +24,7 @@ public class CedearsServiceClient {
         this.cedearsServiceApiClient = cedearsServiceApiClient;
     }
 
-    @CacheResult(cacheName = "cedear-client-ticker-cach")
+    @CacheResult(cacheName = "cedear-client-ticker-cache")
     public Cedear findByTicker(String ticker) {
         log.info("Hitting [ld-cedears-service] to retrieve cedear with ticker {}", ticker);
 

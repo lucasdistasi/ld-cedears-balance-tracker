@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -28,11 +29,15 @@ class BrokerServiceTest {
 
     @Mock
     private BrokerRepository brokerRepositoryMock;
+
+    @Mock
+    private CacheService cacheServiceMock;
+
     private BrokerService brokerService;
 
     @BeforeEach
     void setup() {
-        brokerService = new BrokerService(brokerRepositoryMock);
+        brokerService = new BrokerService(cacheServiceMock, brokerRepositoryMock);
     }
 
     @Test
@@ -71,6 +76,7 @@ class BrokerServiceTest {
         assertEquals(captor.getValue(), result);
         verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
         verify(brokerRepositoryMock).persist(captor.getValue());
+        verify(cacheServiceMock).invalidateAllBrokersCache();
     }
 
     @Test
@@ -86,6 +92,7 @@ class BrokerServiceTest {
         assertEquals(updatedEntity, result);
         verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
         verify(brokerRepositoryMock).update(BROKER_ID, brokerRequest);
+        verify(cacheServiceMock).invalidateBrokerCaches(BROKER_ID);
     }
 
     @Test
@@ -118,6 +125,7 @@ class BrokerServiceTest {
         brokerService.deleteById(BROKER_ID);
 
         verify(brokerRepositoryMock).deleteById(BROKER_ID);
+        verify(cacheServiceMock).invalidateBrokerCaches(BROKER_ID);
     }
 
     @Test
@@ -127,5 +135,6 @@ class BrokerServiceTest {
         brokerService.deleteById(BROKER_ID);
 
         verify(brokerRepositoryMock).deleteById(BROKER_ID);
+        verify(cacheServiceMock, never()).invalidateBrokerCaches(BROKER_ID);
     }
 }
