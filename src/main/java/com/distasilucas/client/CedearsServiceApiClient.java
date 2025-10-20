@@ -18,5 +18,5 @@ public interface CedearsServiceApiClient {
     Cedear findById(@PathParam("id") String id);
 
     @GET
-    List<Cedear> findAll(@QueryParam("id") List<String> ids);
+    List<Cedear> findAll(@QueryParam("ids") List<String> ids);
 }

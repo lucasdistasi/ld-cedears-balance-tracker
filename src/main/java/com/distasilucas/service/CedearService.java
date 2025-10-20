@@ -4,6 +4,7 @@ import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.repository.CedearRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,8 @@ public class CedearService {
     }
 
     public Optional<CedearEntity> findByTickerAndBrokerId(String ticker, UUID brokerId) {
+        log.info("Retrieving cedear by ticker {} and broker id {}", ticker, brokerId);
+
         return cedearRepository.findByTickerAndBrokerId(ticker, brokerId);
     }
 
@@ -39,18 +42,23 @@ public class CedearService {
         return cedearRepository.listAll();
     }
 
+    @Transactional
     public void save(CedearEntity cedearEntity) {
+        log.info("Saving cedear {}", cedearEntity);
+
         cedearRepository.persist(cedearEntity);
     }
 
+    @Transactional
     public void updateQuantity(CedearEntity cedearEntity) {
         var id = cedearEntity.getId();
         var newQuantity = cedearEntity.getQuantity();
-        log.info("Updating quantity to {} for {} in {}", newQuantity, cedearEntity.getTicker(), cedearEntity.getBroker().getName());
+        log.info("Updating quantity for {} to {} in {}", cedearEntity.getTicker(), newQuantity, cedearEntity.getBroker().getName());
 
         cedearRepository.updateQuantity(id, newQuantity);
     }
 
+    @Transactional
     public void deleteById(UUID id) {
         log.info("Deleting cedear with id {}", id);
         var result = cedearRepository.deleteById(id);

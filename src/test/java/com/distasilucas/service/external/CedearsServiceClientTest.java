@@ -3,6 +3,7 @@ package com.distasilucas.service.external;
 import com.distasilucas.client.CedearsServiceApiClient;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.service.TestUtils;
+import jakarta.ws.rs.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,10 +44,10 @@ class CedearsServiceClientTest {
     }
 
     @Test
-    void shouldThrowApiExceptionWhenTickerNotFound() {
+    void shouldThrowNotFoundExceptionWhenTickerNotFound() {
         when(cedearsServiceApiClientMock.findById("IDK")).thenReturn(null);
 
-        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findByTicker("IDK"));
+        var exception = assertThrows(NotFoundException.class, () -> cedearsServiceClient.findByTicker("IDK"));
 
         assertEquals("Cedear [IDK] not found", exception.getMessage());
         verify(cedearsServiceApiClientMock).findById("IDK");
