@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'io.quarkus'
+    id 'jacoco'
 }
 
 ext {
@@ -60,4 +61,34 @@ compileJava {
 
 compileTestJava {
     options.encoding = "UTF-8"
+}
+
+tasks.jacocoTestReport {
+    executionData.setFrom(file("build/jacoco/test.exec"))
+
+    reports {
+        html.required.set(true)
+        csv.required.set(true)
+        xml.required.set(false)
+    }
+
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(
+                    dir: it,
+                    exclude: [
+                            "**/CacheService**"
+                    ]
+            )
+        }))
+    }
+}
+
+tasks.register("coverage") {
+    group = "verification"
+    description = "Runs all standard tests (excluding quarkusTest) and generates Jacoco coverage reports."
+
+    dependsOn "clean"
+    dependsOn "test"
+    dependsOn "jacocoTestReport"
 }
