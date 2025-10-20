@@ -3,8 +3,10 @@ package com.distasilucas.service;
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.model.request.BrokerRequest;
 import com.distasilucas.repository.BrokerRepository;
+import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,14 +15,18 @@ import java.util.List;
 import java.util.UUID;
 
 import static com.distasilucas.constants.Constants.BROKER_NOT_FOUND;
+import static com.distasilucas.constants.Constants.FIND_ALL_BROKERS_CACHE;
+import static com.distasilucas.constants.Constants.FIND_BROKER_BY_ID_CACHE;
 
 @Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor(onConstructor_ = {@Inject})
 public class BrokerService {
 
+    private final CacheService cacheService;
     private final BrokerRepository brokerRepository;
 
+    @CacheResult(cacheName = FIND_BROKER_BY_ID_CACHE)
     public BrokerEntity findById(UUID id) {
         log.info("Retrieving broker by id {}", id);
 
@@ -32,6 +38,7 @@ public class BrokerService {
                 });
     }
 
+    @Transactional
     public BrokerEntity save(BrokerRequest brokerRequest) {
         log.info("Saving broker {}", brokerRequest);
         validateNameDoesNotExists(brokerRequest.name());
@@ -39,10 +46,12 @@ public class BrokerService {
 
         brokerRepository.persist(entity);
         log.info("Saved Broker {}", entity);
+        cacheService.invalidateAllBrokersCache();
 
         return entity;
     }
 
+    @Transactional
     public BrokerEntity update(UUID id, BrokerRequest brokerRequest) {
         log.info("Updating broker with id {}", id);
 
@@ -51,22 +60,26 @@ public class BrokerService {
 
         var entity = brokerRepository.update(id, brokerRequest);
         log.info("Updated broker in database with id {}. New name is {}", id, brokerName);
+        cacheService.invalidateBrokerCaches(id);
 
         return entity;
     }
 
+    @CacheResult(cacheName = FIND_ALL_BROKERS_CACHE)
     public List<BrokerEntity> findAll() {
         log.info("Retrieving all brokers");
 
         return brokerRepository.listAll();
     }
 
+    @Transactional
     public void deleteById(UUID id) {
         log.info("Deleting broker with id {}", id);
         var result = brokerRepository.deleteById(id);
 
         if (result) {
             log.info("Deleted broker from database with id {}", id);
+            cacheService.invalidateBrokerCaches(id);
         } else {
             log.info("Broker with id {} was not found therefore none was deleted", id);
         }

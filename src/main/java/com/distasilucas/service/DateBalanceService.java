@@ -4,6 +4,7 @@ import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.repository.DateBalanceRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -18,6 +19,7 @@ public class DateBalanceService {
 
     private final DateBalanceRepository dateBalanceRepository;
 
+    @Transactional
     public void upsert(BigDecimal arsTotalBalance, BigDecimal usdTotalBalance) {
         var now = LocalDate.now();
         var dateBalanceEntity = new DateBalanceEntity(arsTotalBalance, usdTotalBalance, now);

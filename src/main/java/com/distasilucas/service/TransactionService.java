@@ -82,7 +82,7 @@ public class TransactionService {
         }
     }
 
-    private static boolean hasEnoughBalance(Long quantityOwned, Long quantityToSell) {
+    private boolean hasEnoughBalance(Long quantityOwned, Long quantityToSell) {
         return quantityOwned >= quantityToSell;
     }
 
