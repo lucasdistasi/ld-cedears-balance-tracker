@@ -2,6 +2,7 @@ package com.distasilucas.scheduler;
 
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.model.external.Cedear;
+import com.distasilucas.model.external.Price;
 import com.distasilucas.service.CedearService;
 import com.distasilucas.service.DateBalanceService;
 import com.distasilucas.service.TestUtils;
@@ -47,8 +48,8 @@ class DateBalanceSchedulerTest {
         var broker = TestUtils.brokerEntity();
         var cedearApple = new CedearEntity(UUID.fromString("96c3b797-b942-4baf-86b1-de2ed942cc6d"), "AAPL", 2L, broker);
         var cedearTestla = new CedearEntity(UUID.fromString("7996ba9e-0da5-4a96-85dc-5af9d47ef25b"), "TSLA", 1L, broker);
-        var cedearAAPL = new Cedear("AAPL", "18160", "12.73", null, 1L, "PPI", null);
-        var cedearTSLA = new Cedear("TSLA", "42180", "29.43", null, 1L, "PPI", null);
+        var cedearAAPL = new Cedear("AAPL", new Price("18160", "12.73"), null, 1L, "PPI", null);
+        var cedearTSLA = new Cedear("TSLA", new Price("42180", "29.43"), null, 1L, "PPI", null);
 
         when(cedearService.findAll()).thenReturn(List.of(cedearApple, cedearTestla));
         when(cedearsServiceClient.findAllByTickers(List.of("AAPL", "TSLA"))).thenReturn(List.of(cedearAAPL, cedearTSLA));

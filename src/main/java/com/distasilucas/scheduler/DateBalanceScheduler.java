@@ -42,9 +42,9 @@ public class DateBalanceScheduler {
 
             for (var cedear : userCedears) {
                 var cedearPrice = cedearPriceMap.get(cedear.getTicker());
-                var arsBalance = new BigDecimal(cedearPrice.price())
+                var arsBalance = new BigDecimal(cedearPrice.price().ars())
                         .multiply(BigDecimal.valueOf(cedear.getQuantity()));
-                var usdBalance = new BigDecimal(cedearPrice.usdPrice())
+                var usdBalance = new BigDecimal(cedearPrice.price().usd())
                         .multiply(BigDecimal.valueOf(cedear.getQuantity()));
 
                 arsTotalBalance = arsTotalBalance.add(arsBalance);
