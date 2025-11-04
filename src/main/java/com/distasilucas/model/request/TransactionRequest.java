@@ -1,5 +1,6 @@
 package com.distasilucas.model.request;
 
+import com.distasilucas.model.TransactionEvent;
 import com.distasilucas.model.TransactionType;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -41,4 +42,8 @@ public record TransactionRequest(
         @PastOrPresent(message = "Date cannot be in the future")
         LocalDateTime date
 ) {
+
+    public TransactionEvent toTransactionEvent(String brokerName) {
+        return new TransactionEvent(ticker, quantity, type, subtotal, taxes, brokerName, date);
+    }
 }

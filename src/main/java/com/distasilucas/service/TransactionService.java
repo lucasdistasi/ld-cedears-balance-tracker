@@ -4,6 +4,7 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.request.TransactionRequest;
+import com.distasilucas.producer.KafkaService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -26,9 +27,12 @@ public class TransactionService {
     private final CedearService cedearService;
     private final BrokerService brokerService;
     private final CedearsServiceClient cedearsServiceClient;
+    private final KafkaService kafkaService;
 
     @Transactional
     public void execute(TransactionRequest transactionRequest) {
+        log.info("Transaction received: {}", transactionRequest);
+
         var brokerId = transactionRequest.brokerId();
         var brokerEntity = brokerService.findById(brokerId);
         var optionalCedearEntity = cedearService.findByTickerAndBrokerId(transactionRequest.ticker(), brokerId);
@@ -40,6 +44,9 @@ public class TransactionService {
         if (BUY.equals(transactionRequest.type())) {
             buyCedear(optionalCedearEntity, brokerEntity, transactionRequest);
         }
+
+        var transactionEvent = transactionRequest.toTransactionEvent(brokerEntity.getName());
+        kafkaService.sendEvent(transactionEvent);
     }
 
     private void sellCedear(Optional<CedearEntity> optionalCedearEntity, TransactionRequest transactionRequest) {

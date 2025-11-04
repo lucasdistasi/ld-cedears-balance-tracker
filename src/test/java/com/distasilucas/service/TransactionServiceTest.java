@@ -3,6 +3,7 @@ package com.distasilucas.service;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.request.TransactionRequest;
+import com.distasilucas.producer.KafkaService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.ws.rs.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,19 +33,22 @@ import static org.mockito.Mockito.when;
 class TransactionServiceTest {
 
     @Mock
-    private CedearService cedearService;
+    private CedearService cedearServiceMock;
 
     @Mock
-    private BrokerService brokerService;
+    private BrokerService brokerServiceMock;
 
     @Mock
-    private CedearsServiceClient cedearsServiceClient;
+    private CedearsServiceClient cedearsServiceClientMock;
+
+    @Mock
+    private KafkaService kafkaServiceMock;
 
     private TransactionService transactionService;
 
     @BeforeEach
     void setUp() {
-        transactionService = new TransactionService(cedearService, brokerService, cedearsServiceClient);
+        transactionService = new TransactionService(cedearServiceMock, brokerServiceMock, cedearsServiceClientMock, kafkaServiceMock);
     }
 
     @Test
@@ -59,14 +63,14 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerService.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
-        when(cedearService.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.empty());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.empty());
 
         var exception = assertThrows(NotFoundException.class, () -> transactionService.execute(transactionRequest));
 
         assertEquals("Cedear not found", exception.getMessage());
-        verify(cedearService, never()).updateQuantity(any());
-        verify(cedearService, never()).deleteById(any());
+        verify(cedearServiceMock, never()).updateQuantity(any());
+        verify(cedearServiceMock, never()).deleteById(any());
     }
 
     @Test
@@ -82,14 +86,14 @@ class TransactionServiceTest {
         );
         var cedearEntity = TestUtils.cedearEntity();
 
-        when(brokerService.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
-        when(cedearService.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
 
         var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
 
         assertEquals("Not enough balance", exception.getMessage());
-        verify(cedearService, never()).updateQuantity(any());
-        verify(cedearService, never()).deleteById(any());
+        verify(cedearServiceMock, never()).updateQuantity(any());
+        verify(cedearServiceMock, never()).deleteById(any());
     }
 
     @Test
@@ -105,13 +109,13 @@ class TransactionServiceTest {
         );
         var cedearEntity = TestUtils.cedearEntity();
 
-        when(brokerService.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
-        when(cedearService.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
 
         transactionService.execute(transactionRequest);
 
-        verify(cedearService).deleteById(cedearEntity.getId());
-        verify(cedearService, never()).updateQuantity(any());
+        verify(cedearServiceMock).deleteById(cedearEntity.getId());
+        verify(cedearServiceMock, never()).updateQuantity(any());
     }
 
     @Test
@@ -129,13 +133,13 @@ class TransactionServiceTest {
         var cedearEntity = TestUtils.cedearEntity();
         var captor = ArgumentCaptor.forClass(CedearEntity.class);
 
-        when(brokerService.findById(BROKER_ID)).thenReturn(brokerEntity);
-        when(cedearService.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
 
         transactionService.execute(transactionRequest);
 
-        verify(cedearService).updateQuantity(captor.capture());
-        verify(cedearService, never()).deleteById(any());
+        verify(cedearServiceMock).updateQuantity(captor.capture());
+        verify(cedearServiceMock, never()).deleteById(any());
 
         var updatedCedear = captor.getValue();
         assertEquals(UUID.fromString("1733baaf-f676-48b1-b7a0-5f6597e1ba7e"), updatedCedear.getId());
@@ -159,14 +163,14 @@ class TransactionServiceTest {
         var existingCedearEntity = TestUtils.cedearEntity();
         var captor = ArgumentCaptor.forClass(CedearEntity.class);
 
-        when(brokerService.findById(BROKER_ID)).thenReturn(brokerEntity);
-        when(cedearService.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(existingCedearEntity));
-        when(cedearsServiceClient.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(existingCedearEntity));
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
 
         transactionService.execute(transactionRequest);
 
-        verify(cedearService).updateQuantity(captor.capture());
-        verify(cedearService, never()).save(any());
+        verify(cedearServiceMock).updateQuantity(captor.capture());
+        verify(cedearServiceMock, never()).save(any());
 
         var updatedCedear = captor.getValue();
         assertEquals(UUID.fromString("1733baaf-f676-48b1-b7a0-5f6597e1ba7e"), updatedCedear.getId());
@@ -189,14 +193,14 @@ class TransactionServiceTest {
         var brokerEntity = TestUtils.brokerEntity();
         var captor = ArgumentCaptor.forClass(CedearEntity.class);
 
-        when(brokerService.findById(BROKER_ID)).thenReturn(brokerEntity);
-        when(cedearService.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.empty());
-        when(cedearsServiceClient.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.empty());
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
 
         transactionService.execute(transactionRequest);
 
-        verify(cedearService).save(captor.capture());
-        verify(cedearService, never()).updateQuantity(any());
+        verify(cedearServiceMock).save(captor.capture());
+        verify(cedearServiceMock, never()).updateQuantity(any());
 
         var savedCedear = captor.getValue();
         assertEquals("SPY", savedCedear.getTicker());

@@ -4,6 +4,9 @@ quarkus:
       cedear-client-ticker-cache:
         expire-after-write: 10m
         maximum-size: 100
+      find-broker-by-id-cache:
+        maximum-size: 100
+      find-all-brokers-cache:
   datasource:
     db-kind: postgresql
     username: ${POSTGRES_USER:postgres}
@@ -23,3 +26,16 @@ quarkus:
       url: "http://localhost:8054"
       connect-timeout: 5000
       read-timeout: 5000
+
+mp:
+  messaging:
+    connector:
+      smallrye-kafka:
+        bootstrap:
+          servers: localhost:9094
+    outgoing:
+      transactions-out:
+        connector: smallrye-kafka
+        topic: cedears-transactions-topic
+        value:
+          serializer: io.quarkus.kafka.client.serialization.ObjectMapperSerializer

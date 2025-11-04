@@ -4,6 +4,8 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.model.external.Cedear;
+import com.distasilucas.model.external.LastDayChange;
+import com.distasilucas.model.external.Price;
 import com.distasilucas.model.request.BrokerRequest;
 
 import java.math.BigDecimal;
@@ -19,9 +21,8 @@ public class TestUtils {
     public static Cedear cedear() {
         return new Cedear(
                 "SPY",
-                "50000",
-                "33",
-                new BigDecimal("1.25"),
+                new Price("50000", "33"),
+                new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75")),
                 20L,
                 "RAVA",
                 LocalDateTime.of(2025, 9, 26, 16, 0, 0)
