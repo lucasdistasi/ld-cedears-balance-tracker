@@ -9,6 +9,7 @@ import jakarta.ws.rs.NotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
+import java.util.Collection;
 import java.util.List;
 
 import static com.distasilucas.constants.Constants.CEDEAR_NOT_FOUND;
@@ -38,7 +39,7 @@ public class CedearsServiceClient {
         return cedear;
     }
 
-    public List<Cedear> findAllByTickers(List<String> tickers) {
+    public List<Cedear> findAllByTickers(Collection<String> tickers) {
         log.info("Hitting [ld-cedears-service] to retrieve cedears with tickers {}", tickers);
 
         return cedearsServiceApiClient.findAll(tickers);

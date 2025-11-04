@@ -7,6 +7,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
+import java.util.Collection;
 import java.util.List;
 
 @Path("/api/v1/cedears")
@@ -18,5 +19,5 @@ public interface CedearsServiceApiClient {
     Cedear findById(@PathParam("id") String id);
 
     @GET
-    List<Cedear> findAll(@QueryParam("ids") List<String> ids);
+    List<Cedear> findAll(@QueryParam("ids") Collection<String> ids);
 }
