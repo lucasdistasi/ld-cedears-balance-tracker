@@ -6,7 +6,7 @@ plugins {
 
 ext {
     lombokVersion = "1.18.42"
-    mockitoCoreVersion = "5.20.0"
+    mockitoCoreVersion = "5.21.0"
 }
 
 repositories {
