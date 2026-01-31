@@ -36,10 +36,10 @@ dependencies {
     implementation "io.quarkus:quarkus-hibernate-orm"
     implementation "io.quarkus:quarkus-cache"
 
-    testImplementation "io.quarkus:quarkus-junit5"
+    testImplementation "io.quarkus:quarkus-junit"
     testImplementation "io.rest-assured:rest-assured"
     testImplementation "org.mockito:mockito-core:$mockitoCoreVersion"
-    testImplementation "io.quarkus:quarkus-junit5-mockito"
+    testImplementation "io.quarkus:quarkus-junit-mockito"
 }
 
 group = "com.distasilucas"
