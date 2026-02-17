@@ -46,8 +46,9 @@ group = "com.distasilucas"
 version = "1.0.0"
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
 }
 
 test {
@@ -57,10 +58,12 @@ test {
 compileJava {
     options.encoding = "UTF-8"
     options.compilerArgs << "-parameters"
+    options.release = 25
 }
 
 compileTestJava {
     options.encoding = "UTF-8"
+    options.release = 25
 }
 
 tasks.jacocoTestReport {
