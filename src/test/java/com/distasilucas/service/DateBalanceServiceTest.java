@@ -10,7 +10,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,18 +27,23 @@ class DateBalanceServiceTest {
 
     @Mock
     private DateBalanceRepository dateBalanceRepositoryMock;
+
     private DateBalanceService dateBalanceService;
+    private Clock fixedClock;
 
     @BeforeEach
     void setUp() {
-        dateBalanceService = new DateBalanceService(dateBalanceRepositoryMock);
+        var zone = ZoneId.of("UTC");
+        var fixedInstant = Instant.parse("2025-10-01T00:00:00Z");
+        fixedClock = Clock.fixed(fixedInstant, zone);
+        dateBalanceService = new DateBalanceService(dateBalanceRepositoryMock, fixedClock);
     }
 
     @Test
     void shouldUpsert() {
         var arsBalance = new BigDecimal("1234.5678");
         var usdBalance = new BigDecimal("987.6543");
-        var today = LocalDate.now();
+        var today = LocalDate.now(fixedClock);
         var captor = ArgumentCaptor.forClass(DateBalanceEntity.class);
 
         doNothing().when(dateBalanceRepositoryMock).saveOrUpdate(captor.capture());

@@ -39,3 +39,6 @@ mp:
         topic: cedears-transactions-topic
         value:
           serializer: io.quarkus.kafka.client.serialization.ObjectMapperSerializer
+
+app:
+  timezone: ${APP_TIMEZONE:UTC}
