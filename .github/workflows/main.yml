@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   call-build-and-test:
-    uses: lucasdistasi/ci-workflows/.github/workflows/build-and-test.yml@main
+    uses: lucasdistasi/ci-workflows/.github/workflows/build-and-test.yml@v1.0.0
