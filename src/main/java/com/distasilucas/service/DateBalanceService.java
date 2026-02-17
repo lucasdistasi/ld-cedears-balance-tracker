@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -18,10 +19,11 @@ import java.util.List;
 public class DateBalanceService {
 
     private final DateBalanceRepository dateBalanceRepository;
+    private final Clock clock;
 
     @Transactional
     public void upsert(BigDecimal arsTotalBalance, BigDecimal usdTotalBalance) {
-        var now = LocalDate.now();
+        var now = LocalDate.now(clock);
         var dateBalanceEntity = new DateBalanceEntity(arsTotalBalance, usdTotalBalance, now);
 
         log.info("Saving/Updating DateBalanceEntity for date {}", now);
