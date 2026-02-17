@@ -1,0 +1,36 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "enabledManagers": [
+    "gradle",
+    "gradle-wrapper",
+    "dockerfile"
+  ],
+  "schedule": [
+    "after 11pm on Tuesday",
+    "after 11pm on Friday"
+  ],
+  "reviewers": [
+    "lucasdistasi"
+  ],
+  "assignees": [
+    "lucasdistasi"
+  ],
+  "labels": [
+    "dependencies",
+    "renovate",
+    "bot",
+    "automatic"
+  ],
+  "packageRules": [
+    {
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ],
+      "groupName": "non-major-updates"
+    }
+  ]
+}
