@@ -9,8 +9,7 @@
     "dockerfile"
   ],
   "schedule": [
-    "after 11pm on Tuesday",
-    "after 11pm on Friday"
+    "* * * * 5"
   ],
   "reviewers": [
     "lucasdistasi"

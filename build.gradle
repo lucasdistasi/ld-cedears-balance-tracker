@@ -19,7 +19,7 @@ dependencies {
 
     compileOnly "org.projectlombok:lombok:$lombokVersion"
 
-    implementation enforcedPlatform("${quarkusPlatformGroupId}:${quarkusPlatformArtifactId}:${quarkusPlatformVersion}")
+    implementation enforcedPlatform("${quarkusPlatformGroupId}:${quarkusPlatformArtifactId}:${quarkusVersion}")
     implementation "io.quarkus:quarkus-rest"
     implementation "io.quarkus:quarkus-info"
     implementation "io.quarkus:quarkus-rest-client-jackson"
