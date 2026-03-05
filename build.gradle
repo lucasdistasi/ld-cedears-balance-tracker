@@ -6,7 +6,7 @@ plugins {
 
 ext {
     lombokVersion = "1.18.42"
-    mockitoCoreVersion = "5.20.0"
+    mockitoCoreVersion = "5.22.0"
 }
 
 repositories {
@@ -19,7 +19,7 @@ dependencies {
 
     compileOnly "org.projectlombok:lombok:$lombokVersion"
 
-    implementation enforcedPlatform("${quarkusPlatformGroupId}:${quarkusPlatformArtifactId}:${quarkusPlatformVersion}")
+    implementation enforcedPlatform("${quarkusPlatformGroupId}:${quarkusPlatformArtifactId}:${quarkusVersion}")
     implementation "io.quarkus:quarkus-rest"
     implementation "io.quarkus:quarkus-info"
     implementation "io.quarkus:quarkus-rest-client-jackson"
@@ -36,18 +36,19 @@ dependencies {
     implementation "io.quarkus:quarkus-hibernate-orm"
     implementation "io.quarkus:quarkus-cache"
 
-    testImplementation "io.quarkus:quarkus-junit5"
+    testImplementation "io.quarkus:quarkus-junit"
     testImplementation "io.rest-assured:rest-assured"
     testImplementation "org.mockito:mockito-core:$mockitoCoreVersion"
-    testImplementation "io.quarkus:quarkus-junit5-mockito"
+    testImplementation "io.quarkus:quarkus-junit-mockito"
 }
 
 group = "com.distasilucas"
 version = "1.0.0"
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
 }
 
 test {
@@ -57,10 +58,12 @@ test {
 compileJava {
     options.encoding = "UTF-8"
     options.compilerArgs << "-parameters"
+    options.release = 25
 }
 
 compileTestJava {
     options.encoding = "UTF-8"
+    options.release = 25
 }
 
 tasks.jacocoTestReport {
