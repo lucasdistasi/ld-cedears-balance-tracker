@@ -3,7 +3,7 @@ package com.distasilucas.service;
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
-import com.distasilucas.model.external.Cedear;
+import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.LastDayChange;
 import com.distasilucas.model.external.Price;
 import com.distasilucas.model.request.BrokerRequest;
@@ -18,8 +18,8 @@ public class TestUtils {
     public static final UUID BROKER_ID = UUID.fromString("b1767d88-1f8f-4245-87fc-ac10cb2ffb6c");
     public static final UUID CEDEAR_ID = UUID.fromString("1733baaf-f676-48b1-b7a0-5f6597e1ba7e");
 
-    public static Cedear cedear() {
-        return new Cedear(
+    public static CedearClientResponse cedear() {
+        return new CedearClientResponse(
                 "SPY",
                 new Price("50000", "33"),
                 new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75")),

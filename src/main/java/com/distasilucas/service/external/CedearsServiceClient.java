@@ -1,7 +1,7 @@
 package com.distasilucas.service.external;
 
 import com.distasilucas.client.CedearsServiceApiClient;
-import com.distasilucas.model.external.Cedear;
+import com.distasilucas.model.external.CedearClientResponse;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -26,10 +26,10 @@ public class CedearsServiceClient {
     }
 
     @CacheResult(cacheName = "cedear-client-ticker-cache")
-    public Cedear findByTicker(String ticker) {
+    public CedearClientResponse findByTicker(String ticker) {
         log.info("Hitting [ld-cedears-service] to retrieve cedear with ticker {}", ticker);
 
-        Cedear cedear = cedearsServiceApiClient.findById(ticker);
+        CedearClientResponse cedear = cedearsServiceApiClient.findById(ticker);
 
         if (cedear == null) {
             var message = String.format(CEDEAR_NOT_FOUND, ticker);
@@ -39,7 +39,7 @@ public class CedearsServiceClient {
         return cedear;
     }
 
-    public List<Cedear> findAllByTickers(Collection<String> tickers) {
+    public List<CedearClientResponse> findAllByTickers(Collection<String> tickers) {
         log.info("Hitting [ld-cedears-service] to retrieve cedears with tickers {}", tickers);
 
         return cedearsServiceApiClient.findAll(tickers);

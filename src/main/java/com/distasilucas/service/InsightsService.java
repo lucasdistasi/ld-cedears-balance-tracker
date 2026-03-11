@@ -1,7 +1,7 @@
 package com.distasilucas.service;
 
 import com.distasilucas.entity.CedearEntity;
-import com.distasilucas.model.external.Cedear;
+import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
@@ -29,34 +29,37 @@ public class InsightsService {
     private final CedearsServiceClient cedearsServiceClient;
 
     @Inject
-    public InsightsService(CedearService cedearService, CedearsServiceClient cedearsServiceClient) {
+    public InsightsService(
+            CedearService cedearService,
+            CedearsServiceClient cedearsServiceClient
+    ) {
         this.cedearService = cedearService;
         this.cedearsServiceClient = cedearsServiceClient;
     }
 
     public List<CedearsInsightsResponse> retrieveAllCedearsInsights() {
         log.info("Retrieving all cedears insights");
-        var ownedCedears = cedearService.findAll();
+        var cedears = cedearService.findAll();
 
-        if (ownedCedears.isEmpty()) {
+        if (cedears.isEmpty()) {
             return Collections.emptyList();
         }
 
-        var ownedCedearsIds = ownedCedears.stream()
+        var ownedCedearsIds = cedears.stream()
                 .map(CedearEntity::getTicker)
                 .collect(Collectors.toUnmodifiableSet());
         var cedearsMap = cedearsServiceClient.findAllByTickers(ownedCedearsIds)
                 .stream()
-                .collect(Collectors.toMap(Cedear::ticker, Function.identity()));
-        var totalBalance = calculateTotalBalances(ownedCedears, cedearsMap);
+                .collect(Collectors.toMap(CedearClientResponse::ticker, Function.identity()));
+        var totalBalance = calculateTotalBalances(cedears, cedearsMap);
 
-        return ownedCedears.stream()
+        return cedears.stream()
                 .map(ownedCedear -> {
                     var cedear = cedearsMap.get(ownedCedear.getTicker());
                     var price = cedear.price();
                     var lastDayChange = cedear.lastDayChange();
-                    var cedearArsBalance = calculateBalance(price.ars(), ownedCedear);
-                    var cedearUsdBalance = calculateBalance(price.usd(), ownedCedear);
+                    var cedearArsBalance = calculateBalance(price.ars(), ownedCedear.getQuantity());
+                    var cedearUsdBalance = calculateBalance(price.usd(), ownedCedear.getQuantity());
                     var percentage = calculatePercentage(cedearUsdBalance, totalBalance.getValue());
 
                     return new CedearsInsightsResponse(
@@ -73,7 +76,7 @@ public class InsightsService {
                 .toList();
     }
 
-    public Map.Entry<BigDecimal, BigDecimal> calculateTotalBalances(List<CedearEntity> userCedears, Map<String, Cedear> cedearsMap) {
+    public Map.Entry<BigDecimal, BigDecimal> calculateTotalBalances(List<CedearEntity> userCedears, Map<String, CedearClientResponse> cedearsMap) {
         var arsTotalBalance = BigDecimal.ZERO;
         var usdTotalBalance = BigDecimal.ZERO;
 
@@ -94,9 +97,9 @@ public class InsightsService {
         return new AbstractMap.SimpleImmutableEntry<>(arsTotalBalance, usdTotalBalance);
     }
 
-    private BigDecimal calculateBalance(String balance, CedearEntity ownedCedear) {
-        return new BigDecimal(balance)
-                .multiply(new BigDecimal(ownedCedear.getQuantity()))
+    private BigDecimal calculateBalance(String price, Long quantity) {
+        return new BigDecimal(price)
+                .multiply(new BigDecimal(quantity))
                 .setScale(2, RoundingMode.HALF_UP);
     }
 

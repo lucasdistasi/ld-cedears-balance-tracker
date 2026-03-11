@@ -1,7 +1,7 @@
 package com.distasilucas.scheduler;
 
 import com.distasilucas.entity.CedearEntity;
-import com.distasilucas.model.external.Cedear;
+import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.service.CedearService;
 import com.distasilucas.service.DateBalanceService;
 import com.distasilucas.service.InsightsService;
@@ -35,7 +35,7 @@ public class DateBalanceScheduler {
                     .toList();
             var cedearsMap = cedearsServiceClient.findAllByTickers(userCedearsTickers)
                     .stream()
-                    .collect(Collectors.toMap(Cedear::ticker, cedear -> cedear));
+                    .collect(Collectors.toMap(CedearClientResponse::ticker, cedear -> cedear));
 
             var balance = insightsService.calculateTotalBalances(userCedears, cedearsMap);
             var arsTotalBalance = balance.getKey();
