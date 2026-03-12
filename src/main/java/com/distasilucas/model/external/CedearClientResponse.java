@@ -2,7 +2,7 @@ package com.distasilucas.model.external;
 
 import java.time.LocalDateTime;
 
-public record Cedear(
+public record CedearClientResponse(
         String ticker,
         Price price,
         LastDayChange lastDayChange,
