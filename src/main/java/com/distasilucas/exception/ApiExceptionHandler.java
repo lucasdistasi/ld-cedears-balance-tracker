@@ -8,6 +8,8 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Collections;
+
 @Slf4j
 @Provider
 public class ApiExceptionHandler implements ExceptionMapper<ApiException> {
@@ -20,9 +22,11 @@ public class ApiExceptionHandler implements ExceptionMapper<ApiException> {
         log.warn("An ApiException has occurred", exception);
 
         var statusCode = exception.getStatusCode();
+        var status = Response.Status.fromStatusCode(statusCode);
+        var reasonPhrase = status != null ? status.getReasonPhrase() : "UNKNOWN";
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
         var message = exception.getMessage() != null && !exception.getMessage().isBlank() ? exception.getMessage() : "Unknown error";
-        var errorResponse = new ErrorResponse(statusCode, message, path);
+        var errorResponse = new ErrorResponse(reasonPhrase, statusCode, exception.getDetail(), Collections.singletonList(message), path);
 
         return Response.status(statusCode)
                 .entity(errorResponse)

@@ -14,10 +14,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.lang.reflect.Field;
 import java.net.URI;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -41,9 +43,11 @@ class ConstraintViolationExceptionMapperTest {
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("must be a valid email", errorResponse.message());
-            assertEquals("http://localhost:8080/api/test", errorResponse.path());
+            assertEquals("Validation failed for request parameters or path variables", errorResponse.detail());
+            assertEquals(java.util.List.of("must be a valid email"), errorResponse.errors());
+            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -60,11 +64,13 @@ class ConstraintViolationExceptionMapperTest {
 
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
-            var expectedMessage = "must be greater than 0. must be a valid email. must not be blank";
+            var expectedErrors = java.util.List.of("must be greater than 0", "must be a valid email", "must not be blank");
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals(expectedMessage, errorResponse.message());
-            assertEquals("http://localhost:8080/api/test", errorResponse.path());
+            assertEquals("Validation failed for request parameters or path variables", errorResponse.detail());
+            assertEquals(expectedErrors, errorResponse.errors());
+            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -82,9 +88,11 @@ class ConstraintViolationExceptionMapperTest {
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("unknown", errorResponse.path());
-            assertEquals("validation failed", errorResponse.message());
+            assertEquals("Validation failed for request parameters or path variables", errorResponse.detail());
+            assertEquals(java.util.List.of("validation failed"), errorResponse.errors());
+            assertEquals("unknown", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -98,9 +106,11 @@ class ConstraintViolationExceptionMapperTest {
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Unknown error", errorResponse.message());
-            assertEquals("http://localhost:8080/api/test", errorResponse.path());
+            assertEquals("Validation failed for request parameters or path variables", errorResponse.detail());
+            assertEquals(Collections.emptyList(), errorResponse.errors());
+            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -118,11 +128,13 @@ class ConstraintViolationExceptionMapperTest {
         
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
-            var expectedMessage = "error A. error Z. error M. error A";
+            var expectedErrors = java.util.List.of("error A", "error Z", "error M", "error A");
 
-            assertEquals(expectedMessage, errorResponse.message());
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("http://localhost:8080/api/test", errorResponse.path());
+            assertEquals("Validation failed for request parameters or path variables", errorResponse.detail());
+            assertEquals(expectedErrors, errorResponse.errors());
+            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -138,3 +150,4 @@ class ConstraintViolationExceptionMapperTest {
         return violation;
     }
 }
+

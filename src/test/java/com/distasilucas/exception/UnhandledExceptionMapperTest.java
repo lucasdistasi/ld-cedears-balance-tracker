@@ -9,6 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.net.URI;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -23,18 +24,24 @@ class UnhandledExceptionMapperTest {
     @InjectMocks
     private UnhandledExceptionMapper unhandledExceptionMapper;
 
+    private static final String PATH = "http://localhost:8080/api/test";
+    private static final String UNKNOWN_ERROR = "Unknown error";
+    private static final String UNEXPECTED_ERROR = "Unexpected error";
+
     @Test
     void shouldHandleUnhandledRuntimeException() {
         var exception = new RuntimeException("Unexpected runtime error");
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = unhandledExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(UNEXPECTED_ERROR, errorResponse.title());
             assertEquals(500, errorResponse.status());
-            assertEquals("Unexpected error", errorResponse.message());
-            assertEquals("http://localhost:8080/api/test", errorResponse.path());
+            assertEquals(UNEXPECTED_ERROR, errorResponse.detail());
+            assertEquals(List.of(UNKNOWN_ERROR), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -43,14 +50,16 @@ class UnhandledExceptionMapperTest {
     void shouldHandleUnhandledNullPointerException() {
         var exception = new NullPointerException("Null reference");
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = unhandledExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(UNEXPECTED_ERROR, errorResponse.title());
             assertEquals(500, errorResponse.status());
-            assertEquals("Unexpected error", errorResponse.message());
-            assertEquals("http://localhost:8080/api/test", errorResponse.path());
+            assertEquals(UNEXPECTED_ERROR, errorResponse.detail());
+            assertEquals(List.of(UNKNOWN_ERROR), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -65,9 +74,11 @@ class UnhandledExceptionMapperTest {
         try (var response = unhandledExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(UNEXPECTED_ERROR, errorResponse.title());
             assertEquals(500, response.getStatus());
-            assertEquals("Unexpected error", errorResponse.message());
-            assertEquals("unknown", errorResponse.path());
+            assertEquals(UNEXPECTED_ERROR, errorResponse.detail());
+            assertEquals(List.of(UNKNOWN_ERROR), errorResponse.errors());
+            assertEquals("unknown", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -76,14 +87,16 @@ class UnhandledExceptionMapperTest {
     void shouldHandleUnhandledRuntimeExceptionWithDefaultMessage() {
         var exception = new RuntimeException((String) null);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = unhandledExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(UNEXPECTED_ERROR, errorResponse.title());
             assertEquals(500, response.getStatus());
-            assertEquals("Unexpected error", errorResponse.message());
-            assertEquals("http://localhost:8080/api/test", errorResponse.path());
+            assertEquals(UNEXPECTED_ERROR, errorResponse.detail());
+            assertEquals(List.of(UNKNOWN_ERROR), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }

@@ -22,27 +22,37 @@ public class InvalidFormatExceptionMapper implements ExceptionMapper<InvalidForm
         log.warn("An InvalidFormatException has occurred", exception);
 
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
-        var message = "Invalid request payload";
+        java.util.List<String> errors = new java.util.ArrayList<>();
 
         if (exception.getPath() != null && !exception.getPath().isEmpty()) {
-            // TODO - return list of errors
-            var ref = exception.getPath().getFirst();
-            var fieldName = ref.getFieldName();
+            exception.getPath().forEach(ref -> {
+                var fieldName = ref.getFieldName();
 
-            if (fieldName != null && !fieldName.isBlank()) {
-                var targetType = exception.getTargetType();
+                if (fieldName != null && !fieldName.isBlank()) {
+                    var targetType = exception.getTargetType();
 
-                if (targetType != null && targetType.isEnum()) {
-                    var enumConstants = targetType.getEnumConstants();
-                    var allowed = String.join(", ", java.util.Arrays.stream(enumConstants).map(Object::toString).toList());
-                    message = String.format("Invalid value for field '%s'. Allowed values: [%s]", fieldName, allowed);
+                    if (targetType != null && targetType.isEnum()) {
+                        var enumConstants = targetType.getEnumConstants();
+                        var allowed = String.join(", ", java.util.Arrays.stream(enumConstants).map(Object::toString).toList());
+                        errors.add(String.format("Invalid value for field '%s'. Allowed values: [%s]", fieldName, allowed));
+                    } else {
+                        errors.add(String.format("Invalid value for field '%s'", fieldName));
+                    }
                 } else {
-                    message = String.format("Invalid value for field '%s'", fieldName);
+                    errors.add("Invalid request payload");
                 }
-            }
+            });
+        } else {
+            errors.add("Invalid request payload");
         }
 
-        var errorResponse = new ErrorResponse(Response.Status.BAD_REQUEST.getStatusCode(), message, path);
+        var errorResponse = new ErrorResponse(
+            "Invalid data",
+            Response.Status.BAD_REQUEST.getStatusCode(),
+            "One or more fields could not be deserialized due to invalid format or type",
+            errors,
+            path
+        );
 
         return Response.status(Response.Status.BAD_REQUEST)
                 .type(MediaType.APPLICATION_JSON)
