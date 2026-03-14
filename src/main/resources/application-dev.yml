@@ -1,0 +1,5 @@
+quarkus:
+  http:
+    access-log:
+      enabled: true
+      pattern: '%h %l %u %t "%r" %s %b "%{i,Referer}" "%{i,User-Agent}"'
