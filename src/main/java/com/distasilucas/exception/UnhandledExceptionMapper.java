@@ -8,6 +8,8 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Collections;
+
 @Slf4j
 @Provider
 public class UnhandledExceptionMapper implements ExceptionMapper<Throwable> {
@@ -21,7 +23,8 @@ public class UnhandledExceptionMapper implements ExceptionMapper<Throwable> {
     public Response toResponse(Throwable ex) {
         log.error("An unhandled exception has occurred", ex);
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
-        var errorResponse = new ErrorResponse(INTERNAL_SERVER_ERROR, "Unexpected error", path);
+        var errors = Collections.singletonList("Unknown error");
+        var errorResponse = new ErrorResponse("Unexpected error", INTERNAL_SERVER_ERROR, "Unexpected error", errors, path);
 
         return Response.status(INTERNAL_SERVER_ERROR)
                 .entity(errorResponse)

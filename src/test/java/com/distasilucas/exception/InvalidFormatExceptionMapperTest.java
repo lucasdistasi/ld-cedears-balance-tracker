@@ -28,6 +28,9 @@ class InvalidFormatExceptionMapperTest {
     @InjectMocks
     private InvalidFormatExceptionMapper invalidFormatExceptionMapper;
 
+    private static final String EXPECTED_DETAIL = "One or more fields could not be deserialized due to invalid format or type";
+    private static final String PATH = "http://localhost:8080/api/test";
+
     @Test
     void shouldHandleInvalidFormatExceptionWithEnum() {
         var fieldName = "type";
@@ -41,14 +44,16 @@ class InvalidFormatExceptionMapperTest {
         );
         setPath(exception, path);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/users"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid value for field 'type'. Allowed values: [BUY, SELL]", errorResponse.message());
-            assertEquals("http://localhost:8080/api/users", errorResponse.path());
+            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
+            assertEquals(List.of("Invalid value for field 'type'. Allowed values: [BUY, SELL]"), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -66,14 +71,16 @@ class InvalidFormatExceptionMapperTest {
         );
         setPath(exception, path);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/users"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid value for field 'age'", errorResponse.message());
-            assertEquals("http://localhost:8080/api/users", errorResponse.path());
+            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
+            assertEquals(List.of("Invalid value for field 'age'"), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -90,14 +97,16 @@ class InvalidFormatExceptionMapperTest {
         );
         setPath(exception, path);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/users"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid request payload", errorResponse.message());
-            assertEquals("http://localhost:8080/api/users", errorResponse.path());
+            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
+            assertEquals(List.of("Invalid request payload"), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -114,14 +123,16 @@ class InvalidFormatExceptionMapperTest {
         );
         setPath(exception, path);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/users"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid request payload", errorResponse.message());
-            assertEquals("http://localhost:8080/api/users", errorResponse.path());
+            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
+            assertEquals(List.of("Invalid request payload"), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -136,14 +147,16 @@ class InvalidFormatExceptionMapperTest {
         );
         setPath(exception, null);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/users"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid request payload", errorResponse.message());
-            assertEquals("http://localhost:8080/api/users", errorResponse.path());
+            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
+            assertEquals(List.of("Invalid request payload"), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -158,14 +171,16 @@ class InvalidFormatExceptionMapperTest {
         );
         setPath(exception, Collections.emptyList());
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/users"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid request payload", errorResponse.message());
-            assertEquals("http://localhost:8080/api/users", errorResponse.path());
+            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
+            assertEquals(List.of("Invalid request payload"), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -183,14 +198,16 @@ class InvalidFormatExceptionMapperTest {
         );
         setPath(exception, path);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/users"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid value for field 'unknownField'", errorResponse.message());
-            assertEquals("http://localhost:8080/api/users", errorResponse.path());
+            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
+            assertEquals(List.of("Invalid value for field 'unknownField'"), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -215,9 +232,11 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid value for field 'field'", errorResponse.message());
-            assertEquals("unknown", errorResponse.path());
+            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
+            assertEquals(List.of("Invalid value for field 'field'"), errorResponse.errors());
+            assertEquals("unknown", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -235,14 +254,16 @@ class InvalidFormatExceptionMapperTest {
         );
         setPath(exception, path);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/users"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid value for field 'firstField'", errorResponse.message());
-            assertEquals("http://localhost:8080/api/users", errorResponse.path());
+            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
+            assertEquals(List.of("Invalid value for field 'firstField'", "Invalid value for field 'secondField'"), errorResponse.errors());
+            assertEquals(PATH, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -258,7 +279,7 @@ class InvalidFormatExceptionMapperTest {
                 pathField.set(exception, new java.util.LinkedList<>(path));
             }
         } catch (Exception e) {
-            throw new RuntimeException("Failed to set path", e);
+            throw new RuntimeException("Failed to set instance", e);
         }
     }
 }

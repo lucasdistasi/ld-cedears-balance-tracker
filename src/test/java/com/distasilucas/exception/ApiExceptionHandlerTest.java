@@ -9,11 +9,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.lang.reflect.Field;
 import java.net.URI;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,9 +35,11 @@ class ApiExceptionHandlerTest {
         try (var response = apiExceptionHandler.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Invalid request parameter", errorResponse.message());
-            assertEquals("http://localhost:8080/api/users", errorResponse.path());
+            assertNull(errorResponse.detail());
+            assertEquals(java.util.List.of("Invalid request parameter"), errorResponse.errors());
+            assertEquals("http://localhost:8080/api/users", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -53,9 +55,11 @@ class ApiExceptionHandlerTest {
         try (var response = apiExceptionHandler.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Test error", errorResponse.message());
-            assertEquals("unknown", errorResponse.path());
+            assertNull(errorResponse.detail());
+            assertEquals(java.util.List.of("Test error"), errorResponse.errors());
+            assertEquals("unknown", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -69,9 +73,11 @@ class ApiExceptionHandlerTest {
         try (var response = apiExceptionHandler.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Unknown error", errorResponse.message());
-            assertEquals("http://localhost:8080/api/test", errorResponse.path());
+            assertNull(errorResponse.detail());
+            assertEquals(java.util.List.of("Unknown error"), errorResponse.errors());
+            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -85,9 +91,11 @@ class ApiExceptionHandlerTest {
         try (var response = apiExceptionHandler.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
-            assertEquals("Unknown error", errorResponse.message());
-            assertEquals("http://localhost:8080/api/test", errorResponse.path());
+            assertNull(errorResponse.detail());
+            assertEquals(java.util.List.of("Unknown error"), errorResponse.errors());
+            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
