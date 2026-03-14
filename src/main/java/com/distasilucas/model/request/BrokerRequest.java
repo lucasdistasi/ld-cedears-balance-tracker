@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 public record BrokerRequest(
-        @NotEmpty
-        @Size(min = 1, max = 32)
+        @NotEmpty(message = "Broker name must not be empty")
+        @Size(min = 1, max = 32, message = "Broker name must be between {min} and {max} characters")
         String name
 ) {
 

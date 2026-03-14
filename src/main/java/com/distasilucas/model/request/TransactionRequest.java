@@ -2,6 +2,7 @@ package com.distasilucas.model.request;
 
 import com.distasilucas.model.TransactionEvent;
 import com.distasilucas.model.TransactionType;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -17,7 +18,7 @@ import java.util.UUID;
 
 public record TransactionRequest(
         @NotBlank(message = "Ticker cannot be blank")
-        @Size(min = 1, max = 12, message = "Ticker must contain between 1 and 12 characters")
+        @Size(min = 1, max = 12, message = "Ticker must contain between {min} and {max} characters")
         @Pattern(regexp = "^[A-Za-z0-9.\\-]+$", message = "Ticker must contain only letters, numbers, dots or dashes")
         String ticker,
 
@@ -32,7 +33,6 @@ public record TransactionRequest(
         @DecimalMin(value = "0.01", message = "Subtotal must be at least 0.01")
         BigDecimal subtotal,
 
-        @NotNull
         Map<String, BigDecimal> taxes,
 
         @NotNull(message = "Broker ID cannot be null")
@@ -42,6 +42,11 @@ public record TransactionRequest(
         @PastOrPresent(message = "Date cannot be in the future")
         LocalDateTime date
 ) {
+
+    @AssertTrue(message = "All tax values must be positive")
+    public boolean isTaxesValid() {
+        return taxes == null || taxes.values().stream().allMatch(v -> v != null && v.compareTo(BigDecimal.ZERO) > 0);
+    }
 
     public TransactionEvent toTransactionEvent(String brokerName) {
         return new TransactionEvent(ticker, quantity, type, subtotal, taxes, brokerName, date);
