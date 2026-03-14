@@ -2,7 +2,6 @@ package com.distasilucas.exception;
 
 import com.distasilucas.model.response.ErrorResponse;
 import jakarta.ws.rs.core.Context;
-import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
@@ -22,7 +21,8 @@ public class ApiExceptionHandler implements ExceptionMapper<ApiException> {
 
         var statusCode = exception.getStatusCode();
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
-        var errorResponse = new ErrorResponse(statusCode, exception.getMessage(), path);
+        var message = exception.getMessage() != null && !exception.getMessage().isBlank() ? exception.getMessage() : "Unknown error";
+        var errorResponse = new ErrorResponse(statusCode, message, path);
 
         return Response.status(statusCode)
                 .entity(errorResponse)
