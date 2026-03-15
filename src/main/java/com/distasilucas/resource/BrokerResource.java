@@ -16,8 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
-import java.util.UUID;
+import org.hibernate.validator.constraints.UUID;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -30,8 +29,8 @@ public class BrokerResource {
 
     @GET
     @Path("/{id}")
-    public Response findById(@PathParam("id") UUID id) {
-        var brokerEntity = brokerService.findById(id);
+    public Response findById(@PathParam("id") @UUID(message = "id must be a valid UUID") String id) {
+        var brokerEntity = brokerService.findById(java.util.UUID.fromString(id));
         var response = brokerEntity.toResponse();
 
         return Response.ok(response).build();
@@ -63,8 +62,14 @@ public class BrokerResource {
 
     @PUT
     @Path("/{id}")
-    public Response update(@PathParam("id") UUID id, @Valid BrokerRequest brokerRequest) {
-        var brokerEntity = brokerService.update(id, brokerRequest);
+    public Response update(
+            @PathParam("id")
+            @UUID(message = "id must be a valid UUID")
+            String id,
+
+            @Valid
+            BrokerRequest brokerRequest) {
+        var brokerEntity = brokerService.update(java.util.UUID.fromString(id), brokerRequest);
         var response = brokerEntity.toResponse();
 
         return Response.ok(response).build();
@@ -72,8 +77,8 @@ public class BrokerResource {
 
     @DELETE
     @Path("/{id}")
-    public Response delete(@PathParam("id") UUID id) {
-        brokerService.deleteById(id);
+    public Response delete(@PathParam("id") @UUID(message = "id must be a valid UUID") String id) {
+        brokerService.deleteById(java.util.UUID.fromString(id));
 
         return Response.noContent().build();
     }
