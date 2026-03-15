@@ -2,6 +2,7 @@ package com.distasilucas.service;
 
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.repository.DateBalanceRepository;
+import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,9 +16,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,6 +30,9 @@ class DateBalanceServiceTest {
 
     @Mock
     private DateBalanceRepository dateBalanceRepositoryMock;
+
+    @Mock
+    private PanacheQuery<DateBalanceEntity> panacheQueryMock;
 
     private DateBalanceService dateBalanceService;
     private Clock fixedClock;
@@ -40,7 +46,7 @@ class DateBalanceServiceTest {
     }
 
     @Test
-    void shouldUpsert() {
+    void shouldUpsertDateBalance() {
         var arsBalance = new BigDecimal("1234.5678");
         var usdBalance = new BigDecimal("987.6543");
         var today = LocalDate.now(fixedClock);
@@ -58,7 +64,7 @@ class DateBalanceServiceTest {
     }
 
     @Test
-    void shouldFindByDates() {
+    void shouldFindDateBalancesByDates() {
         var dates = List.of(
                 LocalDate.of(2025, 10, 1),
                 LocalDate.of(2025, 10, 2),
@@ -75,7 +81,37 @@ class DateBalanceServiceTest {
     }
 
     @Test
-    void shouldFindBetweenDates() {
+    void shouldFindDateBalanceByDateWhenExists() {
+        var date = LocalDate.of(2025, 10, 1);
+        var entity = TestUtils.dateBalanceEntity();
+
+        when(dateBalanceRepositoryMock.find("date = ?1", date)).thenReturn(panacheQueryMock);
+        when(panacheQueryMock.firstResultOptional()).thenReturn(Optional.of(entity));
+
+        var result = dateBalanceService.findByDate(date);
+
+        assertTrue(result.isPresent());
+        assertEquals(entity, result.get());
+        verify(dateBalanceRepositoryMock).find("date = ?1", date);
+        verify(panacheQueryMock).firstResultOptional();
+    }
+
+    @Test
+    void shouldReturnEmptyWhenFindByDateDoesNotExist() {
+        var date = LocalDate.of(2025, 10, 2);
+
+        when(dateBalanceRepositoryMock.find("date = ?1", date)).thenReturn(panacheQueryMock);
+        when(panacheQueryMock.firstResultOptional()).thenReturn(Optional.empty());
+
+        var result = dateBalanceService.findByDate(date);
+
+        assertTrue(result.isEmpty());
+        verify(dateBalanceRepositoryMock).find("date = ?1", date);
+        verify(panacheQueryMock).firstResultOptional();
+    }
+
+    @Test
+    void shouldFindDateBalanceBetweenDates() {
         var from = LocalDate.of(2025, 10, 1);
         var to = LocalDate.of(2025, 10, 3);
         var entities = List.of(TestUtils.dateBalanceEntity());
