@@ -47,7 +47,7 @@ class ConstraintViolationExceptionMapperTest {
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(CONSTRAINT_VIOLATION_DETAIL, errorResponse.detail());
-            assertEquals(java.util.List.of("must be a valid email"), errorResponse.errors());
+            assertEquals(List.of("must be a valid email"), errorResponse.errors());
             assertEquals("http://localhost:8080/api/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
@@ -65,7 +65,7 @@ class ConstraintViolationExceptionMapperTest {
 
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
-            var expectedErrors = java.util.List.of("must be greater than 0", "must be a valid email", "must not be blank");
+            var expectedErrors = List.of("must be greater than 0", "must be a valid email", "must not be blank");
 
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
@@ -92,7 +92,7 @@ class ConstraintViolationExceptionMapperTest {
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(CONSTRAINT_VIOLATION_DETAIL, errorResponse.detail());
-            assertEquals(java.util.List.of("validation failed"), errorResponse.errors());
+            assertEquals(List.of("validation failed"), errorResponse.errors());
             assertEquals("unknown", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
@@ -129,7 +129,7 @@ class ConstraintViolationExceptionMapperTest {
         
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
-            var expectedErrors = java.util.List.of("error A", "error Z", "error M", "error A");
+            var expectedErrors = List.of("error A", "error Z", "error M", "error A");
 
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());

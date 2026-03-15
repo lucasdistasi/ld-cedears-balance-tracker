@@ -10,6 +10,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.net.URI;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -38,7 +39,7 @@ class ApiExceptionHandlerTest {
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
-            assertEquals(java.util.List.of("Invalid request parameter"), errorResponse.errors());
+            assertEquals(List.of("Invalid request parameter"), errorResponse.errors());
             assertEquals("http://localhost:8080/api/users", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
@@ -58,7 +59,7 @@ class ApiExceptionHandlerTest {
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
-            assertEquals(java.util.List.of("Test error"), errorResponse.errors());
+            assertEquals(List.of("Test error"), errorResponse.errors());
             assertEquals("unknown", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
@@ -76,7 +77,7 @@ class ApiExceptionHandlerTest {
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
-            assertEquals(java.util.List.of("Unknown error"), errorResponse.errors());
+            assertEquals(List.of("Unknown error"), errorResponse.errors());
             assertEquals("http://localhost:8080/api/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
@@ -94,7 +95,7 @@ class ApiExceptionHandlerTest {
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
-            assertEquals(java.util.List.of("Unknown error"), errorResponse.errors());
+            assertEquals(List.of("Unknown error"), errorResponse.errors());
             assertEquals("http://localhost:8080/api/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }

@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.net.URI;
 import java.util.Collections;
+import java.util.LinkedList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -276,7 +277,7 @@ class InvalidFormatExceptionMapperTest {
             if (path == null) {
                 pathField.set(exception, null);
             } else {
-                pathField.set(exception, new java.util.LinkedList<>(path));
+                pathField.set(exception, new LinkedList<>(path));
             }
         } catch (Exception e) {
             throw new RuntimeException("Failed to set instance", e);
