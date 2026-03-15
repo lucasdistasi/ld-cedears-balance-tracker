@@ -2,6 +2,7 @@ package com.distasilucas.resource;
 
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.service.BrokerService;
+import com.distasilucas.service.TestUtils;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,8 @@ class BrokerResourceTest {
 
     private BrokerResource brokerResource;
 
+    private static final String BROKER_ID_STRING = TestUtils.BROKER_ID.toString();
+
     @BeforeEach
     void setUp() {
         brokerResource = new BrokerResource(brokerService);
@@ -39,7 +42,7 @@ class BrokerResourceTest {
 
         when(brokerService.findById(BROKER_ID)).thenReturn(expectedBroker);
 
-        try (Response response = brokerResource.findById(BROKER_ID)) {
+        try (Response response = brokerResource.findById(BROKER_ID_STRING)) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
@@ -100,7 +103,7 @@ class BrokerResourceTest {
 
         when(brokerService.update(BROKER_ID, request)).thenReturn(expectedBroker);
 
-        try (var response = brokerResource.update(BROKER_ID, request)) {
+        try (var response = brokerResource.update(BROKER_ID_STRING, request)) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
@@ -110,7 +113,7 @@ class BrokerResourceTest {
 
     @Test
     void shouldReturnNoContentWhenDeletingBroker() {
-        try (var response = brokerResource.delete(BROKER_ID)) {
+        try (var response = brokerResource.delete(BROKER_ID_STRING)) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
             assertFalse(response.hasEntity());
         }
