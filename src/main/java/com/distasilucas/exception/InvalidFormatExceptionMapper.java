@@ -10,6 +10,10 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 @Slf4j
 @Provider
 public class InvalidFormatExceptionMapper implements ExceptionMapper<InvalidFormatException> {
@@ -22,7 +26,7 @@ public class InvalidFormatExceptionMapper implements ExceptionMapper<InvalidForm
         log.warn("An InvalidFormatException has occurred", exception);
 
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
-        java.util.List<String> errors = new java.util.ArrayList<>();
+        List<String> errors = new ArrayList<>();
 
         if (exception.getPath() != null && !exception.getPath().isEmpty()) {
             exception.getPath().forEach(ref -> {
@@ -33,7 +37,7 @@ public class InvalidFormatExceptionMapper implements ExceptionMapper<InvalidForm
 
                     if (targetType != null && targetType.isEnum()) {
                         var enumConstants = targetType.getEnumConstants();
-                        var allowed = String.join(", ", java.util.Arrays.stream(enumConstants).map(Object::toString).toList());
+                        var allowed = String.join(", ", Arrays.stream(enumConstants).map(Object::toString).toList());
                         errors.add(String.format("Invalid value for field '%s'. Allowed values: [%s]", fieldName, allowed));
                     } else {
                         errors.add(String.format("Invalid value for field '%s'", fieldName));
