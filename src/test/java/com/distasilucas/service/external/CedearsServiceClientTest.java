@@ -2,18 +2,23 @@ package com.distasilucas.service.external;
 
 import com.distasilucas.client.CedearsServiceApiClient;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.external.CedearPriceResponse;
 import com.distasilucas.service.TestUtils;
-import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
+import org.jboss.resteasy.reactive.ClientWebApplicationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
@@ -44,10 +49,10 @@ class CedearsServiceClientTest {
     }
 
     @Test
-    void shouldThrowNotFoundExceptionWhenTickerNotFound() {
+    void shouldThrowApiExceptionWhenTickerNotFound() {
         when(cedearsServiceApiClientMock.findById("IDK")).thenReturn(null);
 
-        var exception = assertThrows(NotFoundException.class, () -> cedearsServiceClient.findByTicker("IDK"));
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findByTicker("IDK"));
 
         assertEquals("Cedear [IDK] not found", exception.getMessage());
         verify(cedearsServiceApiClientMock).findById("IDK");
@@ -76,5 +81,85 @@ class CedearsServiceClientTest {
 
         assertTrue(result.isEmpty());
         verify(cedearsServiceApiClientMock).findAll(tickers);
+    }
+
+    @Test
+    void shouldReturnTop24hGainer() {
+        var cedear = TestUtils.cedear();
+        var tickers = List.of("SPY");
+
+        when(cedearsServiceApiClientMock.findTop24hGainer(tickers)).thenReturn(cedear);
+
+        var result = cedearsServiceClient.findTop24hGainer(tickers);
+
+        assertEquals(cedear, result);
+        verify(cedearsServiceApiClientMock).findTop24hGainer(tickers);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenTop24hGainerClientWebApplicationException() {
+        var tickers = List.of("SPY");
+        var clientException = new ClientWebApplicationException(Response.status(404).build());
+
+        when(cedearsServiceApiClientMock.findTop24hGainer(tickers)).thenThrow(clientException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findTop24hGainer(tickers));
+
+        assertEquals("Unable to retrieve top 24h gainer", exception.getMessage());
+        assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
+        verify(cedearsServiceApiClientMock).findTop24hGainer(tickers);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenTop24hGainerGenericException() {
+        var tickers = List.of("SPY");
+        var genericException = new RuntimeException("Something went wrong");
+
+        when(cedearsServiceApiClientMock.findTop24hGainer(tickers)).thenThrow(genericException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findTop24hGainer(tickers));
+
+        assertEquals("Unable to retrieve top 24h gainer", exception.getMessage());
+        assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(RuntimeException.class, exception.getCause());
+        verify(cedearsServiceApiClientMock).findTop24hGainer(tickers);
+    }
+
+    @Test
+    void shouldReturnCedearPrices() {
+        var tickers = List.of("SPY");
+        var priceMap = Map.of(
+                "SPY", new CedearPriceResponse(new BigDecimal("48660"), new BigDecimal("34.23"))
+        );
+
+        when(cedearsServiceApiClientMock.retrieveCedearPrices(tickers)).thenReturn(priceMap);
+
+        var result = cedearsServiceClient.retrieveCedearPrices(tickers);
+
+        assertEquals(priceMap, result);
+        verify(cedearsServiceApiClientMock).retrieveCedearPrices(tickers);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenCedearPricesIsNull() {
+        var tickers = List.of("SPY");
+
+        when(cedearsServiceApiClientMock.retrieveCedearPrices(tickers)).thenReturn(null);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.retrieveCedearPrices(tickers));
+        assertEquals("No prices found for provided tickers", exception.getMessage());
+        verify(cedearsServiceApiClientMock).retrieveCedearPrices(tickers);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenCedearPricesIsEmpty() {
+        var tickers = List.of("SPY");
+
+        when(cedearsServiceApiClientMock.retrieveCedearPrices(tickers)).thenReturn(Collections.emptyMap());
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.retrieveCedearPrices(tickers));
+        assertEquals("No prices found for provided tickers", exception.getMessage());
+        verify(cedearsServiceApiClientMock).retrieveCedearPrices(tickers);
     }
 }
