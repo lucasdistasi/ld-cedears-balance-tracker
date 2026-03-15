@@ -44,6 +44,10 @@ public class BrokerResource {
                 .map(BrokerEntity::toResponse)
                 .toList();
 
+        if (response.isEmpty()) {
+            return Response.noContent().build();
+        }
+
         return Response.ok(response).build();
     }
 
