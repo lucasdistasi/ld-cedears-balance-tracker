@@ -1,16 +1,20 @@
 package com.distasilucas.service.external;
 
 import com.distasilucas.client.CedearsServiceApiClient;
+import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.external.CedearClientResponse;
+import com.distasilucas.model.external.CedearPriceResponse;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.jboss.resteasy.reactive.ClientWebApplicationException;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 import static com.distasilucas.constants.Constants.CEDEAR_NOT_FOUND;
 
@@ -33,7 +37,7 @@ public class CedearsServiceClient {
 
         if (cedear == null) {
             var message = String.format(CEDEAR_NOT_FOUND, ticker);
-            throw new NotFoundException(message);
+            throw new ApiException(message, Response.Status.NOT_FOUND);
         }
 
         return cedear;
@@ -43,5 +47,29 @@ public class CedearsServiceClient {
         log.info("Hitting [ld-cedears-service] to retrieve cedears with tickers {}", tickers);
 
         return cedearsServiceApiClient.findAll(tickers);
+    }
+
+    public CedearClientResponse findTop24hGainer(List<String> tickers) {
+        log.info("Hitting [ld-cedears-service] to retrieve top 24h gainer for tickers {}", tickers);
+
+        try {
+            return cedearsServiceApiClient.findTop24hGainer(tickers);
+        } catch (ClientWebApplicationException ex) {
+            var statusCode = Response.Status.fromStatusCode(ex.getResponse().getStatus());
+            throw new ApiException("Unable to retrieve top 24h gainer", statusCode, ex);
+        } catch (Exception ex) {
+            throw new ApiException("Unable to retrieve top 24h gainer", Response.Status.INTERNAL_SERVER_ERROR, ex);
+        }
+    }
+
+    public Map<String, CedearPriceResponse> retrieveCedearPrices(Collection<String> tickers) {
+        log.info("Hitting [ld-cedears-service] to retrieve cedear prices for tickers {}", tickers);
+
+        Map<String, CedearPriceResponse> prices = cedearsServiceApiClient.retrieveCedearPrices(tickers);
+        if (prices == null || prices.isEmpty()) {
+            throw new ApiException("No prices found for provided tickers", Response.Status.NOT_FOUND);
+        }
+
+        return prices;
     }
 }
