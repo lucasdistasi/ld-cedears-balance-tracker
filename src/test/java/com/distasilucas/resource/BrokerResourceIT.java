@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Set;
 
+import static com.distasilucas.constants.Constants.CONSTRAINT_VIOLATION_DETAIL;
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static com.distasilucas.service.TestUtils.brokerEntity;
 import static com.distasilucas.service.TestUtils.brokerRequest;
@@ -171,7 +172,7 @@ class BrokerResourceIT {
         assertEquals(400, response.statusCode());
         assertEquals(400, error.get("status").asInt());
         assertEquals("Invalid data", error.get("title").asText());
-        assertEquals("Validation failed for request parameters or path variables", error.get("detail").asText());
+        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
         assertEquals("http://localhost:8081/api/v1/brokers", error.get("instance").asText());
         assertEquals(2, error.get("errors").size());
         var actualErrors = Set.of(
@@ -207,7 +208,7 @@ class BrokerResourceIT {
         assertEquals(400, response.statusCode());
         assertEquals(400, error.get("status").asInt());
         assertEquals("Invalid data", error.get("title").asText());
-        assertEquals("Validation failed for request parameters or path variables", error.get("detail").asText());
+        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
         assertEquals("http://localhost:8081/api/v1/brokers", error.get("instance").asText());
         assertEquals(1, error.get("errors").size());
         assertEquals("Broker name must be between 1 and 32 characters", error.get("errors").get(0).asText());

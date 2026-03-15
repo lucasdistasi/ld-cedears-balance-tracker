@@ -12,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Comparator;
 
+import static com.distasilucas.constants.Constants.CONSTRAINT_VIOLATION_DETAIL;
+
 @Slf4j
 @Provider
 public class ConstraintViolationExceptionMapper implements ExceptionMapper<ConstraintViolationException> {
@@ -30,7 +32,7 @@ public class ConstraintViolationExceptionMapper implements ExceptionMapper<Const
                         .thenComparing(ConstraintViolation::getMessage))
                 .map(ConstraintViolation::getMessage)
                 .toList();
-        var errorResponse = new ErrorResponse("Invalid data", 400, "Validation failed for request parameters or path variables", errors, path);
+        var errorResponse = new ErrorResponse("Invalid data", 400, CONSTRAINT_VIOLATION_DETAIL, errors, path);
 
         return Response.status(Response.Status.BAD_REQUEST)
                 .entity(errorResponse)
