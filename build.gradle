@@ -40,6 +40,7 @@ dependencies {
     testImplementation "io.rest-assured:rest-assured"
     testImplementation "org.mockito:mockito-core:$mockitoCoreVersion"
     testImplementation "io.quarkus:quarkus-junit-mockito"
+    testImplementation 'io.quarkus:quarkus-jdbc-h2'
 }
 
 group = "com.distasilucas"
