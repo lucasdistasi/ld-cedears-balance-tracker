@@ -1,0 +1,98 @@
+package com.distasilucas.resource.api;
+
+import com.distasilucas.model.response.ErrorResponse;
+import com.distasilucas.model.response.insights.CedearsInsightsResponse;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.ExampleObject;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+
+@Path("/api/v1/insights")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+@Tag(name = "Insights Resource", description = "Endpoints for retrieving portfolio insights")
+public interface InsightsResourceAPI {
+
+    @Operation(summary = "Retrieve all cedears insights")
+    @APIResponse(
+            responseCode = "200",
+            description = "Cedears insights retrieved successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = CedearsInsightsResponse[].class),
+                    examples = @ExampleObject(
+                            name = "Cedears insights",
+                            value = """
+                                    [
+                                      {
+                                        "ticker": "SPY",
+                                        "quantity": 20,
+                                        "percentage": 65.5,
+                                        "balance": {
+                                          "ars": "1500000.00",
+                                          "usd": "1250.00"
+                                        },
+                                        "currentPrice": {
+                                          "ars": "75000",
+                                          "usd": "62.50"
+                                        },
+                                        "lastDayPercentageChange": {
+                                          "ars": 1.25,
+                                          "usd": 0.75
+                                        },
+                                        "ratio": 20
+                                      },
+                                      {
+                                        "ticker": "QQQ",
+                                        "quantity": 5,
+                                        "percentage": 34.5,
+                                        "balance": {
+                                          "ars": "790000.00",
+                                          "usd": "658.00"
+                                        },
+                                        "currentPrice": {
+                                          "ars": "158000",
+                                          "usd": "131.60"
+                                        },
+                                        "lastDayPercentageChange": {
+                                          "ars": 0.85,
+                                          "usd": 0.40
+                                        },
+                                        "ratio": 20
+                                      }
+                                    ]
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8080/api/v1/insights/cedears"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @GET
+    @Path("/cedears")
+    Response retrieveAllCedearsInsights();
+}

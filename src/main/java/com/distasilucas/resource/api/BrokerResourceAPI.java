@@ -1,0 +1,147 @@
+package com.distasilucas.resource.api;
+
+import com.distasilucas.model.response.BrokerResponse;
+import com.distasilucas.model.response.ErrorResponse;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.ExampleObject;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.hibernate.validator.constraints.UUID;
+
+@Path("/api/v1/brokers")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+@Tag(name = "Broker Resource", description = "Endpoints for managing brokers")
+public interface BrokerResourceAPI {
+
+    @Operation(summary = "Find broker by ID")
+    @APIResponse(
+            responseCode = "200",
+            description = "Broker found",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = BrokerResponse.class),
+                    examples = @ExampleObject(
+                            name = "Broker found",
+                            value = """
+                                    {
+                                      "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+                                      "name": "Balanz"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "400",
+            description = "Bad Request",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Invalid UUID",
+                            value = """
+                                    {
+                                      "title": "Invalid data",
+                                      "status": 400,
+                                      "detail": "Validation failed for request parameters or path variables",
+                                      "errors": ["id must be a valid UUID"],
+                                      "instance": "http://localhost:8080/api/v1/brokers/invalid-id"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Broker not found",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Broker not found",
+                            value = """
+                                    {
+                                      "title": "Resource not found",
+                                      "status": 404,
+                                      "detail": "Broker with id [d290f1ee-6c54-4b01-90e6-d701748f0851] not found",
+                                      "instance": "http://localhost:8080/api/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8080/api/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @GET
+    @Path("/{id}")
+    Response findById(
+            @PathParam("id")
+            @UUID(message = "id must be a valid UUID")
+            @Parameter(
+                    description = "UUID of the broker to retrieve",
+                    example = "d290f1ee-6c54-4b01-90e6-d701748f0851",
+                    required = true
+            )
+            String id
+    );
+
+    @Operation(summary = "Retrieve all brokers")
+    @APIResponse(
+            responseCode = "200",
+            description = "Retrieve all brokers",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = BrokerResponse[].class),
+                    examples = @ExampleObject(
+                            name = "Brokers list",
+                            value = """
+                                    [
+                                      {
+                                        "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+                                        "name": "Balanz"
+                                      },
+                                      {
+                                        "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                                        "name": "IOL"
+                                      }
+                                    ]
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "204",
+            description = "No brokers found",
+            content = @Content(mediaType = "application/json")
+    )
+    @GET
+    Response findAll();
+}
