@@ -21,7 +21,7 @@ public class KafkaService {
         log.info("Sending Kafka TransactionEvent {} to topic {}", event, topicName);
 
         emitter.send(event)
-                .whenComplete((result, failure) -> {
+                .whenComplete((_, failure) -> {
                     if (failure == null) {
                         log.info("Message sent to Kafka: {}", event);
                     } else {
