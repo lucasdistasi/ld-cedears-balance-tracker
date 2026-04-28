@@ -1,13 +1,14 @@
 package com.distasilucas.service;
 
 import com.distasilucas.entity.BrokerEntity;
+import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.request.BrokerRequest;
 import com.distasilucas.repository.BrokerRepository;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -34,7 +35,7 @@ public class BrokerService {
                 .orElseThrow(() -> {
                     var message = String.format(BROKER_NOT_FOUND, id);
 
-                    return new NotFoundException(message);
+                    return new ApiException(message, Response.Status.NOT_FOUND);
                 });
     }
 
