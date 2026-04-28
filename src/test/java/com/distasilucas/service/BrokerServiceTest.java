@@ -1,9 +1,8 @@
 package com.distasilucas.service;
 
 import com.distasilucas.entity.BrokerEntity;
+import com.distasilucas.exception.ApiException;
 import com.distasilucas.repository.BrokerRepository;
-import jakarta.ws.rs.NotFoundException;
-import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,9 +55,9 @@ class BrokerServiceTest {
     void shouldThrowApiExceptionWhenBrokerNotFound() {
         when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.empty());
 
-        var exception = assertThrows(NotFoundException.class, () -> brokerService.findById(BROKER_ID));
+        var exception = assertThrows(ApiException.class, () -> brokerService.findById(BROKER_ID));
 
-        assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getResponse().getStatus());
+        assertEquals(404, exception.getStatusCode());
         assertEquals("Broker with id [b1767d88-1f8f-4245-87fc-ac10cb2ffb6c] not found", exception.getMessage());
         verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
     }
