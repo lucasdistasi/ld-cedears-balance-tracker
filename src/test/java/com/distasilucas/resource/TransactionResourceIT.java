@@ -1,39 +1,73 @@
 package com.distasilucas.resource;
 
-import com.distasilucas.service.TransactionService;
+import com.distasilucas.entity.BrokerEntity;
+import com.distasilucas.producer.KafkaService;
+import com.distasilucas.repository.BrokerRepository;
+import com.distasilucas.repository.CedearRepository;
+import com.distasilucas.service.CacheService;
+import com.distasilucas.service.external.CedearsServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDateTime;
-import java.util.Set;
+import java.util.UUID;
 
-import static com.distasilucas.constants.Constants.CONSTRAINT_VIOLATION_DETAIL;
+import static com.distasilucas.service.TestUtils.cedear;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
-@TestProfile(NoInfraProfile.class)
 @QuarkusTest
+@TestProfile(NoInfraProfile.class)
 class TransactionResourceIT {
+
+    @Inject
+    BrokerRepository brokerRepository;
+
+    @Inject
+    CedearRepository cedearRepository;
+
+    @Inject
+    CacheService cacheService;
 
     @Inject
     ObjectMapper objectMapper;
 
     @InjectMock
-    TransactionService transactionService;
+    CedearsServiceClient cedearsServiceClient;
+
+    @InjectMock
+    KafkaService kafkaService;
+
+    private static final UUID BROKER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+
+    @BeforeEach
+    void setUp() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            cedearRepository.deleteAll();
+            brokerRepository.deleteAll();
+        });
+        QuarkusTransaction.requiringNew().run(() ->
+                brokerRepository.persist(new BrokerEntity(BROKER_ID, "Test Broker")));
+        cacheService.invalidateAllBrokersCache();
+        when(cedearsServiceClient.findByTicker(any())).thenReturn(cedear());
+    }
 
     private static final String TRANSACTIONS_PATH = "/api/v1/transactions";
-    private static final String INSTANCE = "http://localhost:8081/api/v1/transactions";
 
     @Test
     void shouldReturnCreatedWhenTransactionIsValid() {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -47,21 +81,21 @@ class TransactionResourceIT {
                 }
                 """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        assertEquals(201, response.statusCode());
+        assertEquals(201, postResponse.statusCode());
     }
 
     @Test
     void shouldReturnCreatedWhenTaxesIsNull() {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -73,21 +107,21 @@ class TransactionResourceIT {
                 }
                 """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        assertEquals(201, response.statusCode());
+        assertEquals(201, postResponse.statusCode());
     }
 
     @Test
     void shouldReturnCreatedWhenTaxesIsNotPresent() {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -98,21 +132,21 @@ class TransactionResourceIT {
                 }
                 """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        assertEquals(201, response.statusCode());
+        assertEquals(201, postResponse.statusCode());
     }
 
     @Test
     void shouldReturnBadRequestWhenTickerIsBlank() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "",
                   "quantity": 10,
@@ -122,39 +156,36 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Ticker cannot be blank",
+                    "Ticker must contain between 1 and 12 characters",
+                    "Ticker must contain only letters, numbers, dots or dashes"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(3, error.get("errors").size());
-        var actualErrors = Set.of(
-            error.get("errors").get(0).asText(),
-            error.get("errors").get(1).asText(),
-            error.get("errors").get(2).asText()
-        );
-        var expectedErrors = Set.of(
-            "Ticker cannot be blank",
-            "Ticker must contain between 1 and 12 characters",
-            "Ticker must contain only letters, numbers, dots or dashes"
-        );
-        assertEquals(expectedErrors, actualErrors);
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenTickerHas13Characters() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "ABCDEFGHIJKLM",
                   "quantity": 10,
@@ -164,29 +195,34 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Ticker must contain between 1 and 12 characters"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Ticker must contain between 1 and 12 characters", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenTickerDoesNotMatchPattern() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "CEDEAR$#",
                   "quantity": 10,
@@ -196,29 +232,34 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Ticker must contain only letters, numbers, dots or dashes"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Ticker must contain only letters, numbers, dots or dashes", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenQuantityIsNull() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": null,
@@ -231,30 +272,35 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Quantity cannot be null"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Quantity cannot be null", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @ParameterizedTest
     @ValueSource(longs = {0, -1})
     void shouldReturnBadRequestWhenQuantityIsZeroOrNegative(long invalidQuantity) throws Exception {
-        var bodyRequest = String.format("""
+        var requestBody = String.format("""
                 {
                   "ticker": "SPY",
                   "quantity": %d,
@@ -264,29 +310,34 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """, invalidQuantity);
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Quantity must be a positive number"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Quantity must be a positive number", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenTypeIsNull() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -299,29 +350,34 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Transaction type cannot be null"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Transaction type cannot be null", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenTypeIsInvalid() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -334,29 +390,34 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "One or more fields could not be deserialized due to invalid format or type",
+                  "errors": [
+                    "Invalid value for field 'type'. Allowed values: [BUY, SELL]"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals("One or more fields could not be deserialized due to invalid format or type", error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Invalid value for field 'type'. Allowed values: [BUY, SELL]", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenSubtotalIsNull() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -369,30 +430,35 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Subtotal cannot be null"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Subtotal cannot be null", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @ParameterizedTest
     @ValueSource(doubles = {0.0, 0.001, -5.0})
     void shouldReturnBadRequestWhenSubtotalIsTooLow(double invalidSubtotal) throws Exception {
-        var bodyRequest = String.format("""
+        var requestBody = String.format("""
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -405,30 +471,35 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """, invalidSubtotal);
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Subtotal must be at least 0.01"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Subtotal must be at least 0.01", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @ParameterizedTest
     @ValueSource(doubles = {0.0, -2.5})
     void shouldReturnBadRequestWhenAnyTaxIsZeroOrNegative(double invalidTax) throws Exception {
-        var bodyRequest = String.format("""
+        var requestBody = String.format("""
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -442,29 +513,34 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """, invalidTax);
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "All tax values must be positive"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("All tax values must be positive", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenBrokerIdIsNull() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -477,29 +553,34 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Broker ID cannot be null"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Broker ID cannot be null", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenBrokerIdIsNotPresent() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -511,29 +592,34 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Broker ID cannot be null"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Broker ID cannot be null", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenBrokerIdIsInvalid() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -546,29 +632,34 @@ class TransactionResourceIT {
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "One or more fields could not be deserialized due to invalid format or type",
+                  "errors": [
+                    "Invalid value for field 'brokerId'"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals("One or more fields could not be deserialized due to invalid format or type", error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Invalid value for field 'brokerId'", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenDateIsNull() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -581,30 +672,35 @@ class TransactionResourceIT {
                   "date": null
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Date cannot be null"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Date cannot be null", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenDateIsInTheFuture() throws Exception {
-        var today = LocalDateTime.now().plusDays(1);
-        var bodyRequest = """
+        var futureDate = LocalDateTime.now().plusDays(1);
+        var requestBody = """
                 {
                   "ticker": "SPY",
                   "quantity": 10,
@@ -616,30 +712,36 @@ class TransactionResourceIT {
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "futureDate"
                 }
-                """.replace("futureDate",  today.toString());
+                """.replace("futureDate", futureDate.toString());
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Date cannot be in the future"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Date cannot be in the future", error.get("errors").get(0).asText());
+
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnAllValidationMessagesWhenMultipleErrors() throws Exception {
         var futureDate = LocalDateTime.now().plusDays(1);
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "ticker": "",
                   "quantity": -5,
@@ -648,44 +750,36 @@ class TransactionResourceIT {
                   "brokerId": null,
                   "date": "futureDate"
                 }
-                """.replace("futureDate",  futureDate.toString());
+                """.replace("futureDate", futureDate.toString());
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Broker ID cannot be null",
+                    "Date cannot be in the future",
+                    "Quantity must be a positive number",
+                    "Subtotal must be at least 0.01",
+                    "Ticker cannot be blank",
+                    "Ticker must contain between 1 and 12 characters",
+                    "Ticker must contain only letters, numbers, dots or dashes",
+                    "Transaction type cannot be null"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/transactions"
+                }
+                """;
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post(TRANSACTIONS_PATH)
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals(INSTANCE, error.get("instance").asText());
-        assertEquals(8, error.get("errors").size());
-        var actualMessages = Set.of(
-            error.get("errors").get(0).asText(),
-            error.get("errors").get(1).asText(),
-            error.get("errors").get(2).asText(),
-            error.get("errors").get(3).asText(),
-            error.get("errors").get(4).asText(),
-            error.get("errors").get(5).asText(),
-            error.get("errors").get(6).asText(),
-            error.get("errors").get(7).asText()
-        );
-        var expectedMessages = Set.of(
-                "Ticker cannot be blank",
-                "Ticker must contain between 1 and 12 characters",
-                "Ticker must contain only letters, numbers, dots or dashes",
-                "Transaction type cannot be null",
-                "Broker ID cannot be null",
-                "Quantity must be a positive number",
-                "Date cannot be in the future",
-                "Subtotal must be at least 0.01"
-        );
-        assertEquals(expectedMessages, actualMessages);
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 }

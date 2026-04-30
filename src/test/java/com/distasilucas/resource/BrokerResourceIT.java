@@ -1,216 +1,553 @@
 package com.distasilucas.resource;
 
-import com.distasilucas.entity.BrokerEntity;
-import com.distasilucas.service.BrokerService;
+import com.distasilucas.repository.BrokerRepository;
+import com.distasilucas.service.CacheService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.quarkus.test.InjectMock;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.Set;
-
 import static com.distasilucas.constants.Constants.CONSTRAINT_VIOLATION_DETAIL;
-import static com.distasilucas.service.TestUtils.BROKER_ID;
-import static com.distasilucas.service.TestUtils.brokerEntity;
-import static com.distasilucas.service.TestUtils.brokerRequest;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @QuarkusTest
 @TestProfile(NoInfraProfile.class)
 class BrokerResourceIT {
 
-    @InjectMock
-    BrokerService brokerService;
+    @Inject
+    BrokerRepository brokerRepository;
+
+    @Inject
+    CacheService cacheService;
 
     @Inject
     ObjectMapper objectMapper;
 
+    @BeforeEach
+    void setUp() {
+        QuarkusTransaction.requiringNew().run(() -> brokerRepository.deleteAll());
+        //cacheService.invalidateAllBrokersCache();
+    }
+
     @Test
     void shouldReturnOkWithBrokerById() throws Exception {
-        var expectedBroker = brokerEntity();
-        var expectedJson = objectMapper.writeValueAsString(expectedBroker.toResponse());
+        var requestBody = """
+                {
+                  "name": "Balanz"
+                }
+                """;
 
-        when(brokerService.findById(BROKER_ID)).thenReturn(expectedBroker);
-
-        var response = given()
+        // add broker
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
                 .when()
-                .get("/api/v1/brokers/" + BROKER_ID)
+                .post("/api/v1/brokers")
                 .then()
                 .extract()
                 .response();
 
-        assertEquals(200, response.statusCode());
-        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
-        verify(brokerService).findById(BROKER_ID);
+        var id = objectMapper.readTree(postResponse.asString()).get("id").asText();
+
+        // retrieve broker
+        var getResponse = given()
+                .when()
+                .get("/api/v1/brokers/" + id)
+                .then()
+                .extract()
+                .response();
+
+        var expectedJson = """
+                {
+                  "id": "%s",
+                  "name": "BALANZ"
+                }
+                """.formatted(id);
+
+        assertEquals(201, postResponse.statusCode());
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenBrokerByIdDoesNotExist() throws Exception {
+        var nonExistentId = "00000000-0000-4000-8000-000000000099";
+        var expectedJson = """
+                {
+                  "title": "Not Found",
+                  "status": 404,
+                  "errors": [
+                    "Broker with id [%s] not found"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/brokers/%s"
+                }
+                """.formatted(nonExistentId, nonExistentId);
+
+        var getResponse = given()
+                .when()
+                .get("/api/v1/brokers/" + nonExistentId)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(404, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenFindingBrokerByInvalidUuid() throws Exception {
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "%s",
+                  "errors": [
+                    "id must be a valid UUID"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/brokers/invalid-uuid"
+                }
+                """.formatted(CONSTRAINT_VIOLATION_DETAIL);
+
+        var getResponse = given()
+                .when()
+                .get("/api/v1/brokers/invalid-uuid")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
     @Test
     void shouldReturnOkWithAllBrokers() throws Exception {
-        var expectedBrokers = List.of(brokerEntity());
-        var expectedResponse = expectedBrokers.stream()
-                .map(BrokerEntity::toResponse)
-                .toList();
-        var expectedJson = objectMapper.writeValueAsString(expectedResponse);
+        // add brokers
+        var balanzPostResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Balanz"
+                        }
+                        """)
+                .when()
+                .post("/api/v1/brokers")
+                .then()
+                .extract()
+                .response();
 
-        when(brokerService.findAll()).thenReturn(expectedBrokers);
+        var iolPostResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "IOL"
+                        }
+                        """)
+                .when()
+                .post("/api/v1/brokers")
+                .then()
+                .extract()
+                .response();
 
-        var response = given()
+        var balanzId = objectMapper.readTree(balanzPostResponse.asString()).get("id").asText();
+        var iolId = objectMapper.readTree(iolPostResponse.asString()).get("id").asText();
+
+        // retrieve all brokers
+        var getResponse = given()
                 .when()
                 .get("/api/v1/brokers")
                 .then()
                 .extract()
                 .response();
 
-        assertEquals(200, response.statusCode());
-        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
-        verify(brokerService).findAll();
+        var expectedJson = """
+                [
+                  {
+                    "id": "%s",
+                    "name": "BALANZ"
+                  },
+                  {
+                    "id": "%s",
+                    "name": "IOL"
+                  }
+                ]
+                """.formatted(balanzId, iolId);
+
+        assertEquals(201, balanzPostResponse.statusCode());
+        assertEquals(201, iolPostResponse.statusCode());
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
     @Test
     void shouldReturnNoContentWithEmptyBrokerList() {
-        when(brokerService.findAll()).thenReturn(List.of());
-
-        var response = given()
+        var getResponse = given()
                 .when()
                 .get("/api/v1/brokers")
                 .then()
                 .extract()
                 .response();
 
-        assertEquals("", response.asString());
-        assertEquals(204, response.statusCode());
-        verify(brokerService).findAll();
+        assertEquals(204, getResponse.statusCode());
+        assertEquals("", getResponse.asString());
     }
+
 
     @Test
     void shouldReturnCreatedWithSavedBroker() throws Exception {
-        var request = brokerRequest();
-        var bodyRequest = """
+        var requestBody = """
                 {
-                    "name": "Balanz"
+                  "name": "Balanz"
                 }
                 """;
-        var expectedBroker = brokerEntity();
-        var expectedJson = objectMapper.writeValueAsString(expectedBroker.toResponse());
 
-        when(brokerService.save(request)).thenReturn(expectedBroker);
-
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post("/api/v1/brokers")
                 .then()
                 .extract()
                 .response();
 
-        assertEquals(201, response.statusCode());
-        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
-        verify(brokerService).save(request);
-    }
+        var id = objectMapper.readTree(postResponse.asString()).get("id").asText();
+        var expectedJson = """
+                {
+                  "id": "%s",
+                  "name": "BALANZ"
+                }
+                """.formatted(id);
 
-    @Test
-    void shouldReturnOkWithUpdatedBroker() throws Exception {
-        var request = brokerRequest();
-        var expectedBroker = brokerEntity();
-        var expectedJson = objectMapper.writeValueAsString(expectedBroker.toResponse());
-
-        when(brokerService.update(BROKER_ID, request)).thenReturn(expectedBroker);
-
-        var response = given()
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .when()
-                .put("/api/v1/brokers/" + BROKER_ID)
-                .then()
-                .extract()
-                .response();
-
-        assertEquals(200, response.statusCode());
-        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
-        verify(brokerService).update(BROKER_ID, request);
-    }
-
-    @Test
-    void shouldReturnNoContentWhenDeletingBroker() {
-        var response = given()
-                .when()
-                .delete("/api/v1/brokers/" + BROKER_ID)
-                .then()
-                .extract()
-                .response();
-
-        assertEquals(204, response.statusCode());
-        verify(brokerService).deleteById(BROKER_ID);
+        assertEquals(201, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenSavingBrokerWithEmptyName() throws Exception {
-        var bodyRequest = """
+        var requestBody = """
                 {
                   "name": ""
                 }
                 """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "%s",
+                  "errors": [
+                    "Broker name must be between 1 and 32 characters",
+                    "Broker name must not be empty"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/brokers"
+                }
+                """.formatted(CONSTRAINT_VIOLATION_DETAIL);
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post("/api/v1/brokers")
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals("http://localhost:8081/api/v1/brokers", error.get("instance").asText());
-        assertEquals(2, error.get("errors").size());
-        var actualErrors = Set.of(
-                error.get("errors").get(0).asText(),
-                error.get("errors").get(1).asText()
-        );
-        var expectedErrors = Set.of(
-                "Broker name must be between 1 and 32 characters",
-                "Broker name must not be empty"
-        );
-        assertEquals(expectedErrors, actualErrors);
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
     void shouldReturnBadRequestWhenSavingBrokerWithNameOf33Characters() throws Exception {
         var name = "A".repeat(33);
-        var bodyRequest = """
+        var requestBody = """
                 {
-                  "name": "longName"
+                  "name": "placeholder"
                 }
-                """.replace("longName", name);
+                """.replace("placeholder", name);
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "%s",
+                  "errors": [
+                    "Broker name must be between 1 and 32 characters"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/brokers"
+                }
+                """.formatted(CONSTRAINT_VIOLATION_DETAIL);
 
-        var response = given()
+        var postResponse = given()
                 .contentType(ContentType.JSON)
-                .body(bodyRequest)
+                .body(requestBody)
                 .when()
                 .post("/api/v1/brokers")
                 .then()
                 .extract()
                 .response();
 
-        var error = objectMapper.readTree(response.asString());
-        assertEquals(400, response.statusCode());
-        assertEquals(400, error.get("status").asInt());
-        assertEquals("Invalid data", error.get("title").asText());
-        assertEquals(CONSTRAINT_VIOLATION_DETAIL, error.get("detail").asText());
-        assertEquals("http://localhost:8081/api/v1/brokers", error.get("instance").asText());
-        assertEquals(1, error.get("errors").size());
-        assertEquals("Broker name must be between 1 and 32 characters", error.get("errors").get(0).asText());
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSavingAlreadyExistingBroker() throws Exception {
+        var requestBody = """
+                {
+                  "name": "Balanz"
+                }
+                """;
+        var expectedJson = """
+                {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "errors": [
+                    "Broker with name Balanz already exists"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/brokers"
+                }
+                """;
+
+        // add broker
+        given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .post("/api/v1/brokers");
+
+        // add the same broker again
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .post("/api/v1/brokers")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnOkWithUpdatedBroker() throws Exception {
+        // add broker
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Balanz"
+                        }
+                        """)
+                .when()
+                .post("/api/v1/brokers")
+                .then()
+                .extract()
+                .response();
+
+        var id = objectMapper.readTree(postResponse.asString()).get("id").asText();
+
+        // update broker
+        var putResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "IOL"
+                        }
+                        """)
+                .when()
+                .put("/api/v1/brokers/" + id)
+                .then()
+                .extract()
+                .response();
+
+        var expectedJson = """
+                {
+                  "id": "%s",
+                  "name": "IOL"
+                }
+                """.formatted(id);
+
+        assertEquals(201, postResponse.statusCode());
+        assertEquals(200, putResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingNonExistentBroker() throws Exception {
+        var nonExistentId = "00000000-0000-4000-8000-000000000099";
+        var requestBody = """
+                {
+                  "name": "Balanz"
+                }
+                """;
+        var expectedJson = """
+                {
+                  "title": "Not Found",
+                  "status": 404,
+                  "errors": [
+                    "Broker with id [%s] not found"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/brokers/%s"
+                }
+                """.formatted(nonExistentId, nonExistentId);
+
+        var putResponse = given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .put("/api/v1/brokers/" + nonExistentId)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(404, putResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingBrokerWithInvalidUuid() throws Exception {
+        var requestBody = """
+                {
+                  "name": "Balanz"
+                }
+                """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "%s",
+                  "errors": [
+                    "id must be a valid UUID"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/brokers/invalid-uuid"
+                }
+                """.formatted(CONSTRAINT_VIOLATION_DETAIL);
+
+        var putResponse = given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .put("/api/v1/brokers/invalid-uuid")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, putResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingBrokerWithAlreadyExistingName() throws Exception {
+        // add brokers
+        var balanzPostResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Balanz"
+                        }
+                        """)
+                .when()
+                .post("/api/v1/brokers")
+                .then()
+                .extract()
+                .response();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "IOL"
+                        }
+                        """)
+                .when()
+                .post("/api/v1/brokers");
+
+        var balanzId = objectMapper.readTree(balanzPostResponse.asString()).get("id").asText();
+        var expectedJson = """
+                {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "errors": [
+                    "Broker with name IOL already exists"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/brokers/%s"
+                }
+                """.formatted(balanzId);
+
+        // update balanz with IOL's name
+        var putResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "IOL"
+                        }
+                        """)
+                .when()
+                .put("/api/v1/brokers/" + balanzId)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, putResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnNoContentWhenDeletingBroker() throws Exception {
+        // add broker
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Balanz"
+                        }
+                        """)
+                .when()
+                .post("/api/v1/brokers")
+                .then()
+                .extract()
+                .response();
+
+        var id = objectMapper.readTree(postResponse.asString()).get("id").asText();
+
+        // delete broker
+        var deleteResponse = given()
+                .when()
+                .delete("/api/v1/brokers/" + id)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(201, postResponse.statusCode());
+        assertEquals(204, deleteResponse.statusCode());
+        assertEquals("", deleteResponse.asString());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenDeletingBrokerWithInvalidUuid() throws Exception {
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "%s",
+                  "errors": [
+                    "id must be a valid UUID"
+                  ],
+                  "instance": "http://localhost:8081/api/v1/brokers/invalid-uuid"
+                }
+                """.formatted(CONSTRAINT_VIOLATION_DETAIL);
+
+        var deleteResponse = given()
+                .when()
+                .delete("/api/v1/brokers/invalid-uuid")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, deleteResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(deleteResponse.asString()));
     }
 }
