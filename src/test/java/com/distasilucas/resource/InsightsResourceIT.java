@@ -1,77 +1,115 @@
 package com.distasilucas.resource;
 
+import com.distasilucas.entity.BrokerEntity;
+import com.distasilucas.entity.CedearEntity;
+import com.distasilucas.repository.BrokerRepository;
+import com.distasilucas.repository.CedearRepository;
+import com.distasilucas.service.CacheService;
+import com.distasilucas.service.external.CedearsServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.distasilucas.model.response.insights.Balance;
-import com.distasilucas.model.response.insights.CedearsInsightsResponse;
-import com.distasilucas.model.response.insights.CurrentPrice;
-import com.distasilucas.model.response.insights.LastDayPercentageChange;
-import com.distasilucas.service.InsightsService;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.Collections;
 import java.util.List;
 
+import static com.distasilucas.service.TestUtils.BROKER_ID;
+import static com.distasilucas.service.TestUtils.CEDEAR_ID;
+import static com.distasilucas.service.TestUtils.cedear;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
 @TestProfile(NoInfraProfile.class)
 class InsightsResourceIT {
 
-    @InjectMock
-    InsightsService insightsService;
+    @Inject
+    BrokerRepository brokerRepository;
+
+    @Inject
+    CedearRepository cedearRepository;
+
+    @Inject
+    CacheService cacheService;
 
     @Inject
     ObjectMapper objectMapper;
 
+    @InjectMock
+    CedearsServiceClient cedearsServiceClient;
+
+    @BeforeEach
+    void setUp() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            cedearRepository.deleteAll();
+            brokerRepository.deleteAll();
+        });
+        cacheService.invalidateAllBrokersCache();
+    }
+
     @Test
     void shouldReturnOkWithCedearsInsights() throws Exception {
-        var expectedResponse = List.of(
-                new CedearsInsightsResponse(
-                        "SPY",
-                        20L,
-                        100.0,
-                        new Balance("1000000.00", "660.00"),
-                        new CurrentPrice("50000", "33"),
-                        new LastDayPercentageChange(1.25, 0.75),
-                        20L
-                )
-        );
-        var expectedJson = objectMapper.writeValueAsString(expectedResponse);
+        // seed broker and cedear
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = new BrokerEntity(BROKER_ID, "Balanz");
+            brokerRepository.persist(broker);
+            var cedear = new CedearEntity(CEDEAR_ID, "SPY", 20L, broker);
+            cedearRepository.persist(cedear);
+        });
 
-        when(insightsService.retrieveAllCedearsInsights()).thenReturn(expectedResponse);
+        var expectedJson = """
+                [
+                  {
+                    "ticker": "SPY",
+                    "quantity": 20,
+                    "percentage": 100.0,
+                    "balance": {
+                      "ars": "1000000.00",
+                      "usd": "660.00"
+                    },
+                    "currentPrice": {
+                      "ars": "50000",
+                      "usd": "33"
+                    },
+                    "lastDayPercentageChange": {
+                      "ars": 1.25,
+                      "usd": 0.75
+                    },
+                    "ratio": 20
+                  }
+                ]
+                """;
 
-        var actualJson = given()
+        when(cedearsServiceClient.findAllByTickers(anyCollection())).thenReturn(List.of(cedear()));
+
+        // retrieve cedears insights
+        var getResponse = given()
                 .when()
                 .get("/api/v1/insights/cedears")
                 .then()
-                .statusCode(200)
                 .extract()
-                .asString();
+                .response();
 
-        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(actualJson));
-        verify(insightsService).retrieveAllCedearsInsights();
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
     @Test
     void shouldReturnOkWithEmptyCedearsInsights() throws Exception {
-        when(insightsService.retrieveAllCedearsInsights()).thenReturn(Collections.emptyList());
-
-        var actualJson = given()
+        var getResponse = given()
                 .when()
                 .get("/api/v1/insights/cedears")
                 .then()
-                .statusCode(200)
                 .extract()
-                .asString();
+                .response();
 
-        assertEquals(objectMapper.readTree("[]"), objectMapper.readTree(actualJson));
-        verify(insightsService).retrieveAllCedearsInsights();
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree("[]"), objectMapper.readTree(getResponse.asString()));
     }
 }
