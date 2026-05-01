@@ -4,6 +4,8 @@ import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearPriceResponse;
+import com.distasilucas.model.external.CedearSummaryResponse;
+import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.external.LastDayChange;
 import com.distasilucas.model.external.Price;
 import com.distasilucas.model.response.BalanceSummaryResponse;
@@ -33,6 +35,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -195,5 +198,33 @@ class InsightsServiceTest {
         );
 
         assertEquals(expected, insightsService.retrieveTotalBalance());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenNoOwnedCedearsForTopGainer() {
+        when(cedearService.findAll()).thenReturn(Collections.emptyList());
+
+        var result = insightsService.findTop24hGainer();
+
+        assertTrue(result.isEmpty());
+        verify(cedearService).findAll();
+        verifyNoInteractions(cedearsClient, dateBalanceService);
+    }
+
+    @Test
+    void shouldReturnTopGainerForOwnedCedears() {
+        var arsGainer = new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25"));
+        var usdGainer = new CedearSummaryResponse("AAPL", new BigDecimal("33"), new BigDecimal("0.75"));
+        var topGainer = new CedearTopGainerResponse(arsGainer, usdGainer);
+
+        when(cedearService.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClient.findTop24hGainer(List.of("SPY"))).thenReturn(topGainer);
+
+        var result = insightsService.findTop24hGainer();
+
+        assertFalse(result.isEmpty());
+        assertEquals(topGainer, result.get());
+        verify(cedearService).findAll();
+        verify(cedearsClient).findTop24hGainer(List.of("SPY"));
     }
 }

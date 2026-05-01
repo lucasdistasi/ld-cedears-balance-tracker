@@ -16,6 +16,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.distasilucas.model.external.CedearPriceResponse;
+import com.distasilucas.model.external.CedearSummaryResponse;
+import com.distasilucas.model.external.CedearTopGainerResponse;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -27,6 +29,7 @@ import static com.distasilucas.service.TestUtils.cedear;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
@@ -181,5 +184,59 @@ class InsightsResourceIT {
 
         assertEquals(200, response.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @Test
+    void shouldReturnOkWithTop24hGainer() throws Exception {
+        // seed broker and cedear
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = new BrokerEntity(BROKER_ID, "Balanz");
+            brokerRepository.persist(broker);
+            var cedear = new CedearEntity(CEDEAR_ID, "SPY", 20L, broker);
+            cedearRepository.persist(cedear);
+        });
+
+        var topGainer = new CedearTopGainerResponse(
+                new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25")),
+                new CedearSummaryResponse("AAPL", new BigDecimal("33"), new BigDecimal("0.75"))
+        );
+        when(cedearsServiceClient.findTop24hGainer(anyList())).thenReturn(topGainer);
+
+        var expectedJson = """
+                {
+                  "arsGainer": {
+                    "ticker": "SPY",
+                    "price": 50000,
+                    "lastDayChange": 1.25
+                  },
+                  "usdGainer": {
+                    "ticker": "AAPL",
+                    "price": 33,
+                    "lastDayChange": 0.75
+                  }
+                }
+                """;
+
+        var getResponse = given()
+                .when()
+                .get("/api/v1/insights/gainer")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnNoContentWhenNoCedearsOwnedForTop24hGainer() {
+        var getResponse = given()
+                .when()
+                .get("/api/v1/insights/gainer")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(204, getResponse.statusCode());
     }
 }

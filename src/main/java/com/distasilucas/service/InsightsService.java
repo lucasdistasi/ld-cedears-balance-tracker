@@ -3,6 +3,7 @@ package com.distasilucas.service;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.model.external.CedearClientResponse;
+import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
@@ -23,6 +24,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -151,6 +153,22 @@ public class InsightsService {
         var totalBalanceResponse = new TotalBalanceResponse(totalArs, totalUsd);
 
         return new BalanceSummaryResponse(totalBalanceResponse, lastDayChange);
+    }
+
+    public Optional<CedearTopGainerResponse> findTop24hGainer() {
+        log.info("Retrieving top 24h gainer for owned cedears");
+
+        var cedears = cedearService.findAll();
+
+        if (cedears.isEmpty()) {
+            return Optional.empty();
+        }
+
+        var tickers = cedears.stream()
+                .map(CedearEntity::getTicker)
+                .toList();
+
+        return Optional.of(cedearsServiceClient.findTop24hGainer(tickers));
     }
 
     private BigDecimal calculateBalance(String price, Long quantity) {
