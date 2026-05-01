@@ -9,6 +9,7 @@ import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
+import com.distasilucas.model.response.insights.LastDayMoneyChange;
 import com.distasilucas.model.response.insights.LastDayPercentageChange;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -110,8 +111,8 @@ public class InsightsService {
         return new AbstractMap.SimpleImmutableEntry<>(arsTotalBalance, usdTotalBalance);
     }
 
-    public BalanceSummaryResponse retrieveTotalBalance() {
-        log.info("Retrieving total ARS & USD balance");
+    public BalanceSummaryResponse retrieveBalanceSummary() {
+        log.info("Retrieving balance summary");
 
         var cedears = cedearService.findAll();
 
@@ -150,9 +151,13 @@ public class InsightsService {
                 calculateDayChange(totalArs, prevArs),
                 calculateDayChange(totalUsd, prevUsd)
         );
+        var lastDayMoneyChange = new LastDayMoneyChange(
+                totalArs.subtract(prevArs).setScale(2, RoundingMode.HALF_UP),
+                totalUsd.subtract(prevUsd).setScale(2, RoundingMode.HALF_UP)
+        );
         var totalBalanceResponse = new TotalBalanceResponse(totalArs, totalUsd);
 
-        return new BalanceSummaryResponse(totalBalanceResponse, lastDayChange);
+        return new BalanceSummaryResponse(totalBalanceResponse, lastDayChange, lastDayMoneyChange);
     }
 
     public Optional<CedearTopGainerResponse> findTop24hGainer() {

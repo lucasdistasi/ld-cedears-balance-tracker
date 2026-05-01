@@ -13,6 +13,7 @@ import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
+import com.distasilucas.model.response.insights.LastDayMoneyChange;
 import com.distasilucas.model.response.insights.LastDayPercentageChange;
 import com.distasilucas.service.external.CedearsServiceClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -138,7 +139,7 @@ class InsightsServiceTest {
     void shouldReturnZeroBalanceWhenNoOwnedCedears() {
         when(cedearService.findAll()).thenReturn(Collections.emptyList());
 
-        var result = insightsService.retrieveTotalBalance();
+        var result = insightsService.retrieveBalanceSummary();
 
         assertEquals(BalanceSummaryResponse.zero(), result);
         verify(cedearService).findAll();
@@ -148,6 +149,7 @@ class InsightsServiceTest {
     @Test
     void shouldReturnHundredPercentLastDayChangeWhenNoPreviousDayBalance() {
         // prevArs=0, prevUsd=0 → today>0 → lastDayChange = 100.0 for both
+        // moneyChange: 1000000.00 - 0 = 1000000.00 / 660.00 - 0 = 660.00
         when(cedearService.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
         when(cedearsClient.retrieveCedearPrices(Set.of("SPY")))
                 .thenReturn(Map.of("SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33"))));
@@ -155,10 +157,11 @@ class InsightsServiceTest {
 
         var expected = new BalanceSummaryResponse(
                 new TotalBalanceResponse(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
-                new LastDayPercentageChange(100.0, 100.0)
+                new LastDayPercentageChange(100.0, 100.0),
+                new LastDayMoneyChange(new BigDecimal("1000000.00"), new BigDecimal("660.00"))
         );
 
-        assertEquals(expected, insightsService.retrieveTotalBalance());
+        assertEquals(expected, insightsService.retrieveBalanceSummary());
     }
 
     @Test
@@ -166,6 +169,7 @@ class InsightsServiceTest {
         // prevArs=800000, prevUsd=550
         // ars change = (1000000 - 800000) * 100 / 800000 = 25.00
         // usd change = (660    - 550)    * 100 / 550    = 20.00
+        // moneyChange: ars = 200000.00, usd = 110.00
         var prevBalance = new DateBalanceEntity(
                 UUID.randomUUID(), new BigDecimal("800000"), new BigDecimal("550"), YESTERDAY
         );
@@ -177,10 +181,11 @@ class InsightsServiceTest {
 
         var expected = new BalanceSummaryResponse(
                 new TotalBalanceResponse(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
-                new LastDayPercentageChange(25.0, 20.0)
+                new LastDayPercentageChange(25.0, 20.0),
+                new LastDayMoneyChange(new BigDecimal("200000.00"), new BigDecimal("110.00"))
         );
 
-        assertEquals(expected, insightsService.retrieveTotalBalance());
+        assertEquals(expected, insightsService.retrieveBalanceSummary());
     }
 
     @Test
@@ -194,10 +199,11 @@ class InsightsServiceTest {
 
         var expected = new BalanceSummaryResponse(
                 new TotalBalanceResponse(new BigDecimal("0.00"), new BigDecimal("0.00")),
-                new LastDayPercentageChange(0.0, 0.0)
+                new LastDayPercentageChange(0.0, 0.0),
+                new LastDayMoneyChange(new BigDecimal("0.00"), new BigDecimal("0.00"))
         );
 
-        assertEquals(expected, insightsService.retrieveTotalBalance());
+        assertEquals(expected, insightsService.retrieveBalanceSummary());
     }
 
     @Test
