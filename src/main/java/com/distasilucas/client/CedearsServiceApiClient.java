@@ -2,6 +2,7 @@ package com.distasilucas.client;
 
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearPriceResponse;
+import com.distasilucas.model.external.CedearTopGainerResponse;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -25,7 +26,7 @@ public interface CedearsServiceApiClient {
 
     @GET
     @Path(("/top-gainer"))
-    CedearClientResponse findTop24hGainer(@QueryParam("ids") List<String> ids);
+    CedearTopGainerResponse findTop24hGainer(@QueryParam("ids") List<String> ids);
 
     @GET
     @Path("/price")

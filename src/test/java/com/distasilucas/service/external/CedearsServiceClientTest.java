@@ -3,6 +3,8 @@ package com.distasilucas.service.external;
 import com.distasilucas.client.CedearsServiceApiClient;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.external.CedearPriceResponse;
+import com.distasilucas.model.external.CedearSummaryResponse;
+import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.service.TestUtils;
 import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.ClientWebApplicationException;
@@ -85,14 +87,16 @@ class CedearsServiceClientTest {
 
     @Test
     void shouldReturnTop24hGainer() {
-        var cedear = TestUtils.cedear();
-        var tickers = List.of("SPY");
+        var arsGainer = new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25"));
+        var usdGainer = new CedearSummaryResponse("AAPL", new BigDecimal("33"), new BigDecimal("0.75"));
+        var topGainer = new CedearTopGainerResponse(arsGainer, usdGainer);
+        var tickers = List.of("SPY", "AAPL");
 
-        when(cedearsServiceApiClientMock.findTop24hGainer(tickers)).thenReturn(cedear);
+        when(cedearsServiceApiClientMock.findTop24hGainer(tickers)).thenReturn(topGainer);
 
         var result = cedearsServiceClient.findTop24hGainer(tickers);
 
-        assertEquals(cedear, result);
+        assertEquals(topGainer, result);
         verify(cedearsServiceApiClientMock).findTop24hGainer(tickers);
     }
 
