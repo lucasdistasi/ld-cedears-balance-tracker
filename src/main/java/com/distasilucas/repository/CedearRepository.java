@@ -5,19 +5,20 @@ import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityNotFoundException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
 public class CedearRepository implements PanacheRepositoryBase<CedearEntity, UUID> {
 
+    public List<CedearEntity> findAllByTicker(String ticker) {
+        return find("upper(ticker) = upper(?1)", ticker).list();
+    }
+
     public Optional<CedearEntity> findByTickerAndBrokerId(String ticker, UUID brokerId) {
         return find("upper(ticker) = upper(?1) and broker.id = ?2", ticker, brokerId)
                 .firstResultOptional();
-    }
-
-    public Optional<CedearEntity> findOptionalByTicker(String ticker) {
-        return find("ticker", ticker).firstResultOptional();
     }
 
     public void updateQuantity(UUID id, Long newQuantity) {

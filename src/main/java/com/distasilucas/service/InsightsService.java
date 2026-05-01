@@ -2,12 +2,16 @@ package com.distasilucas.service;
 
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
+import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
+import com.distasilucas.model.response.insights.BrokerHolding;
+import com.distasilucas.model.response.insights.CedearDetailsResponse;
+import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.LastDayMoneyChange;
@@ -16,6 +20,7 @@ import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
@@ -252,6 +257,63 @@ public class InsightsService {
         }
 
         return result;
+    }
+
+    public CedearDetailsResponse retrieveCedearDetails(String ticker) {
+        log.info("Retrieving cedear details for ticker {}", ticker);
+
+        var cedears = cedearService.findAllByTicker(ticker);
+
+        if (cedears.isEmpty()) {
+            String message = "Cedear with ticker [%s] not found".formatted(ticker);
+            throw new ApiException(message, Response.Status.NOT_FOUND);
+        }
+
+        var cedearInfo = cedearsServiceClient.findByTicker(ticker);
+        var price = cedearInfo.price();
+        var lastDayChange = cedearInfo.lastDayChange();
+
+        var totalQuantity = cedears.stream().mapToLong(CedearEntity::getQuantity).sum();
+        var totalArs = BigDecimal.ZERO;
+        var totalUsd = BigDecimal.ZERO;
+
+        for (var cedear : cedears) {
+            totalArs = totalArs.add(new BigDecimal(price.ars()).multiply(BigDecimal.valueOf(cedear.getQuantity())));
+            totalUsd = totalUsd.add(new BigDecimal(price.usd()).multiply(BigDecimal.valueOf(cedear.getQuantity())));
+        }
+
+        totalArs = totalArs.setScale(2, RoundingMode.HALF_UP);
+        totalUsd = totalUsd.setScale(2, RoundingMode.HALF_UP);
+
+        var brokers = cedears.stream()
+                .map(cedear -> {
+                    var arsBalance = new BigDecimal(price.ars())
+                            .multiply(BigDecimal.valueOf(cedear.getQuantity()))
+                            .setScale(2, RoundingMode.HALF_UP);
+                    var usdBalance = new BigDecimal(price.usd())
+                            .multiply(BigDecimal.valueOf(cedear.getQuantity()))
+                            .setScale(2, RoundingMode.HALF_UP);
+                    var percentage = BigDecimal.valueOf(cedear.getQuantity())
+                            .multiply(BigDecimal.valueOf(100))
+                            .divide(BigDecimal.valueOf(totalQuantity), 2, RoundingMode.HALF_UP)
+                            .doubleValue();
+
+                    return new BrokerHolding(
+                            cedear.getBroker().getName(),
+                            cedear.getQuantity(),
+                            new Balance(arsBalance, usdBalance),
+                            percentage
+                    );
+                })
+                .toList();
+
+        var cedearDetails = new CedearInfo(
+                ticker,
+                new CurrentPrice(price.ars(), price.usd()),
+                new LastDayPercentageChange(lastDayChange.ars(), lastDayChange.usd())
+        );
+
+        return new CedearDetailsResponse(cedearDetails, new Balance(totalArs, totalUsd), brokers);
     }
 
     private BigDecimal calculateBalance(String price, Long quantity) {

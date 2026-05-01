@@ -1,7 +1,9 @@
 package com.distasilucas.service;
 
+import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
+import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearPriceResponse;
@@ -12,6 +14,8 @@ import com.distasilucas.model.external.Price;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
+import com.distasilucas.model.response.insights.BrokerHolding;
+import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.LastDayMoneyChange;
@@ -40,6 +44,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.verify;
@@ -353,5 +358,68 @@ class InsightsServiceTest {
         assertEquals(1, result.size());
         assertEquals("AAPL", result.getFirst().ticker());
         assertEquals(100.0, result.getFirst().percentage());
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenCedearTickerNotFound() {
+        when(cedearService.findAllByTicker("XYZ")).thenReturn(Collections.emptyList());
+
+        assertThrows(ApiException.class, () -> insightsService.retrieveCedearDetails("XYZ"));
+
+        verify(cedearService).findAllByTicker("XYZ");
+        verifyNoInteractions(cedearsClient, dateBalanceService);
+    }
+
+    @Test
+    void shouldReturnCedearDetailsWhenSingleBrokerHoldsCedear() {
+        // SPY: qty=20, ars=50000, usd=33 → totalArs=1000000.00, totalUsd=660.00, percentage=100.0
+        when(cedearService.findAllByTicker("SPY")).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClient.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+
+        var result = insightsService.retrieveCedearDetails("SPY");
+
+        var expectedCedearInfo = new CedearInfo(
+                "SPY",
+                new CurrentPrice("50000", "33"),
+                new LastDayPercentageChange(1.25, 0.75)
+        );
+        var expectedBalances = new Balance("1000000.00", "660.00");
+        var expectedBrokerHolding = new BrokerHolding("Balanz", 20L, new Balance("1000000.00", "660.00"), 100.0);
+
+        assertEquals(expectedCedearInfo, result.cedearInfo());
+        assertEquals(expectedBalances, result.balance());
+        assertEquals(1, result.brokers().size());
+        assertEquals(expectedBrokerHolding, result.brokers().getFirst());
+    }
+
+    @Test
+    void shouldReturnCedearDetailsWithCorrectPercentageWhenMultipleBrokersHoldCedear() {
+        // SPY: Broker1 qty=10 (50%), Broker2 qty=10 (50%)
+        // price: ars=50000, usd=33
+        // Broker1 ARS=500000.00, USD=330.00  Broker2 ARS=500000.00, USD=330.00
+        // total ARS=1000000.00, USD=660.00
+        var broker1 = new BrokerEntity(UUID.randomUUID(), "Balanz");
+        var broker2 = new BrokerEntity(UUID.randomUUID(), "IOL");
+        var spy1 = new CedearEntity(UUID.randomUUID(), "SPY", 10L, broker1);
+        var spy2 = new CedearEntity(UUID.randomUUID(), "SPY", 10L, broker2);
+
+        when(cedearService.findAllByTicker("SPY")).thenReturn(List.of(spy1, spy2));
+        when(cedearsClient.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+
+        var result = insightsService.retrieveCedearDetails("SPY");
+
+        assertEquals(new Balance("1000000.00", "660.00"), result.balance());
+        assertEquals(2, result.brokers().size());
+
+        var balanz = result.brokers().stream().filter(b -> b.name().equals("Balanz")).findFirst().orElseThrow();
+        var iol = result.brokers().stream().filter(b -> b.name().equals("IOL")).findFirst().orElseThrow();
+
+        assertEquals(10L, balanz.quantity());
+        assertEquals(new Balance("500000.00", "330.00"), balanz.balance());
+        assertEquals(50.0, balanz.percentage());
+
+        assertEquals(10L, iol.quantity());
+        assertEquals(new Balance("500000.00", "330.00"), iol.balance());
+        assertEquals(50.0, iol.percentage());
     }
 }
