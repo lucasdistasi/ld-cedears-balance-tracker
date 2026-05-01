@@ -270,9 +270,9 @@ class InsightsServiceTest {
         var result = insightsService.retrieveTopCedears(Currency.ARS);
 
         assertEquals(3, result.size());
-        assertEquals("SPY", result.get(0).name());
-        assertEquals("QQQ", result.get(1).name());
-        assertEquals("AAPL", result.get(2).name());
+        assertEquals("SPY", result.get(0).ticker());
+        assertEquals("QQQ", result.get(1).ticker());
+        assertEquals("AAPL", result.get(2).ticker());
         assertEquals("1000000.00", result.get(0).balance());
         assertEquals("400000.00", result.get(1).balance());
         assertEquals("100000.00", result.get(2).balance());
@@ -301,9 +301,9 @@ class InsightsServiceTest {
         var result = insightsService.retrieveTopCedears(Currency.USD);
 
         assertEquals(3, result.size());
-        assertEquals("SPY", result.get(0).name());
-        assertEquals("AAPL", result.get(1).name());
-        assertEquals("QQQ", result.get(2).name());
+        assertEquals("SPY", result.get(0).ticker());
+        assertEquals("AAPL", result.get(1).ticker());
+        assertEquals("QQQ", result.get(2).ticker());
     }
 
     @Test
@@ -330,9 +330,9 @@ class InsightsServiceTest {
         var result = insightsService.retrieveTopCedears(Currency.ARS);
 
         assertEquals(11, result.size());
-        assertEquals("A", result.get(0).name());
-        assertEquals("J", result.get(9).name());
-        assertEquals("Others", result.get(10).name());
+        assertEquals("A", result.get(0).ticker());
+        assertEquals("J", result.get(9).ticker());
+        assertEquals("Others", result.get(10).ticker());
         assertEquals("1000.00", result.get(10).balance());
         assertEquals(1.52, result.get(10).percentage()); // 1000/66000*100 ≈ 1.52
     }
@@ -351,7 +351,7 @@ class InsightsServiceTest {
         var result = insightsService.retrieveTopCedears(Currency.ARS);
 
         assertEquals(1, result.size());
-        assertEquals("AAPL", result.get(0).name());
-        assertEquals(100.0, result.get(0).percentage());
+        assertEquals("AAPL", result.getFirst().ticker());
+        assertEquals(100.0, result.getFirst().percentage());
     }
 }

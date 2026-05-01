@@ -269,12 +269,12 @@ class InsightsResourceIT {
         var expectedJson = """
                 [
                   {
-                    "name": "SPY",
+                    "ticker": "SPY",
                     "balance": "1000000.00",
                     "percentage": 90.91
                   },
                   {
-                    "name": "AAPL",
+                    "ticker": "AAPL",
                     "balance": "100000.00",
                     "percentage": 9.09
                   }
@@ -314,12 +314,12 @@ class InsightsResourceIT {
         var expectedJson = """
                 [
                   {
-                    "name": "AAPL",
+                    "ticker": "AAPL",
                     "balance": "500.00",
                     "percentage": 93.81
                   },
                   {
-                    "name": "SPY",
+                    "ticker": "SPY",
                     "balance": "33.00",
                     "percentage": 6.19
                   }
@@ -348,16 +348,16 @@ class InsightsResourceIT {
 
         var expectedJson = """
                 [
-                  { "name": "T01", "balance": "10000.00", "percentage": 18.18 },
-                  { "name": "T02", "balance": "9000.00",  "percentage": 16.36 },
-                  { "name": "T03", "balance": "8000.00",  "percentage": 14.55 },
-                  { "name": "T04", "balance": "7000.00",  "percentage": 12.73 },
-                  { "name": "T05", "balance": "6000.00",  "percentage": 10.91 },
-                  { "name": "T06", "balance": "5000.00",  "percentage": 9.09  },
-                  { "name": "T07", "balance": "4000.00",  "percentage": 7.27  },
-                  { "name": "T08", "balance": "3000.00",  "percentage": 5.45  },
-                  { "name": "T09", "balance": "2000.00",  "percentage": 3.64  },
-                  { "name": "T10", "balance": "1000.00",  "percentage": 1.82  }
+                  { "ticker": "T01", "balance": "10000.00", "percentage": 18.18 },
+                  { "ticker": "T02", "balance": "9000.00",  "percentage": 16.36 },
+                  { "ticker": "T03", "balance": "8000.00",  "percentage": 14.55 },
+                  { "ticker": "T04", "balance": "7000.00",  "percentage": 12.73 },
+                  { "ticker": "T05", "balance": "6000.00",  "percentage": 10.91 },
+                  { "ticker": "T06", "balance": "5000.00",  "percentage": 9.09  },
+                  { "ticker": "T07", "balance": "4000.00",  "percentage": 7.27  },
+                  { "ticker": "T08", "balance": "3000.00",  "percentage": 5.45  },
+                  { "ticker": "T09", "balance": "2000.00",  "percentage": 3.64  },
+                  { "ticker": "T10", "balance": "1000.00",  "percentage": 1.82  }
                 ]
                 """;
 
@@ -384,17 +384,17 @@ class InsightsResourceIT {
 
         var expectedJson = """
                 [
-                  { "name": "T01",    "balance": "11000.00", "percentage": 16.67 },
-                  { "name": "T02",    "balance": "10000.00", "percentage": 15.15 },
-                  { "name": "T03",    "balance": "9000.00",  "percentage": 13.64 },
-                  { "name": "T04",    "balance": "8000.00",  "percentage": 12.12 },
-                  { "name": "T05",    "balance": "7000.00",  "percentage": 10.61 },
-                  { "name": "T06",    "balance": "6000.00",  "percentage": 9.09  },
-                  { "name": "T07",    "balance": "5000.00",  "percentage": 7.58  },
-                  { "name": "T08",    "balance": "4000.00",  "percentage": 6.06  },
-                  { "name": "T09",    "balance": "3000.00",  "percentage": 4.55  },
-                  { "name": "T10",    "balance": "2000.00",  "percentage": 3.03  },
-                  { "name": "Others", "balance": "1000.00",  "percentage": 1.52  }
+                  { "ticker": "T01",    "balance": "11000.00", "percentage": 16.67 },
+                  { "ticker": "T02",    "balance": "10000.00", "percentage": 15.15 },
+                  { "ticker": "T03",    "balance": "9000.00",  "percentage": 13.64 },
+                  { "ticker": "T04",    "balance": "8000.00",  "percentage": 12.12 },
+                  { "ticker": "T05",    "balance": "7000.00",  "percentage": 10.61 },
+                  { "ticker": "T06",    "balance": "6000.00",  "percentage": 9.09  },
+                  { "ticker": "T07",    "balance": "5000.00",  "percentage": 7.58  },
+                  { "ticker": "T08",    "balance": "4000.00",  "percentage": 6.06  },
+                  { "ticker": "T09",    "balance": "3000.00",  "percentage": 4.55  },
+                  { "ticker": "T10",    "balance": "2000.00",  "percentage": 3.03  },
+                  { "ticker": "Others", "balance": "1000.00",  "percentage": 1.52  }
                 ]
                 """;
 

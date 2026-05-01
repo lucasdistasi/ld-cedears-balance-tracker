@@ -1,7 +1,7 @@
 package com.distasilucas.model.response.insights;
 
 public record TopCedearResponse(
-        String name,
+        String ticker,
         String balance,
         double percentage
 ) {

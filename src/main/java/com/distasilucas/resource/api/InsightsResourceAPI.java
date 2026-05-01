@@ -241,17 +241,17 @@ public interface InsightsResourceAPI {
                             value = """
                                     [
                                       {
-                                        "name": "SPY",
+                                        "ticker": "SPY",
                                         "balance": "1000000.00",
                                         "percentage": 65.5
                                       },
                                       {
-                                        "name": "AAPL",
+                                        "ticker": "AAPL",
                                         "balance": "500000.00",
                                         "percentage": 32.75
                                       },
                                       {
-                                        "name": "Others",
+                                        "ticker": "Others",
                                         "balance": "28500.00",
                                         "percentage": 1.75
                                       }
