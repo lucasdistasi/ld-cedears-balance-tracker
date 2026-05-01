@@ -1,5 +1,6 @@
 package com.distasilucas.resource.api;
 
+import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.ErrorResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import jakarta.ws.rs.Consumes;
@@ -95,4 +96,70 @@ public interface InsightsResourceAPI {
     @GET
     @Path("/cedears")
     Response retrieveAllCedearsInsights();
+
+    @Operation(summary = "Retrieve total ARS & USD balance with last day change")
+    @APIResponse(
+            responseCode = "200",
+            description = "Balance summary retrieved successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = BalanceSummaryResponse.class),
+                    examples = @ExampleObject(
+                            name = "Balance summary",
+                            value = """
+                                    {
+                                      "totalBalance": {
+                                        "ars": "2290000.00",
+                                        "usd": "1908.00"
+                                      },
+                                      "lastDayChange": {
+                                        "ars": -1.15,
+                                        "usd": 2.01
+                                      }
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "No prices found for owned cedears",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Not found",
+                            value = """
+                                    {
+                                      "title": "Not Found",
+                                      "status": 404,
+                                      "detail": "No prices found for provided tickers",
+                                      "instance": "http://localhost:8080/api/v1/insights/balance"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8080/api/v1/insights/balance"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @GET
+    @Path("/balance")
+    Response retrieveTotalBalance();
 }

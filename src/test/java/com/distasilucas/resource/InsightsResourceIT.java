@@ -15,7 +15,11 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.distasilucas.model.external.CedearPriceResponse;
+
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static com.distasilucas.service.TestUtils.CEDEAR_ID;
@@ -111,5 +115,71 @@ class InsightsResourceIT {
 
         assertEquals(200, getResponse.statusCode());
         assertEquals(objectMapper.readTree("[]"), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnOkWithTotalBalance() throws Exception {
+        // seed broker and cedear (SPY qty=20)
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = new BrokerEntity(BROKER_ID, "Balanz");
+            brokerRepository.persist(broker);
+            var cedear = new CedearEntity(CEDEAR_ID, "SPY", 20L, broker);
+            cedearRepository.persist(cedear);
+        });
+
+        // SPY: ars=50000, usd=33, qty=20 → totalArs=1000000.00, totalUsd=660.00
+        // no DateBalanceEntity for yesterday in DB → lastDayChange = 100.0 / 100.0
+        when(cedearsServiceClient.retrieveCedearPrices(anyCollection()))
+                .thenReturn(Map.of("SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33"))));
+
+        var expectedJson = """
+                {
+                  "totalBalance": {
+                    "ars": "1000000.00",
+                    "usd": "660.00"
+                  },
+                  "lastDayChange": {
+                    "ars": 100.0,
+                    "usd": 100.0
+                  }
+                }
+                """;
+
+        var response = given()
+                .when()
+                .get("/api/v1/insights/balance")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @Test
+    void shouldReturnOkWithZeroTotalBalanceWhenNoCedears() throws Exception {
+        // no cedears in DB → service returns BalanceSummaryResponse.zero()
+        var expectedJson = """
+                {
+                  "totalBalance": {
+                    "ars": "0",
+                    "usd": "0"
+                  },
+                  "lastDayChange": {
+                    "ars": 0.0,
+                    "usd": 0.0
+                  }
+                }
+                """;
+
+        var response = given()
+                .when()
+                .get("/api/v1/insights/balance")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
     }
 }
