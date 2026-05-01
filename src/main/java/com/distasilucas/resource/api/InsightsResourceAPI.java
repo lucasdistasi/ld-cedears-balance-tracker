@@ -1,5 +1,6 @@
 package com.distasilucas.resource.api;
 
+import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.ErrorResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
@@ -162,4 +163,57 @@ public interface InsightsResourceAPI {
     @GET
     @Path("/balance")
     Response retrieveTotalBalance();
+
+    @Operation(summary = "Retrieve top 24h ARS and USD gainer among owned cedears")
+    @APIResponse(
+            responseCode = "200",
+            description = "Top 24h gainer retrieved successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = CedearTopGainerResponse.class),
+                    examples = @ExampleObject(
+                            name = "Top 24h gainer",
+                            value = """
+                                    {
+                                      "arsGainer": {
+                                        "ticker": "SPY",
+                                        "price": 50000,
+                                        "lastDayChange": 1.25
+                                      },
+                                      "usdGainer": {
+                                        "ticker": "AAPL",
+                                        "price": 33,
+                                        "lastDayChange": 0.75
+                                      }
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "204",
+            description = "No owned cedears found"
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8080/api/v1/insights/gainer"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @GET
+    @Path("/gainer")
+    Response findTop24hGainer();
 }

@@ -25,4 +25,11 @@ public class InsightsResource implements InsightsResourceAPI {
 
         return Response.ok(response).build();
     }
+
+    @Override
+    public Response findTop24hGainer() {
+        return insightsService.findTop24hGainer()
+                .map(gainer -> Response.ok(gainer).build())
+                .orElse(Response.noContent().build());
+    }
 }
