@@ -2,6 +2,7 @@ package com.distasilucas.service;
 
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
+import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
@@ -11,6 +12,7 @@ import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.LastDayMoneyChange;
 import com.distasilucas.model.response.insights.LastDayPercentageChange;
+import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -21,8 +23,10 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.AbstractMap;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -37,6 +41,8 @@ public class InsightsService {
     private final CedearsServiceClient cedearsServiceClient;
     private final DateBalanceService dateBalanceService;
     private final Clock clock;
+
+    private static final int TOP_CEDEARS_LIMIT = 10;
 
     @Inject
     public InsightsService(
@@ -174,6 +180,78 @@ public class InsightsService {
                 .toList();
 
         return Optional.of(cedearsServiceClient.findTop24hGainer(tickers));
+    }
+
+    public List<TopCedearResponse> retrieveTopCedears(Currency currency) {
+        log.info("Retrieving top cedears by {} balance", currency);
+
+        var cedears = cedearService.findAll();
+
+        if (cedears.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        var tickers = cedears.stream()
+                .map(CedearEntity::getTicker)
+                .collect(Collectors.toUnmodifiableSet());
+        var prices = cedearsServiceClient.retrieveCedearPrices(tickers);
+
+        var balances = new LinkedHashMap<String, BigDecimal>();
+        var total = BigDecimal.ZERO;
+
+        for (var cedear : cedears) {
+            var price = prices.get(cedear.getTicker());
+
+            if (price == null) {
+                log.warn("No price found for ticker {}, skipping", cedear.getTicker());
+                continue;
+            }
+
+            var priceValue = currency == Currency.ARS ? price.ars() : price.usd();
+            var balance = priceValue
+                    .multiply(BigDecimal.valueOf(cedear.getQuantity()))
+                    .setScale(2, RoundingMode.HALF_UP);
+            balances.put(cedear.getTicker(), balance);
+            total = total.add(balance);
+        }
+
+        if (total.compareTo(BigDecimal.ZERO) == 0) {
+            return Collections.emptyList();
+        }
+
+        var sorted = balances.entrySet()
+                .stream()
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .toList();
+
+        var finalTotal = total;
+        var result = new ArrayList<TopCedearResponse>();
+
+        sorted.stream()
+                .limit(TOP_CEDEARS_LIMIT)
+                .forEach(entry -> {
+                    var percentage = entry.getValue()
+                            .multiply(BigDecimal.valueOf(100))
+                            .divide(finalTotal, 2, RoundingMode.HALF_UP)
+                            .doubleValue();
+                    result.add(new TopCedearResponse(entry.getKey(), entry.getValue().toPlainString(), percentage));
+                });
+
+        var othersEntries = sorted.stream().skip(TOP_CEDEARS_LIMIT).toList();
+
+        if (!othersEntries.isEmpty()) {
+            var othersBalance = othersEntries.stream()
+                    .map(Map.Entry::getValue)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(2, RoundingMode.HALF_UP);
+            var othersPercentage = othersBalance
+                    .multiply(BigDecimal.valueOf(100))
+                    .divide(finalTotal, 2, RoundingMode.HALF_UP)
+                    .doubleValue();
+            result.add(new TopCedearResponse("Others", othersBalance.toPlainString(), othersPercentage));
+        }
+
+        return result;
     }
 
     private BigDecimal calculateBalance(String price, Long quantity) {

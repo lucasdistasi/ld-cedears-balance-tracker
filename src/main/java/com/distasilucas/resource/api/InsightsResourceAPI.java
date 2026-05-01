@@ -4,16 +4,20 @@ import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.ErrorResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
+import com.distasilucas.model.response.insights.TopCedearResponse;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.ExampleObject;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
@@ -30,8 +34,7 @@ public interface InsightsResourceAPI {
             content = @Content(
                     mediaType = "application/json",
                     schema = @Schema(implementation = CedearsInsightsResponse[].class),
-                    examples = @ExampleObject(
-                            name = "Cedears insights",
+                    examples = @ExampleObject(name = "Cedears insights",
                             value = """
                                     [
                                       {
@@ -74,6 +77,10 @@ public interface InsightsResourceAPI {
                                     """
                     )
             )
+    )
+    @APIResponse(
+            responseCode = "204",
+            description = "No owned cedears found"
     )
     @APIResponse(
             responseCode = "500",
@@ -220,4 +227,83 @@ public interface InsightsResourceAPI {
     @GET
     @Path("/gainer")
     Response findTop24hGainer();
+
+    @Operation(summary = "Retrieve top 10 cedears by ARS or USD balance")
+    @Parameter(name = "currency", description = "Currency to sort holdings by. Accepted values: ARS, USD. Defaults to ARS.")
+    @APIResponse(
+            responseCode = "200",
+            description = "Top cedears retrieved successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = TopCedearResponse[].class),
+                    examples = @ExampleObject(
+                            name = "Top cedears",
+                            value = """
+                                    [
+                                      {
+                                        "ticker": "SPY",
+                                        "balance": "1000000.00",
+                                        "percentage": 65.5
+                                      },
+                                      {
+                                        "ticker": "AAPL",
+                                        "balance": "500000.00",
+                                        "percentage": 32.75
+                                      },
+                                      {
+                                        "ticker": "Others",
+                                        "balance": "28500.00",
+                                        "percentage": 1.75
+                                      }
+                                    ]
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "204",
+            description = "No owned cedears found"
+    )
+    @APIResponse(
+            responseCode = "400",
+            description = "Invalid currency value",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Bad request",
+                            value = """
+                                    {
+                                      "title": "Bad Request",
+                                      "status": 400,
+                                      "detail": "Invalid request parameter",
+                                      "errors": ["Invalid currency value 'GBP'. Allowed values: [ARS, USD]"],
+                                      "instance": "http://localhost:8080/api/v1/insights/top-cedears"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8080/api/v1/insights/top-cedears"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @GET
+    @Path("/top-cedears")
+    Response retrieveTopCedears(@QueryParam("currency") @DefaultValue("ARS") String currency);
 }
