@@ -18,4 +18,11 @@ public class InsightsResource implements InsightsResourceAPI {
 
         return Response.ok(response).build();
     }
+
+    @Override
+    public Response retrieveTotalBalance() {
+        var response = insightsService.retrieveTotalBalance();
+
+        return Response.ok(response).build();
+    }
 }
