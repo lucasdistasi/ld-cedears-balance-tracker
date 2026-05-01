@@ -116,6 +116,10 @@ public interface InsightsResourceAPI {
                                       "lastDayChange": {
                                         "ars": -1.15,
                                         "usd": 2.01
+                                      },
+                                      "lastDayMoneyChange": {
+                                        "ars": "-26735.00",
+                                        "usd": "37.75"
                                       }
                                     }
                                     """

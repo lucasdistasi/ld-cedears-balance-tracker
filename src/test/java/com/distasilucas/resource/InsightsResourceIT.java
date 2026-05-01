@@ -144,6 +144,10 @@ class InsightsResourceIT {
                   "lastDayChange": {
                     "ars": 100.0,
                     "usd": 100.0
+                  },
+                  "lastDayMoneyChange": {
+                    "ars": "1000000.00",
+                    "usd": "660.00"
                   }
                 }
                 """;
@@ -171,6 +175,10 @@ class InsightsResourceIT {
                   "lastDayChange": {
                     "ars": 0.0,
                     "usd": 0.0
+                  },
+                  "lastDayMoneyChange": {
+                    "ars": "0",
+                    "usd": "0"
                   }
                 }
                 """;
