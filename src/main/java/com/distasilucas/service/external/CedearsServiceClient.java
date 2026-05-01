@@ -4,6 +4,7 @@ import com.distasilucas.client.CedearsServiceApiClient;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearPriceResponse;
+import com.distasilucas.model.external.CedearTopGainerResponse;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -49,7 +50,7 @@ public class CedearsServiceClient {
         return cedearsServiceApiClient.findAll(tickers);
     }
 
-    public CedearClientResponse findTop24hGainer(List<String> tickers) {
+    public CedearTopGainerResponse findTop24hGainer(List<String> tickers) {
         log.info("Hitting [ld-cedears-service] to retrieve top 24h gainer for tickers {}", tickers);
 
         try {
