@@ -1,9 +1,17 @@
 package com.distasilucas.resource;
 
+import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.Currency;
+import com.distasilucas.model.external.CedearSummaryResponse;
+import com.distasilucas.model.external.CedearTopGainerResponse;
+import com.distasilucas.model.response.BalanceSummaryResponse;
+import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
+import com.distasilucas.model.response.insights.LastDayMoneyChange;
 import com.distasilucas.model.response.insights.LastDayPercentageChange;
+import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.InsightsService;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,10 +20,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -65,5 +76,104 @@ class InsightsResourceTest {
         }
 
         verify(insightsService).retrieveAllCedearsInsights();
+    }
+
+    @Test
+    void shouldReturnOkWithBalanceSummary() {
+        var expectedResponse = new BalanceSummaryResponse(
+                new TotalBalanceResponse("1000000.00", "660.00"),
+                new LastDayPercentageChange(1.25, 0.75),
+                new LastDayMoneyChange("5000.00", "3.30")
+        );
+
+        when(insightsService.retrieveBalanceSummary()).thenReturn(expectedResponse);
+
+        try (Response response = insightsResource.retrieveBalanceSummary()) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).retrieveBalanceSummary();
+    }
+
+    @Test
+    void shouldReturnOkWithTop24hGainerWhenGainerIsPresent() {
+        var expectedResponse = new CedearTopGainerResponse(
+                new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25")),
+                new CedearSummaryResponse("SPY", new BigDecimal("33"), new BigDecimal("0.75"))
+        );
+
+        when(insightsService.findTop24hGainer()).thenReturn(Optional.of(expectedResponse));
+
+        try (Response response = insightsResource.findTop24hGainer()) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).findTop24hGainer();
+    }
+
+    @Test
+    void shouldReturnNoContentWhenNoTop24hGainerFound() {
+        when(insightsService.findTop24hGainer()).thenReturn(Optional.empty());
+
+        try (Response response = insightsResource.findTop24hGainer()) {
+            assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        verify(insightsService).findTop24hGainer();
+    }
+
+    @Test
+    void shouldReturnOkWithTopCedearsWhenCurrencyIsARS() {
+        var expectedResponse = List.of(
+                new TopCedearResponse("SPY", "1000000.00", 58.66),
+                new TopCedearResponse("QQQ", "500000.00", 29.33)
+        );
+
+        when(insightsService.retrieveTopCedears(Currency.ARS)).thenReturn(expectedResponse);
+
+        try (Response response = insightsResource.retrieveTopCedears("ARS")) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).retrieveTopCedears(Currency.ARS);
+    }
+
+    @Test
+    void shouldReturnOkWithTopCedearsWhenCurrencyIsUSD() {
+        var expectedResponse = List.of(
+                new TopCedearResponse("SPY", "660.00", 58.66),
+                new TopCedearResponse("QQQ", "330.00", 29.33)
+        );
+
+        when(insightsService.retrieveTopCedears(Currency.USD)).thenReturn(expectedResponse);
+
+        try (Response response = insightsResource.retrieveTopCedears("USD")) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).retrieveTopCedears(Currency.USD);
+    }
+
+    @Test
+    void shouldReturnNoContentWhenTopCedearsIsEmpty() {
+        when(insightsService.retrieveTopCedears(Currency.ARS)).thenReturn(Collections.emptyList());
+
+        try (Response response = insightsResource.retrieveTopCedears("ARS")) {
+            assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        verify(insightsService).retrieveTopCedears(Currency.ARS);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenCurrencyIsInvalid() {
+        var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveTopCedears("GBP"));
+
+        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
+        assertEquals("Invalid request parameter", exception.getDetail());
     }
 }
