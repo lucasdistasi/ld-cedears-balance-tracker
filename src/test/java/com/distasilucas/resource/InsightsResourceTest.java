@@ -57,12 +57,11 @@ class InsightsResourceTest {
     }
 
     @Test
-    void shouldReturnOkWithEmptyCedearsInsights() {
+    void shouldReturnNoContentWithEmptyCedearsInsights() {
         when(insightsService.retrieveAllCedearsInsights()).thenReturn(Collections.emptyList());
 
         try (Response response = insightsResource.retrieveAllCedearsInsights()) {
-            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-            assertEquals(Collections.emptyList(), response.getEntity());
+            assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
         verify(insightsService).retrieveAllCedearsInsights();

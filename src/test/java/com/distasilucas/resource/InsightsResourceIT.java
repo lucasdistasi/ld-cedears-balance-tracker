@@ -2,6 +2,9 @@ package com.distasilucas.resource;
 
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
+import com.distasilucas.model.external.CedearPriceResponse;
+import com.distasilucas.model.external.CedearSummaryResponse;
+import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
 import com.distasilucas.service.CacheService;
@@ -15,13 +18,11 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.distasilucas.model.external.CedearPriceResponse;
-import com.distasilucas.model.external.CedearSummaryResponse;
-import com.distasilucas.model.external.CedearTopGainerResponse;
-
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static com.distasilucas.service.TestUtils.CEDEAR_ID;
@@ -108,7 +109,7 @@ class InsightsResourceIT {
     }
 
     @Test
-    void shouldReturnOkWithEmptyCedearsInsights() throws Exception {
+    void shouldReturnNoContentWhenNoCedearsInsights() {
         var getResponse = given()
                 .when()
                 .get("/api/v1/insights/cedears")
@@ -116,8 +117,7 @@ class InsightsResourceIT {
                 .extract()
                 .response();
 
-        assertEquals(200, getResponse.statusCode());
-        assertEquals(objectMapper.readTree("[]"), objectMapper.readTree(getResponse.asString()));
+        assertEquals(204, getResponse.statusCode());
     }
 
     @Test
@@ -246,5 +246,232 @@ class InsightsResourceIT {
                 .response();
 
         assertEquals(204, getResponse.statusCode());
+    }
+
+    @Test
+    void shouldReturnOkWithTopCedearsInArs() throws Exception {
+        var aaplId = UUID.fromString("aaaaaaaa-0000-4000-8000-000000000001");
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = new BrokerEntity(BROKER_ID, "Balanz");
+            brokerRepository.persist(broker);
+            var spy = new CedearEntity(CEDEAR_ID, "SPY", 20L, broker);
+            cedearRepository.persist(spy);
+            var aapl = new CedearEntity(aaplId, "AAPL", 5L, broker);
+            cedearRepository.persist(aapl);
+        });
+
+        // ARS: SPY=50000*20=1000000, AAPL=20000*5=100000 → total=1100000
+        when(cedearsServiceClient.retrieveCedearPrices(anyCollection())).thenReturn(Map.of(
+                "SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33")),
+                "AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("14"))
+        ));
+
+        var expectedJson = """
+                [
+                  {
+                    "name": "SPY",
+                    "balance": "1000000.00",
+                    "percentage": 90.91
+                  },
+                  {
+                    "name": "AAPL",
+                    "balance": "100000.00",
+                    "percentage": 9.09
+                  }
+                ]
+                """;
+
+        var getResponse = given()
+                .queryParam("currency", "ARS")
+                .when()
+                .get("/api/v1/insights/top-cedears")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnOkWithTopCedearsInUsd() throws Exception {
+        // USD: SPY=33*1=33, AAPL=100*5=500 → total=533 → AAPL ranks first
+        var aaplId = UUID.fromString("aaaaaaaa-0000-4000-8000-000000000002");
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = new BrokerEntity(BROKER_ID, "Balanz");
+            brokerRepository.persist(broker);
+            var spy = new CedearEntity(CEDEAR_ID, "SPY", 1L, broker);
+            cedearRepository.persist(spy);
+            var aapl = new CedearEntity(aaplId, "AAPL", 5L, broker);
+            cedearRepository.persist(aapl);
+        });
+
+        when(cedearsServiceClient.retrieveCedearPrices(anyCollection())).thenReturn(Map.of(
+                "SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33")),
+                "AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("100"))
+        ));
+
+        var expectedJson = """
+                [
+                  {
+                    "name": "AAPL",
+                    "balance": "500.00",
+                    "percentage": 93.81
+                  },
+                  {
+                    "name": "SPY",
+                    "balance": "33.00",
+                    "percentage": 6.19
+                  }
+                ]
+                """;
+
+        var getResponse = given()
+                .queryParam("currency", "USD")
+                .when()
+                .get("/api/v1/insights/top-cedears")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnTenCedearsWithNoOthersWhenExactlyTenOwned() throws Exception {
+        // T01 has highest ARS price (10000), T10 has lowest (1000), total = 55000
+        var tickers = List.of("T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10");
+        seedCedears(tickers);
+        when(cedearsServiceClient.retrieveCedearPrices(anyCollection()))
+                .thenReturn(buildDescendingArsPrices(tickers));
+
+        var expectedJson = """
+                [
+                  { "name": "T01", "balance": "10000.00", "percentage": 18.18 },
+                  { "name": "T02", "balance": "9000.00",  "percentage": 16.36 },
+                  { "name": "T03", "balance": "8000.00",  "percentage": 14.55 },
+                  { "name": "T04", "balance": "7000.00",  "percentage": 12.73 },
+                  { "name": "T05", "balance": "6000.00",  "percentage": 10.91 },
+                  { "name": "T06", "balance": "5000.00",  "percentage": 9.09  },
+                  { "name": "T07", "balance": "4000.00",  "percentage": 7.27  },
+                  { "name": "T08", "balance": "3000.00",  "percentage": 5.45  },
+                  { "name": "T09", "balance": "2000.00",  "percentage": 3.64  },
+                  { "name": "T10", "balance": "1000.00",  "percentage": 1.82  }
+                ]
+                """;
+
+        var getResponse = given()
+                .queryParam("currency", "ARS")
+                .when()
+                .get("/api/v1/insights/top-cedears")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnElevenElementsWithOthersWhenMoreThanTenOwned() throws Exception {
+        // T01 has highest ARS price (11000), T11 has lowest (1000), total = 66000
+        // Top 10: T01–T10; Others: T11 (balance=1000.00, percentage=1.52)
+        var tickers = List.of("T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11");
+        seedCedears(tickers);
+        when(cedearsServiceClient.retrieveCedearPrices(anyCollection()))
+                .thenReturn(buildDescendingArsPrices(tickers));
+
+        var expectedJson = """
+                [
+                  { "name": "T01",    "balance": "11000.00", "percentage": 16.67 },
+                  { "name": "T02",    "balance": "10000.00", "percentage": 15.15 },
+                  { "name": "T03",    "balance": "9000.00",  "percentage": 13.64 },
+                  { "name": "T04",    "balance": "8000.00",  "percentage": 12.12 },
+                  { "name": "T05",    "balance": "7000.00",  "percentage": 10.61 },
+                  { "name": "T06",    "balance": "6000.00",  "percentage": 9.09  },
+                  { "name": "T07",    "balance": "5000.00",  "percentage": 7.58  },
+                  { "name": "T08",    "balance": "4000.00",  "percentage": 6.06  },
+                  { "name": "T09",    "balance": "3000.00",  "percentage": 4.55  },
+                  { "name": "T10",    "balance": "2000.00",  "percentage": 3.03  },
+                  { "name": "Others", "balance": "1000.00",  "percentage": 1.52  }
+                ]
+                """;
+
+        var getResponse = given()
+                .queryParam("currency", "ARS")
+                .when()
+                .get("/api/v1/insights/top-cedears")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnNoContentWhenNoCedearsForTopCedears() {
+        var getResponse = given()
+                .queryParam("currency", "ARS")
+                .when()
+                .get("/api/v1/insights/top-cedears")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(204, getResponse.statusCode());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenCurrencyIsInvalid() throws Exception {
+        var expectedJson = """
+                {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "Invalid request parameter",
+                  "errors": ["Invalid currency value 'GBP'. Allowed values: [ARS, USD]"],
+                  "instance": "http://localhost:8081/api/v1/insights/top-cedears"
+                }
+                """;
+
+        var getResponse = given()
+                .queryParam("currency", "GBP")
+                .when()
+                .get("/api/v1/insights/top-cedears")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    private void seedCedears(List<String> tickers) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = new BrokerEntity(BROKER_ID, "Balanz");
+            brokerRepository.persist(broker);
+
+            tickers.forEach(ticker -> cedearRepository.persist(
+                    new CedearEntity(UUID.randomUUID(), ticker, 1L, broker)
+            ));
+        });
+    }
+
+    /**
+     * Assigns descending ARS prices so that tickers.get(0) has the highest balance
+     * and tickers.get(n-1) has the lowest. Each cedear has qty=1, so:
+     * price(i) = (tickers.size() - i) * 1000
+     */
+    private Map<String, CedearPriceResponse> buildDescendingArsPrices(List<String> tickers) {
+        var prices = new HashMap<String, CedearPriceResponse>();
+
+        for (int i = 0; i < tickers.size(); i++) {
+            prices.put(tickers.get(i), new CedearPriceResponse(
+                    new BigDecimal((tickers.size() - i) * 1000), BigDecimal.ONE
+            ));
+        }
+
+        return prices;
     }
 }
