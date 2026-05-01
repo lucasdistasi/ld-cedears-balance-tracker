@@ -139,7 +139,7 @@ class InsightsServiceTest {
     void shouldReturnZeroBalanceWhenNoOwnedCedears() {
         when(cedearService.findAll()).thenReturn(Collections.emptyList());
 
-        var result = insightsService.retrieveTotalBalance();
+        var result = insightsService.retrieveBalanceSummary();
 
         assertEquals(BalanceSummaryResponse.zero(), result);
         verify(cedearService).findAll();
@@ -161,7 +161,7 @@ class InsightsServiceTest {
                 new LastDayMoneyChange(new BigDecimal("1000000.00"), new BigDecimal("660.00"))
         );
 
-        assertEquals(expected, insightsService.retrieveTotalBalance());
+        assertEquals(expected, insightsService.retrieveBalanceSummary());
     }
 
     @Test
@@ -185,7 +185,7 @@ class InsightsServiceTest {
                 new LastDayMoneyChange(new BigDecimal("200000.00"), new BigDecimal("110.00"))
         );
 
-        assertEquals(expected, insightsService.retrieveTotalBalance());
+        assertEquals(expected, insightsService.retrieveBalanceSummary());
     }
 
     @Test
@@ -203,7 +203,7 @@ class InsightsServiceTest {
                 new LastDayMoneyChange(new BigDecimal("0.00"), new BigDecimal("0.00"))
         );
 
-        assertEquals(expected, insightsService.retrieveTotalBalance());
+        assertEquals(expected, insightsService.retrieveBalanceSummary());
     }
 
     @Test

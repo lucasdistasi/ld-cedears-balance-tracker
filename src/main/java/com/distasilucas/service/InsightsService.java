@@ -111,8 +111,8 @@ public class InsightsService {
         return new AbstractMap.SimpleImmutableEntry<>(arsTotalBalance, usdTotalBalance);
     }
 
-    public BalanceSummaryResponse retrieveTotalBalance() {
-        log.info("Retrieving total ARS & USD balance");
+    public BalanceSummaryResponse retrieveBalanceSummary() {
+        log.info("Retrieving balance summary");
 
         var cedears = cedearService.findAll();
 

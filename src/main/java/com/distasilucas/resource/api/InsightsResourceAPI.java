@@ -98,7 +98,7 @@ public interface InsightsResourceAPI {
     @Path("/cedears")
     Response retrieveAllCedearsInsights();
 
-    @Operation(summary = "Retrieve total ARS & USD balance with last day change")
+    @Operation(summary = "Retrieve balance summary with last day percentage and money change")
     @APIResponse(
             responseCode = "200",
             description = "Balance summary retrieved successfully",
@@ -166,7 +166,7 @@ public interface InsightsResourceAPI {
     )
     @GET
     @Path("/balance")
-    Response retrieveTotalBalance();
+    Response retrieveBalanceSummary();
 
     @Operation(summary = "Retrieve top 24h ARS and USD gainer among owned cedears")
     @APIResponse(
