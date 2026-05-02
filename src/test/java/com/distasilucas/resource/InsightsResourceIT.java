@@ -447,6 +447,148 @@ class InsightsResourceIT {
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
+    @Test
+    void shouldReturnOkWithCedearDetailsForSingleBroker() throws Exception {
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = new BrokerEntity(BROKER_ID, "Balanz");
+            brokerRepository.persist(broker);
+            var cedear = new CedearEntity(CEDEAR_ID, "SPY", 20L, broker);
+            cedearRepository.persist(cedear);
+        });
+
+        when(cedearsServiceClient.findByTicker("SPY")).thenReturn(cedear());
+
+        var expectedJson = """
+                {
+                  "cedearInfo": {
+                    "ticker": "SPY",
+                    "price": {
+                      "ars": "50000",
+                      "usd": "33"
+                    },
+                    "lastDayChange": {
+                      "ars": 1.25,
+                      "usd": 0.75
+                    }
+                  },
+                  "balance": {
+                    "ars": "1000000.00",
+                    "usd": "660.00"
+                  },
+                  "brokers": [
+                    {
+                      "name": "Balanz",
+                      "quantity": 20,
+                      "balance": {
+                        "ars": "1000000.00",
+                        "usd": "660.00"
+                      },
+                      "percentage": 100.0
+                    }
+                  ]
+                }
+                """;
+
+        var getResponse = given()
+                .when()
+                .get("/api/v1/insights/cedears/SPY")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnOkWithCedearDetailsForMultipleBrokers() throws Exception {
+        var broker2Id = UUID.fromString("b2767d88-1f8f-4245-87fc-ac10cb2ffb6c");
+        var cedear2Id = UUID.fromString("2733baaf-f676-48b1-b7a0-5f6597e1ba7e");
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker1 = new BrokerEntity(BROKER_ID, "Balanz");
+            var broker2 = new BrokerEntity(broker2Id, "IOL");
+            brokerRepository.persist(broker1);
+            brokerRepository.persist(broker2);
+            cedearRepository.persist(new CedearEntity(CEDEAR_ID, "SPY", 10L, broker1));
+            cedearRepository.persist(new CedearEntity(cedear2Id, "SPY", 10L, broker2));
+        });
+
+        when(cedearsServiceClient.findByTicker("SPY")).thenReturn(cedear());
+
+        var expectedJson = """
+                {
+                  "cedearInfo": {
+                    "ticker": "SPY",
+                    "price": {
+                      "ars": "50000",
+                      "usd": "33"
+                    },
+                    "lastDayChange": {
+                      "ars": 1.25,
+                      "usd": 0.75
+                    }
+                  },
+                  "balance": {
+                    "ars": "1000000.00",
+                    "usd": "660.00"
+                  },
+                  "brokers": [
+                    {
+                      "name": "Balanz",
+                      "quantity": 10,
+                      "balance": {
+                        "ars": "500000.00",
+                        "usd": "330.00"
+                      },
+                      "percentage": 50.0
+                    },
+                    {
+                      "name": "IOL",
+                      "quantity": 10,
+                      "balance": {
+                        "ars": "500000.00",
+                        "usd": "330.00"
+                      },
+                      "percentage": 50.0
+                    }
+                  ]
+                }
+                """;
+
+        var getResponse = given()
+                .when()
+                .get("/api/v1/insights/cedears/SPY")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenCedearTickerDoesNotExist() throws Exception {
+        var expectedJson = """
+                {
+                  "title": "Not Found",
+                  "status": 404,
+                  "errors": ["Cedear with ticker [XYZ] not found"],
+                  "instance": "http://localhost:8081/api/v1/insights/cedears/XYZ"
+                }
+                """;
+
+        var getResponse = given()
+                .when()
+                .get("/api/v1/insights/cedears/XYZ")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(404, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
     private void seedCedears(List<String> tickers) {
         QuarkusTransaction.requiringNew().run(() -> {
             var broker = new BrokerEntity(BROKER_ID, "Balanz");

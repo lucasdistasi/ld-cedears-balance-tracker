@@ -7,6 +7,9 @@ import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
+import com.distasilucas.model.response.insights.BrokerHolding;
+import com.distasilucas.model.response.insights.CedearDetailsResponse;
+import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.LastDayMoneyChange;
@@ -175,5 +178,23 @@ class InsightsResourceTest {
 
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
         assertEquals("Invalid request parameter", exception.getDetail());
+    }
+
+    @Test
+    void shouldReturnOkWithCedearDetails() {
+        var expectedResponse = new CedearDetailsResponse(
+                new CedearInfo("SPY", new CurrentPrice("50000", "33"), new LastDayPercentageChange(1.25, 0.75)),
+                new Balance("1000000.00", "660.00"),
+                List.of(new BrokerHolding("Balanz", 20L, new Balance("1000000.00", "660.00"), 100.0))
+        );
+
+        when(insightsService.retrieveCedearDetails("SPY")).thenReturn(expectedResponse);
+
+        try (Response response = insightsResource.retrieveCedearDetails("SPY")) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).retrieveCedearDetails("SPY");
     }
 }

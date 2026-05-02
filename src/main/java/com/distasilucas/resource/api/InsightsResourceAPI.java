@@ -3,12 +3,14 @@ package com.distasilucas.resource.api;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.ErrorResponse;
+import com.distasilucas.model.response.insights.CedearDetailsResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.TopCedearResponse;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
@@ -306,4 +308,97 @@ public interface InsightsResourceAPI {
     @GET
     @Path("/top-cedears")
     Response retrieveTopCedears(@QueryParam("currency") @DefaultValue("ARS") String currency);
+
+    @Operation(summary = "Retrieve detailed information for a specific cedear by ticker")
+    @APIResponse(
+            responseCode = "200",
+            description = "Cedear details retrieved successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = CedearDetailsResponse.class),
+                    examples = @ExampleObject(
+                            name = "Cedear details",
+                            value = """
+                                    {
+                                      "cedearInfo": {
+                                        "ticker": "SPY",
+                                        "price": {
+                                          "ars": "50000",
+                                          "usd": "33"
+                                        },
+                                        "lastDayChange": {
+                                          "ars": 1.37,
+                                          "usd": -2.76
+                                        }
+                                      },
+                                      "balance": {
+                                        "ars": "1000000.00",
+                                        "usd": "660.00"
+                                      },
+                                      "brokers": [
+                                        {
+                                          "name": "BALANZ",
+                                          "quantity": 10,
+                                          "balance": {
+                                            "ars": "500000.00",
+                                            "usd": "330.00"
+                                          },
+                                          "percentage": 50.0
+                                        },
+                                        {
+                                          "name": "IOL",
+                                          "quantity": 10,
+                                          "balance": {
+                                            "ars": "500000.00",
+                                            "usd": "330.00"
+                                          },
+                                          "percentage": 50.0
+                                        }
+                                      ]
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Cedear not found for the given ticker",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Not found",
+                            value = """
+                                    {
+                                      "title": "Not Found",
+                                      "status": 404,
+                                      "errors": ["Cedear with ticker [XYZ] not found"],
+                                      "instance": "http://localhost:8080/api/v1/insights/cedears/XYZ"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8080/api/v1/insights/cedears/SPY"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @GET
+    @Path("/cedears/{ticker}")
+    Response retrieveCedearDetails(@PathParam("ticker") String ticker);
 }

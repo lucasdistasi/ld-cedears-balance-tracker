@@ -36,6 +36,12 @@ public class CedearService {
         return cedearRepository.findByTickerAndBrokerId(ticker, brokerId);
     }
 
+    public List<CedearEntity> findAllByTicker(String ticker) {
+        log.info("Retrieving all cedears for ticker {}", ticker);
+
+        return cedearRepository.findAllByTicker(ticker);
+    }
+
     public List<CedearEntity> findAll() {
         log.info("Retrieving all cedears");
 

@@ -46,6 +46,13 @@ public class InsightsResource implements InsightsResourceAPI {
         return result.isEmpty() ? Response.noContent().build() : Response.ok(result).build();
     }
 
+    @Override
+    public Response retrieveCedearDetails(String ticker) {
+        var response = insightsService.retrieveCedearDetails(ticker);
+
+        return Response.ok(response).build();
+    }
+
     private Currency getCurrency(String currency) {
         try {
             return Currency.valueOf(currency);
