@@ -4,6 +4,7 @@ import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.Currency;
+import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
@@ -14,6 +15,7 @@ import com.distasilucas.model.response.insights.CedearDetailsResponse;
 import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
+import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.LastDayMoneyChange;
 import com.distasilucas.model.response.insights.LastDayPercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
@@ -27,11 +29,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -159,8 +164,8 @@ public class InsightsService {
         var prevArs = prevBalance.map(DateBalanceEntity::getBalance).orElse(BigDecimal.ZERO);
         var prevUsd = prevBalance.map(DateBalanceEntity::getUsdBalance).orElse(BigDecimal.ZERO);
         var lastDayChange = new LastDayPercentageChange(
-                calculateDayChange(totalArs, prevArs),
-                calculateDayChange(totalUsd, prevUsd)
+                calculateChange(totalArs, prevArs),
+                calculateChange(totalUsd, prevUsd)
         );
         var lastDayMoneyChange = new LastDayMoneyChange(
                 totalArs.subtract(prevArs).setScale(2, RoundingMode.HALF_UP),
@@ -316,6 +321,66 @@ public class InsightsService {
         return new CedearDetailsResponse(cedearDetails, new Balance(totalArs, totalUsd), brokers);
     }
 
+    public Optional<HistoricalBalanceResponse> retrieveHistoricalBalances(DateRange dateRange) {
+        log.info("Retrieving historical balances for range {}", dateRange);
+
+        var today = LocalDate.now(clock);
+        var from = today.minusDays(dateRange.days);
+        var sampleDates = generateSampleDates(from, today, dateRange.targetPoints);
+        var records = dateBalanceService.findByDates(sampleDates);
+
+        if (records.size() < 2) {
+            log.info("Less than 2 records found for range {}. Skipping results", dateRange);
+            return Optional.empty();
+        }
+
+        var oldest = records.getFirst();
+        var newest = records.getLast();
+
+        var oldestArs = oldest.getBalance();
+        var oldestUsd = oldest.getUsdBalance();
+        var newestArs = newest.getBalance();
+        var newestUsd = newest.getUsdBalance();
+
+        var arsChange = calculateChange(newestArs, oldestArs).doubleValue();
+        var usdChange = calculateChange(newestUsd, oldestUsd).doubleValue();
+        var arsDiff = newestArs.subtract(oldestArs).setScale(2, RoundingMode.HALF_UP).toPlainString();
+        var usdDiff = newestUsd.subtract(oldestUsd).setScale(2, RoundingMode.HALF_UP).toPlainString();
+
+        var entries = records.stream()
+                .sorted(Comparator.comparing(DateBalanceEntity::getDate).reversed())
+                .map(dateBalanceEntity -> new HistoricalBalanceResponse.DateBalanceEntry(
+                        dateBalanceEntity.getDate().format(DateTimeFormatter.ISO_LOCAL_DATE),
+                        new Balance(
+                                dateBalanceEntity.getBalance().setScale(2, RoundingMode.HALF_UP).toPlainString(),
+                                dateBalanceEntity.getUsdBalance().setScale(2, RoundingMode.HALF_UP).toPlainString()
+                        )
+                ))
+                .toList();
+
+        return Optional.of(new HistoricalBalanceResponse(
+                entries,
+                new HistoricalBalanceResponse.BalanceChange(arsChange, usdChange),
+                new HistoricalBalanceResponse.PriceDifference(arsDiff, usdDiff)
+        ));
+    }
+
+    public List<LocalDate> generateSampleDates(LocalDate from, LocalDate to, int points) {
+        if (points <= 1) {
+            return List.of(from);
+        }
+
+        long totalDays = ChronoUnit.DAYS.between(from, to);
+        LinkedHashSet<LocalDate> dates = LinkedHashSet.newLinkedHashSet(points);
+
+        for (int i = 0; i < points; i++) {
+            long offset = Math.round((double) i * totalDays / (points - 1));
+            dates.add(from.plusDays(offset));
+        }
+
+        return List.copyOf(dates);
+    }
+
     private BigDecimal calculateBalance(String price, Long quantity) {
         return new BigDecimal(price)
                 .multiply(new BigDecimal(quantity))
@@ -329,13 +394,13 @@ public class InsightsService {
                 .doubleValue();
     }
 
-    private BigDecimal calculateDayChange(BigDecimal today, BigDecimal yesterday) {
-        if (yesterday.compareTo(BigDecimal.ZERO) == 0) {
-            return today.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.ZERO : new BigDecimal("100.00");
+    private BigDecimal calculateChange(BigDecimal newVal, BigDecimal oldVal) {
+        if (oldVal.compareTo(BigDecimal.ZERO) == 0) {
+            return newVal.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.ZERO : new BigDecimal("100.00");
         }
 
-        return today.subtract(yesterday)
+        return newVal.subtract(oldVal)
                 .multiply(BigDecimal.valueOf(100))
-                .divide(yesterday, 2, RoundingMode.HALF_UP);
+                .divide(oldVal, 2, RoundingMode.HALF_UP);
     }
 }
