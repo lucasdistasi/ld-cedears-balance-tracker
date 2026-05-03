@@ -2,6 +2,7 @@ package com.distasilucas.resource;
 
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.Currency;
+import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
@@ -12,6 +13,7 @@ import com.distasilucas.model.response.insights.CedearDetailsResponse;
 import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
+import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.LastDayMoneyChange;
 import com.distasilucas.model.response.insights.LastDayPercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
@@ -196,5 +198,43 @@ class InsightsResourceTest {
         }
 
         verify(insightsService).retrieveCedearDetails("SPY");
+    }
+
+    @Test
+    void shouldReturnOkWithHistoricalBalances() {
+        var entry = new HistoricalBalanceResponse.DateBalanceEntry("2026-04-25", new Balance("1200.00", "12.00"));
+        var expectedResponse = new HistoricalBalanceResponse(
+                List.of(entry),
+                new HistoricalBalanceResponse.BalanceChange(20.0, 20.0),
+                new HistoricalBalanceResponse.PriceDifference("200.00", "2.00")
+        );
+
+        when(insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK)).thenReturn(Optional.of(expectedResponse));
+
+        try (Response response = insightsResource.retrieveHistoricalBalances("ONE_WEEK")) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).retrieveHistoricalBalances(DateRange.ONE_WEEK);
+    }
+
+    @Test
+    void shouldReturnNoContentWhenHistoricalBalancesIsEmpty() {
+        when(insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK)).thenReturn(Optional.empty());
+
+        try (Response response = insightsResource.retrieveHistoricalBalances("ONE_WEEK")) {
+            assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        verify(insightsService).retrieveHistoricalBalances(DateRange.ONE_WEEK);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenDateRangeIsInvalid() {
+        var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveHistoricalBalances("INVALID"));
+
+        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
+        assertEquals("Invalid request parameter", exception.getDetail());
     }
 }

@@ -2,11 +2,14 @@ package com.distasilucas.resource;
 
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
+import com.distasilucas.entity.DateBalanceEntity;
+import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearPriceResponse;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
+import com.distasilucas.repository.DateBalanceRepository;
 import com.distasilucas.service.CacheService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,9 +19,14 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +52,13 @@ class InsightsResourceIT {
     CedearRepository cedearRepository;
 
     @Inject
+    DateBalanceRepository dateBalanceRepository;
+
+    @Inject
     CacheService cacheService;
+
+    @Inject
+    Clock clock;
 
     @Inject
     ObjectMapper objectMapper;
@@ -57,6 +71,7 @@ class InsightsResourceIT {
         QuarkusTransaction.requiringNew().run(() -> {
             cedearRepository.deleteAll();
             brokerRepository.deleteAll();
+            dateBalanceRepository.deleteAll();
         });
         cacheService.invalidateAllBrokersCache();
     }
@@ -586,6 +601,360 @@ class InsightsResourceIT {
                 .response();
 
         assertEquals(404, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(DateRange.class)
+    @DisplayName("Should return 204 when no historical data exists for historical balances")
+    void shouldReturnNoHistoricalBalancesForAllDateRangesWhenNoData(DateRange dateRange) {
+        var getResponse = given()
+                .queryParam("dateRange", dateRange.name())
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(204, getResponse.statusCode());
+    }
+
+    @Test
+    @DisplayName("LAST_DAY: should return 200 with historical balances when data exists")
+    void shouldReturnOkWithHistoricalBalancesForLastDay() throws Exception {
+        // LAST_DAY: days=1, targetPoints=2 → sample offsets: [0, 1]
+        // 2 records: from and today
+        var today = LocalDate.now(clock);
+        var from = today.minusDays(1);
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1000.00"), new BigDecimal("10.00"), from));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1200.00"), new BigDecimal("12.00"), today));
+        });
+
+        var expectedJson = """
+                {
+                  "balances": [
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } }
+                  ],
+                  "change": { "arsChange": 20.0, "usdChange": 20.0 },
+                  "priceDifference": { "arsDifference": "200.00", "usdDifference": "2.00" }
+                }
+                """.formatted(today, from);
+
+        var response = given()
+                .queryParam("dateRange", "LAST_DAY")
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @Test
+    @DisplayName("THREE_DAYS: should return 200 with historical balances when data exists")
+    void shouldReturnOkWithHistoricalBalancesForThreeDays() throws Exception {
+        // THREE_DAYS: days=3, targetPoints=3 → sample offsets: [0, 2, 3]
+        // 3 records: from, from+2, today
+        var today = LocalDate.now(clock);
+        var from = today.minusDays(3);
+        var d1 = from.plusDays(2); // offset index 1: round(1 * 3 / 2) = 2
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("800.00"), new BigDecimal("8.00"), from));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1000.00"), new BigDecimal("10.00"), d1));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1200.00"), new BigDecimal("12.00"), today));
+        });
+
+        var expectedJson = """
+                {
+                  "balances": [
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } }
+                  ],
+                  "change": { "arsChange": 50.0, "usdChange": 50.0 },
+                  "priceDifference": { "arsDifference": "400.00", "usdDifference": "4.00" }
+                }
+                """.formatted(today, d1, from);
+
+        var response = given()
+                .queryParam("dateRange", "THREE_DAYS")
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @Test
+    @DisplayName("ONE_WEEK: should return 200 with historical balances when data exists")
+    void shouldReturnOkWithHistoricalBalancesForOneWeek() throws Exception {
+        // ONE_WEEK: days=7, targetPoints=7 → sample offsets: [0, 1, 2, 4, 5, 6, 7]
+        // 4 records: from, from+2, from+5, today
+        var today = LocalDate.now(clock);
+        var from = today.minusDays(7);
+        var d1 = from.plusDays(2); // offset index 2: round(2 * 7 / 6) = 2
+        var d2 = from.plusDays(5); // offset index 4: round(4 * 7 / 6) = 5
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("600.00"), new BigDecimal("6.00"), from));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("800.00"), new BigDecimal("8.00"), d1));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1000.00"), new BigDecimal("10.00"), d2));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1200.00"), new BigDecimal("12.00"), today));
+        });
+
+        var expectedJson = """
+                {
+                  "balances": [
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
+                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } }
+                  ],
+                  "change": { "arsChange": 100.0, "usdChange": 100.0 },
+                  "priceDifference": { "arsDifference": "600.00", "usdDifference": "6.00" }
+                }
+                """.formatted(today, d2, d1, from);
+
+        var response = given()
+                .queryParam("dateRange", "ONE_WEEK")
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @Test
+    @DisplayName("ONE_MONTH: should return 200 with historical balances when data exists")
+    void shouldReturnOkWithHistoricalBalancesForOneMonth() throws Exception {
+        // ONE_MONTH: days=30, targetPoints=10 → sample offsets: [0, 3, 7, 10, 13, 17, 20, 23, 27, 30]
+        // 5 records: from, from+7, from+13, from+23, today
+        var today = LocalDate.now(clock);
+        var from = today.minusDays(30);
+        var d1 = from.plusDays(7);  // offset index 2: round(2 * 30 / 9) = 7
+        var d2 = from.plusDays(13); // offset index 4: round(4 * 30 / 9) = 13
+        var d3 = from.plusDays(23); // offset index 7: round(7 * 30 / 9) = 23
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("500.00"), new BigDecimal("5.00"), from));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("700.00"), new BigDecimal("7.00"), d1));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("900.00"), new BigDecimal("9.00"), d2));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1100.00"), new BigDecimal("11.00"), d3));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1500.00"), new BigDecimal("15.00"), today));
+        });
+
+        var expectedJson = """
+                {
+                  "balances": [
+                    { "date": "%s", "balance": { "ars": "1500.00", "usd": "15.00" } },
+                    { "date": "%s", "balance": { "ars": "1100.00", "usd": "11.00" } },
+                    { "date": "%s", "balance": { "ars": "900.00",  "usd": "9.00"  } },
+                    { "date": "%s", "balance": { "ars": "700.00",  "usd": "7.00"  } },
+                    { "date": "%s", "balance": { "ars": "500.00",  "usd": "5.00"  } }
+                  ],
+                  "change": { "arsChange": 200.0, "usdChange": 200.0 },
+                  "priceDifference": { "arsDifference": "1000.00", "usdDifference": "10.00" }
+                }
+                """.formatted(today, d3, d2, d1, from);
+
+        var response = given()
+                .queryParam("dateRange", "ONE_MONTH")
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @Test
+    @DisplayName("THREE_MONTHS: should return 200 with historical balances when data exists")
+    void shouldReturnOkWithHistoricalBalancesForThreeMonths() throws Exception {
+        // THREE_MONTHS: days=90, targetPoints=12 → sample offsets: [0, 8, 16, 25, 33, 41, 49, 57, 65, 74, 82, 90]
+        // 6 records: from, from+16, from+33, from+57, from+82, today
+        var today = LocalDate.now(clock);
+        var from = today.minusDays(90);
+        var d1 = from.plusDays(16); // offset index 2:  round(2 * 90 / 11) = 16
+        var d2 = from.plusDays(33); // offset index 4:  round(4 * 90 / 11) = 33
+        var d3 = from.plusDays(57); // offset index 7:  round(7 * 90 / 11) = 57
+        var d4 = from.plusDays(82); // offset index 10: round(10 * 90 / 11) = 82
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("400.00"), new BigDecimal("4.00"), from));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("600.00"), new BigDecimal("6.00"), d1));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("800.00"), new BigDecimal("8.00"), d2));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1000.00"), new BigDecimal("10.00"), d3));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1200.00"), new BigDecimal("12.00"), d4));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1600.00"), new BigDecimal("16.00"), today));
+        });
+
+        var expectedJson = """
+                {
+                  "balances": [
+                    { "date": "%s", "balance": { "ars": "1600.00", "usd": "16.00" } },
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
+                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
+                    { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } }
+                  ],
+                  "change": { "arsChange": 300.0, "usdChange": 300.0 },
+                  "priceDifference": { "arsDifference": "1200.00", "usdDifference": "12.00" }
+                }
+                """.formatted(today, d4, d3, d2, d1, from);
+
+        var response = given()
+                .queryParam("dateRange", "THREE_MONTHS")
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @Test
+    @DisplayName("SIX_MONTHS: should return 200 with historical balances when data exists")
+    void shouldReturnOkWithHistoricalBalancesForSixMonths() throws Exception {
+        // SIX_MONTHS: days=180, targetPoints=15 → sample offsets: [0, 13, 26, 39, 51, 64, 77, 90, 103, 116, 129, 141, 154, 167, 180]
+        // 7 records: from, from+26, from+51, from+90, from+129, from+167, today
+        var today = LocalDate.now(clock);
+        var from = today.minusDays(180);
+        var d1 = from.plusDays(26);  // offset index 2:  round(2 * 180 / 14) = 26
+        var d2 = from.plusDays(51);  // offset index 4:  round(4 * 180 / 14) = 51
+        var d3 = from.plusDays(90);  // offset index 7:  round(7 * 180 / 14) = 90
+        var d4 = from.plusDays(129); // offset index 10: round(10 * 180 / 14) = 129
+        var d5 = from.plusDays(167); // offset index 13: round(13 * 180 / 14) = 167
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("300.00"), new BigDecimal("3.00"), from));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("500.00"), new BigDecimal("5.00"), d1));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("700.00"), new BigDecimal("7.00"), d2));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("900.00"), new BigDecimal("9.00"), d3));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1100.00"), new BigDecimal("11.00"), d4));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1300.00"), new BigDecimal("13.00"), d5));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1800.00"), new BigDecimal("18.00"), today));
+        });
+
+        var expectedJson = """
+                {
+                  "balances": [
+                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } },
+                    { "date": "%s", "balance": { "ars": "1300.00", "usd": "13.00" } },
+                    { "date": "%s", "balance": { "ars": "1100.00", "usd": "11.00" } },
+                    { "date": "%s", "balance": { "ars": "900.00",  "usd": "9.00"  } },
+                    { "date": "%s", "balance": { "ars": "700.00",  "usd": "7.00"  } },
+                    { "date": "%s", "balance": { "ars": "500.00",  "usd": "5.00"  } },
+                    { "date": "%s", "balance": { "ars": "300.00",  "usd": "3.00"  } }
+                  ],
+                  "change": { "arsChange": 500.0, "usdChange": 500.0 },
+                  "priceDifference": { "arsDifference": "1500.00", "usdDifference": "15.00" }
+                }
+                """.formatted(today, d5, d4, d3, d2, d1, from);
+
+        var response = given()
+                .queryParam("dateRange", "SIX_MONTHS")
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @Test
+    @DisplayName("ONE_YEAR: should return 200 with historical balances when data exists")
+    void shouldReturnOkWithHistoricalBalancesForOneYear() throws Exception {
+        // ONE_YEAR: days=365, targetPoints=20 → sample offsets: [0, 19, 38, 58, 77, 96, 115, 134, 154, 173, 192, 211, 231, 250, 269, 288, 307, 327, 346, 365]
+        // 8 records: from, from+38, from+77, from+134, from+192, from+250, from+327, today
+        var today = LocalDate.now(clock);
+        var from = today.minusDays(365);
+        var d1 = from.plusDays(38);  // offset index 2:  round(2 * 365 / 19) = 38
+        var d2 = from.plusDays(77);  // offset index 4:  round(4 * 365 / 19) = 77
+        var d3 = from.plusDays(134); // offset index 7:  round(7 * 365 / 19) = 134
+        var d4 = from.plusDays(192); // offset index 10: round(10 * 365 / 19) = 192
+        var d5 = from.plusDays(250); // offset index 13: round(13 * 365 / 19) = 250
+        var d6 = from.plusDays(327); // offset index 17: round(17 * 365 / 19) = 327
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("200.00"), new BigDecimal("2.00"), from));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("400.00"), new BigDecimal("4.00"), d1));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("600.00"), new BigDecimal("6.00"), d2));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("800.00"), new BigDecimal("8.00"), d3));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1000.00"), new BigDecimal("10.00"), d4));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1200.00"), new BigDecimal("12.00"), d5));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1400.00"), new BigDecimal("14.00"), d6));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1800.00"), new BigDecimal("18.00"), today));
+        });
+
+        var expectedJson = """
+                {
+                  "balances": [
+                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } },
+                    { "date": "%s", "balance": { "ars": "1400.00", "usd": "14.00" } },
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
+                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
+                    { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } },
+                    { "date": "%s", "balance": { "ars": "200.00",  "usd": "2.00"  } }
+                  ],
+                  "change": { "arsChange": 800.0, "usdChange": 800.0 },
+                  "priceDifference": { "arsDifference": "1600.00", "usdDifference": "16.00" }
+                }
+                """.formatted(today, d6, d5, d4, d3, d2, d1, from);
+
+        var response = given()
+                .queryParam("dateRange", "ONE_YEAR")
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenDateRangeIsInvalid() throws Exception {
+        var expectedJson = """
+                {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "Invalid request parameter",
+                  "errors": ["Invalid dateRange value 'FOUR_MONTHS'. Allowed values: [LAST_DAY, THREE_DAYS, ONE_WEEK, ONE_MONTH, THREE_MONTHS, SIX_MONTHS, ONE_YEAR]"],
+                  "instance": "http://localhost:8081/api/v1/insights/balances/history"
+                }
+                """;
+
+        var getResponse = given()
+                .queryParam("dateRange", "FOUR_MONTHS")
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, getResponse.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 

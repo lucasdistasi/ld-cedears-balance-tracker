@@ -5,6 +5,7 @@ import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.ErrorResponse;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
+import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.TopCedearResponse;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
@@ -401,4 +402,102 @@ public interface InsightsResourceAPI {
     @GET
     @Path("/cedears/{ticker}")
     Response retrieveCedearDetails(@PathParam("ticker") String ticker);
+
+    @Operation(summary = "Retrieve historical balances for chart visualization")
+    @Parameter(
+            name = "dateRange",
+            description = "Time range for the historical balances. Allowed values: LAST_DAY, THREE_DAYS, ONE_WEEK, ONE_MONTH, THREE_MONTHS, SIX_MONTHS, ONE_YEAR. Default: ONE_WEEK."
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Historical balances retrieved successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = HistoricalBalanceResponse.class),
+                    examples = @ExampleObject(
+                            name = "Historical balances",
+                            value = """
+                                {
+                                  "balances": [
+                                    {
+                                      "date": "2026-05-03",
+                                      "balance": {
+                                        "ars": "5230.75",
+                                        "usd": "52.31"
+                                      }
+                                    },
+                                    {
+                                      "date": "2026-05-02",
+                                      "balance": {
+                                        "ars": "5115.40",
+                                        "usd": "51.15"
+                                      }
+                                    },
+                                    {
+                                      "date": "2026-05-01",
+                                      "balance": {
+                                        "ars": "5000.00",
+                                        "usd": "50.00"
+                                      }
+                                    }
+                                  ],
+                                  "change": {
+                                    "arsChange": 4.62,
+                                    "usdChange": 4.62
+                                  },
+                                  "priceDifference": {
+                                    "arsDifference": "230.75",
+                                    "usdDifference": "2.31"
+                                  }
+                                }
+                                """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "204",
+            description = "No historical data found for the given date range"
+    )
+    @APIResponse(
+            responseCode = "400",
+            description = "Invalid dateRange value",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Bad request",
+                            value = """
+                                {
+                                  "title": "Bad Request",
+                                  "status": 400,
+                                  "detail": "Invalid request parameter",
+                                  "errors": ["Invalid dateRange value 'INVALID'. Allowed values: [LAST_DAY, THREE_DAYS, ONE_WEEK, ONE_MONTH, THREE_MONTHS, SIX_MONTHS, ONE_YEAR]"],
+                                  "instance": "http://localhost:8080/api/v1/insights/balances/history"
+                                }
+                                """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                {
+                                  "title": "Unexpected error",
+                                  "status": 500,
+                                  "detail": "An unexpected error occurred",
+                                  "instance": "http://localhost:8080/api/v1/insights/balances/history"
+                                }
+                                """
+                    )
+            )
+    )
+    @GET
+    @Path("/balances/history")
+    Response retrieveHistoricalBalances(@QueryParam("dateRange") @DefaultValue("ONE_WEEK") String dateRange);
 }
