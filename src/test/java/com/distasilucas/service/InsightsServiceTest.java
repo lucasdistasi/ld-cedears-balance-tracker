@@ -59,13 +59,13 @@ import static org.mockito.Mockito.when;
 class InsightsServiceTest {
 
     @Mock
-    private CedearService cedearService;
+    private CedearService cedearServiceMock;
 
     @Mock
-    private CedearsServiceClient cedearsClient;
+    private CedearsServiceClient cedearsClientMock;
 
     @Mock
-    private DateBalanceService dateBalanceService;
+    private DateBalanceService dateBalanceServiceMock;
 
     private final Clock clock = Clock.fixed(Instant.parse("2026-04-25T12:00:00Z"), ZoneOffset.UTC);
     private static final LocalDate YESTERDAY = LocalDate.of(2026, 4, 24);
@@ -74,18 +74,18 @@ class InsightsServiceTest {
 
     @BeforeEach
     void setUp() {
-        insightsService = new InsightsService(cedearService, cedearsClient, dateBalanceService, clock);
+        insightsService = new InsightsService(cedearServiceMock, cedearsClientMock, dateBalanceServiceMock, clock);
     }
 
     @Test
     void shouldReturnEmptyListWhenNoOwnedCedears() {
-        when(cedearService.findAll()).thenReturn(Collections.emptyList());
+        when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
 
         List<CedearsInsightsResponse> result = insightsService.retrieveAllCedearsInsights();
 
         assertTrue(result.isEmpty());
-        verify(cedearService).findAll();
-        verifyNoInteractions(cedearsClient);
+        verify(cedearServiceMock).findAll();
+        verifyNoInteractions(cedearsClientMock);
     }
 
     @Test
@@ -102,14 +102,14 @@ class InsightsServiceTest {
                 20L
         );
 
-        when(cedearService.findAll()).thenReturn(List.of(cedearEntity));
-        when(cedearsClient.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(cedear));
+        when(cedearServiceMock.findAll()).thenReturn(List.of(cedearEntity));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(cedear));
 
         var result = insightsService.retrieveAllCedearsInsights();
 
         assertEquals(List.of(expected), result);
-        verify(cedearService).findAll();
-        verify(cedearsClient).findAllByTickers(Set.of("SPY"));
+        verify(cedearServiceMock).findAll();
+        verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
     }
 
     @Test
@@ -150,23 +150,23 @@ class InsightsServiceTest {
 
     @Test
     void shouldReturnZeroBalanceWhenNoOwnedCedears() {
-        when(cedearService.findAll()).thenReturn(Collections.emptyList());
+        when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
 
         var result = insightsService.retrieveBalanceSummary();
 
         assertEquals(BalanceSummaryResponse.zero(), result);
-        verify(cedearService).findAll();
-        verifyNoInteractions(cedearsClient, dateBalanceService);
+        verify(cedearServiceMock).findAll();
+        verifyNoInteractions(cedearsClientMock, dateBalanceServiceMock);
     }
 
     @Test
     void shouldReturnHundredPercentLastDayChangeWhenNoPreviousDayBalance() {
         // prevArs=0, prevUsd=0 → today>0 → lastDayChange = 100.0 for both
         // moneyChange: 1000000.00 - 0 = 1000000.00 / 660.00 - 0 = 660.00
-        when(cedearService.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
-        when(cedearsClient.retrieveCedearPrices(Set.of("SPY")))
+        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClientMock.retrieveCedearPrices(Set.of("SPY")))
                 .thenReturn(Map.of("SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33"))));
-        when(dateBalanceService.findByDate(YESTERDAY)).thenReturn(Optional.empty());
+        when(dateBalanceServiceMock.findByDate(YESTERDAY)).thenReturn(Optional.empty());
 
         var expected = new BalanceSummaryResponse(
                 new TotalBalanceResponse(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
@@ -187,10 +187,10 @@ class InsightsServiceTest {
                 UUID.randomUUID(), new BigDecimal("800000"), new BigDecimal("550"), YESTERDAY
         );
 
-        when(cedearService.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
-        when(cedearsClient.retrieveCedearPrices(Set.of("SPY")))
+        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClientMock.retrieveCedearPrices(Set.of("SPY")))
                 .thenReturn(Map.of("SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33"))));
-        when(dateBalanceService.findByDate(YESTERDAY)).thenReturn(Optional.of(prevBalance));
+        when(dateBalanceServiceMock.findByDate(YESTERDAY)).thenReturn(Optional.of(prevBalance));
 
         var expected = new BalanceSummaryResponse(
                 new TotalBalanceResponse(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
@@ -205,10 +205,10 @@ class InsightsServiceTest {
     void shouldSkipTickerWhenPriceIsNull() {
         // SPY is in the portfolio but returned prices map has a different ticker → SPY skipped
         // totals = 0.00 / 0.00, lastDayChange = 0.0 / 0.0
-        when(cedearService.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
-        when(cedearsClient.retrieveCedearPrices(Set.of("SPY")))
+        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClientMock.retrieveCedearPrices(Set.of("SPY")))
                 .thenReturn(Map.of("OTHER", new CedearPriceResponse(new BigDecimal("100"), new BigDecimal("1"))));
-        when(dateBalanceService.findByDate(YESTERDAY)).thenReturn(Optional.empty());
+        when(dateBalanceServiceMock.findByDate(YESTERDAY)).thenReturn(Optional.empty());
 
         var expected = new BalanceSummaryResponse(
                 new TotalBalanceResponse(new BigDecimal("0.00"), new BigDecimal("0.00")),
@@ -221,13 +221,13 @@ class InsightsServiceTest {
 
     @Test
     void shouldReturnEmptyWhenNoOwnedCedearsForTopGainer() {
-        when(cedearService.findAll()).thenReturn(Collections.emptyList());
+        when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
 
         var result = insightsService.findTop24hGainer();
 
         assertTrue(result.isEmpty());
-        verify(cedearService).findAll();
-        verifyNoInteractions(cedearsClient, dateBalanceService);
+        verify(cedearServiceMock).findAll();
+        verifyNoInteractions(cedearsClientMock, dateBalanceServiceMock);
     }
 
     @Test
@@ -236,26 +236,26 @@ class InsightsServiceTest {
         var usdGainer = new CedearSummaryResponse("AAPL", new BigDecimal("33"), new BigDecimal("0.75"));
         var topGainer = new CedearTopGainerResponse(arsGainer, usdGainer);
 
-        when(cedearService.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
-        when(cedearsClient.findTop24hGainer(List.of("SPY"))).thenReturn(topGainer);
+        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClientMock.findTop24hGainer(List.of("SPY"))).thenReturn(topGainer);
 
         var result = insightsService.findTop24hGainer();
 
         assertFalse(result.isEmpty());
         assertEquals(topGainer, result.get());
-        verify(cedearService).findAll();
-        verify(cedearsClient).findTop24hGainer(List.of("SPY"));
+        verify(cedearServiceMock).findAll();
+        verify(cedearsClientMock).findTop24hGainer(List.of("SPY"));
     }
 
     @Test
     void shouldReturnEmptyListWhenNoOwnedCedearsForTopCedears() {
-        when(cedearService.findAll()).thenReturn(Collections.emptyList());
+        when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
 
         var result = insightsService.retrieveTopCedears(Currency.ARS);
 
         assertTrue(result.isEmpty());
-        verify(cedearService).findAll();
-        verifyNoInteractions(cedearsClient, dateBalanceService);
+        verify(cedearServiceMock).findAll();
+        verifyNoInteractions(cedearsClientMock, dateBalanceServiceMock);
     }
 
     @Test
@@ -268,8 +268,8 @@ class InsightsServiceTest {
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
         var qqq = new CedearEntity(UUID.randomUUID(), "QQQ", 10L, TestUtils.brokerEntity());
 
-        when(cedearService.findAll()).thenReturn(List.of(spy, aapl, qqq));
-        when(cedearsClient.retrieveCedearPrices(anyCollection()))
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl, qqq));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection()))
                 .thenReturn(Map.of(
                         "SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33")),
                         "AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("14")),
@@ -300,8 +300,8 @@ class InsightsServiceTest {
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
         var qqq = new CedearEntity(UUID.randomUUID(), "QQQ", 10L, TestUtils.brokerEntity());
 
-        when(cedearService.findAll()).thenReturn(List.of(spy, aapl, qqq));
-        when(cedearsClient.retrieveCedearPrices(anyCollection())).thenReturn(Map.of(
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl, qqq));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection())).thenReturn(Map.of(
                 "SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33")),
                 "AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("100")),
                 "QQQ", new CedearPriceResponse(new BigDecimal("40000"), new BigDecimal("16"))
@@ -333,8 +333,8 @@ class InsightsServiceTest {
 
         // Total ARS = 11000+10000+...+1000 = 66000
         // Top 10: A..J; Others: K (1000)
-        when(cedearService.findAll()).thenReturn(cedears);
-        when(cedearsClient.retrieveCedearPrices(anyCollection())).thenReturn(prices);
+        when(cedearServiceMock.findAll()).thenReturn(cedears);
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection())).thenReturn(prices);
 
         var result = insightsService.retrieveTopCedears(Currency.ARS);
 
@@ -352,8 +352,8 @@ class InsightsServiceTest {
         var spy = TestUtils.cedearEntity();
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
 
-        when(cedearService.findAll()).thenReturn(List.of(spy, aapl));
-        when(cedearsClient.retrieveCedearPrices(anyCollection())).thenReturn(
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection())).thenReturn(
                 Map.of("AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("14")))
         );
 
@@ -366,19 +366,19 @@ class InsightsServiceTest {
 
     @Test
     void shouldThrowApiExceptionWhenCedearTickerNotFound() {
-        when(cedearService.findAllByTicker("XYZ")).thenReturn(Collections.emptyList());
+        when(cedearServiceMock.findAllByTicker("XYZ")).thenReturn(Collections.emptyList());
 
         assertThrows(ApiException.class, () -> insightsService.retrieveCedearDetails("XYZ"));
 
-        verify(cedearService).findAllByTicker("XYZ");
-        verifyNoInteractions(cedearsClient, dateBalanceService);
+        verify(cedearServiceMock).findAllByTicker("XYZ");
+        verifyNoInteractions(cedearsClientMock, dateBalanceServiceMock);
     }
 
     @Test
     void shouldReturnCedearDetailsWhenSingleBrokerHoldsCedear() {
         // SPY: qty=20, ars=50000, usd=33 → totalArs=1000000.00, totalUsd=660.00, percentage=100.0
-        when(cedearService.findAllByTicker("SPY")).thenReturn(List.of(TestUtils.cedearEntity()));
-        when(cedearsClient.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearServiceMock.findAllByTicker("SPY")).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
 
         var result = insightsService.retrieveCedearDetails("SPY");
 
@@ -407,8 +407,8 @@ class InsightsServiceTest {
         var spy1 = new CedearEntity(UUID.randomUUID(), "SPY", 10L, broker1);
         var spy2 = new CedearEntity(UUID.randomUUID(), "SPY", 10L, broker2);
 
-        when(cedearService.findAllByTicker("SPY")).thenReturn(List.of(spy1, spy2));
-        when(cedearsClient.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearServiceMock.findAllByTicker("SPY")).thenReturn(List.of(spy1, spy2));
+        when(cedearsClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
 
         var result = insightsService.retrieveCedearDetails("SPY");
 
@@ -430,7 +430,7 @@ class InsightsServiceTest {
     @Test
     @DisplayName("ONE_WEEK: should return empty when no records found for historical balances")
     void shouldReturnEmptyWhenNoRecordsFoundForHistoricalBalances() {
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2026, 4, 18),
                 LocalDate.of(2026, 4, 19),
                 LocalDate.of(2026, 4, 20),
@@ -452,7 +452,7 @@ class InsightsServiceTest {
                 new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000"), new BigDecimal("10"), LocalDate.of(2026, 4, 18))
         );
 
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2026, 4, 18),
                 LocalDate.of(2026, 4, 19),
                 LocalDate.of(2026, 4, 20),
@@ -478,7 +478,7 @@ class InsightsServiceTest {
         var middle = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1050.00"), new BigDecimal("10.50"), LocalDate.of(2026, 4, 22));
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1200.00"), new BigDecimal("12.00"), LocalDate.of(2026, 4, 25));
 
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2026, 4, 18),
                 LocalDate.of(2026, 4, 19),
                 LocalDate.of(2026, 4, 20),
@@ -520,7 +520,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, 4, 24));
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1100.00"), new BigDecimal("11.00"), LocalDate.of(2026, 4, 25));
 
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2026, 4, 24),
                 LocalDate.of(2026, 4, 25)
         ))).thenReturn(List.of(oldest, newest));
@@ -549,7 +549,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("900.00"), new BigDecimal("9.00"), LocalDate.of(2026, 4, 22));
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1080.00"), new BigDecimal("10.80"), LocalDate.of(2026, 4, 25));
 
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2026, 4, 22),
                 LocalDate.of(2026, 4, 24),
                 LocalDate.of(2026, 4, 25)
@@ -578,7 +578,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("800.00"), new BigDecimal("8.00"), LocalDate.of(2026, 3, 26));
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, 4, 25));
 
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2026, 3, 26),
                 LocalDate.of(2026, 3, 29),
                 LocalDate.of(2026, 4, 2),
@@ -614,7 +614,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("500.00"), new BigDecimal("5.00"), LocalDate.of(2026, 1, 25));
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, 4, 25));
 
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2026, 1, 25),
                 LocalDate.of(2026, 2, 2),
                 LocalDate.of(2026, 2, 10),
@@ -652,7 +652,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("400.00"), new BigDecimal("4.00"), LocalDate.of(2025, 10, 27));
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("600.00"), new BigDecimal("6.00"), LocalDate.of(2026, 4, 25));
 
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2025, 10, 27),
                 LocalDate.of(2025, 11, 9),
                 LocalDate.of(2025, 11, 22),
@@ -693,7 +693,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("200.00"), new BigDecimal("2.00"), LocalDate.of(2025, 4, 25));
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, 4, 25));
 
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2025, 4, 25),
                 LocalDate.of(2025, 5, 14),
                 LocalDate.of(2025, 6, 2),
@@ -737,7 +737,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), BigDecimal.ZERO, BigDecimal.ZERO, LocalDate.of(2026, 4, 18));
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("500.00"), new BigDecimal("5.00"), LocalDate.of(2026, 4, 25));
 
-        when(dateBalanceService.findByDates(List.of(
+        when(dateBalanceServiceMock.findByDates(List.of(
                 LocalDate.of(2026, 4, 18),
                 LocalDate.of(2026, 4, 19),
                 LocalDate.of(2026, 4, 20),
@@ -798,14 +798,14 @@ class InsightsServiceTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(DateRange.class)
+    @EnumSource(value = DateRange.class, names = "ALL", mode = EnumSource.Mode.EXCLUDE)
     @DisplayName("Should return empty optional when no records are found for historical balances")
     void shouldReturnEmptyWhenNoRecordsForAllDateRanges(DateRange dateRange) {
         var today = LocalDate.now(clock);
         var from = today.minusDays(dateRange.days);
         var sampleDates = insightsService.generateSampleDates(from, today, dateRange.targetPoints);
 
-        when(dateBalanceService.findByDates(sampleDates)).thenReturn(Collections.emptyList());
+        when(dateBalanceServiceMock.findByDates(sampleDates)).thenReturn(Collections.emptyList());
 
         var result = insightsService.retrieveHistoricalBalances(dateRange);
 
@@ -813,7 +813,7 @@ class InsightsServiceTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(DateRange.class)
+    @EnumSource(value = DateRange.class, names = "ALL", mode = EnumSource.Mode.EXCLUDE)
     @DisplayName("Should return empty optional when only one record is found for historical balances")
     void shouldReturnEmptyWhenOneRecordForAllDateRanges(DateRange dateRange) {
         var today = LocalDate.now(clock);
@@ -823,7 +823,7 @@ class InsightsServiceTest {
                 new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000"), new BigDecimal("10"), from)
         );
 
-        when(dateBalanceService.findByDates(sampleDates)).thenReturn(singleRecord);
+        when(dateBalanceServiceMock.findByDates(sampleDates)).thenReturn(singleRecord);
 
         var result = insightsService.retrieveHistoricalBalances(dateRange);
 
@@ -831,7 +831,7 @@ class InsightsServiceTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(DateRange.class)
+    @EnumSource(value = DateRange.class, names = "ALL", mode = EnumSource.Mode.EXCLUDE)
     @DisplayName("Should return historical balances with correct change calculations for all date ranges")
     void shouldReturnHistoricalBalancesWithCorrectCalculationsForAllDateRanges(DateRange dateRange) {
         // oldest: ars=1000.00, usd=10.00 | newest: ars=1200.00, usd=12.00
@@ -844,7 +844,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), from);
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1200.00"), new BigDecimal("12.00"), today);
 
-        when(dateBalanceService.findByDates(sampleDates)).thenReturn(List.of(oldest, newest));
+        when(dateBalanceServiceMock.findByDates(sampleDates)).thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(dateRange);
 
@@ -864,7 +864,7 @@ class InsightsServiceTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(DateRange.class)
+    @EnumSource(value = DateRange.class, names = "ALL", mode = EnumSource.Mode.EXCLUDE)
     @DisplayName("Should return 100% change when oldest balance is zero for all date ranges")
     void shouldReturnHundredPercentChangeWhenOldestIsZeroForAllDateRanges(DateRange dateRange) {
         var today = LocalDate.now(clock);
@@ -873,7 +873,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), BigDecimal.ZERO, BigDecimal.ZERO, from);
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("500.00"), new BigDecimal("5.00"), today);
 
-        when(dateBalanceService.findByDates(sampleDates)).thenReturn(List.of(oldest, newest));
+        when(dateBalanceServiceMock.findByDates(sampleDates)).thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(dateRange);
 
@@ -890,7 +890,7 @@ class InsightsServiceTest {
         var oldest = new DateBalanceEntity(UUID.randomUUID(), BigDecimal.ZERO, BigDecimal.ZERO, from);
         var newest = new DateBalanceEntity(UUID.randomUUID(), BigDecimal.ZERO, BigDecimal.ZERO, today);
 
-        when(dateBalanceService.findByDates(insightsService.generateSampleDates(from, today, DateRange.ONE_WEEK.targetPoints)))
+        when(dateBalanceServiceMock.findByDates(insightsService.generateSampleDates(from, today, DateRange.ONE_WEEK.targetPoints)))
                 .thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK);
@@ -898,5 +898,86 @@ class InsightsServiceTest {
         assertTrue(result.isPresent());
         assertEquals(0.0, result.get().change().arsChange());
         assertEquals(0.0, result.get().change().usdChange());
+    }
+
+    @Test
+    @DisplayName("ALL: should return empty when no data exists in DB")
+    void shouldReturnEmptyForAllRangeWhenNoData() {
+        when(dateBalanceServiceMock.findEarliestDate()).thenReturn(Optional.empty());
+
+        var result = insightsService.retrieveHistoricalBalances(DateRange.ALL);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("ALL: should return empty when earliest equals latest (single stored date)")
+    void shouldReturnEmptyForAllRangeWhenEarliestEqualsLatest() {
+        var today = LocalDate.now(clock);
+
+        when(dateBalanceServiceMock.findEarliestDate()).thenReturn(Optional.of(today));
+        when(dateBalanceServiceMock.findLatestDate()).thenReturn(Optional.of(today));
+
+        var result = insightsService.retrieveHistoricalBalances(DateRange.ALL);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("ALL: should return empty when findByDates returns fewer than 2 records")
+    void shouldReturnEmptyForAllRangeWhenFewerThanTwoRecords() {
+        // from = 2026-03-06 (today - 50), to = 2026-04-25 (today)
+        var from = LocalDate.of(2026, 3, 6);
+        var to = LocalDate.of(2026, 4, 25);
+        var sampleDates = insightsService.generateSampleDates(from, to, DateRange.ALL.targetPoints);
+
+        when(dateBalanceServiceMock.findEarliestDate()).thenReturn(Optional.of(from));
+        when(dateBalanceServiceMock.findLatestDate()).thenReturn(Optional.of(to));
+        when(dateBalanceServiceMock.findByDates(sampleDates))
+                .thenReturn(List.of(new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), from)));
+
+        var result = insightsService.retrieveHistoricalBalances(DateRange.ALL);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("ALL: should return historical balances spanning all stored history")
+    void shouldReturnHistoricalBalancesForAll() {
+        // from = 2026-03-06 (today - 50), to = 2026-04-25 (today)
+        // totalDays=50, points=20 → sample dates computed by generateSampleDates
+        // arsChange = (1500 - 1000) / 1000 * 100 = 50.00
+        // usdChange = (15 - 10) / 10 * 100 = 50.00
+        // arsDiff = 500.00 | usdDiff = 5.00
+        var from = LocalDate.of(2026, 3, 6);
+        var to = LocalDate.of(2026, 4, 25);
+        var sampleDates = insightsService.generateSampleDates(from, to, DateRange.ALL.targetPoints);
+        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), from);
+        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1500.00"), new BigDecimal("15.00"), to);
+
+        when(dateBalanceServiceMock.findEarliestDate()).thenReturn(Optional.of(from));
+        when(dateBalanceServiceMock.findLatestDate()).thenReturn(Optional.of(to));
+        when(dateBalanceServiceMock.findByDates(sampleDates)).thenReturn(List.of(oldest, newest));
+
+        var result = insightsService.retrieveHistoricalBalances(DateRange.ALL);
+
+        assertTrue(result.isPresent());
+
+        var balances = result.get();
+        var firstBalance = balances.balances().getFirst();
+        var secondBalance = balances.balances().get(1);
+
+        assertEquals(2, balances.balances().size());
+        assertEquals(to.toString(), firstBalance.date());
+        assertEquals("1500.00", firstBalance.balance().ars());
+        assertEquals("15.00", firstBalance.balance().usd());
+        assertEquals(from.toString(), secondBalance.date());
+        assertEquals("1000.00", secondBalance.balance().ars());
+        assertEquals("10.00", secondBalance.balance().usd());
+
+        assertEquals(50.0, balances.change().arsChange());
+        assertEquals(50.0, balances.change().usdChange());
+        assertEquals("500.00", balances.priceDifference().arsDifference());
+        assertEquals("5.00", balances.priceDifference().usdDifference());
     }
 }

@@ -5,7 +5,8 @@ package com.distasilucas.model;
  *
  * <p>Each range defines:
  * <ul>
- *   <li><b>days</b>: how many days to subtract from the current date to determine the start of the range</li>
+ *   <li><b>days</b>: how many days to subtract from the current date to determine the start of the range.
+ *       {@code null} for {@link #ALL}, which derives the range from the earliest and latest stored entries.</li>
  *   <li><b>targetPoints</b>: the target (maximum) number of data points to return after downsampling</li>
  * </ul>
  *
@@ -17,20 +18,29 @@ package com.distasilucas.model;
  *
  * <p>Example:
  * For ONE_YEAR (365, 20), the system will return approximately 20 evenly distributed points across the last 365 days.
+ * For ALL (null, 20), the system will return approximately 20 evenly distributed points across all stored history.
  */
 public enum DateRange {
-    LAST_DAY(1, 2),
-    THREE_DAYS(3, 3),
-    ONE_WEEK(7, 7),
-    ONE_MONTH(30, 10),
-    THREE_MONTHS(90, 12),
-    SIX_MONTHS(180, 15),
-    ONE_YEAR(365, 20);
+    LAST_DAY(1L, 2),
+    THREE_DAYS(3L, 3),
+    ONE_WEEK(7L, 7),
+    ONE_MONTH(30L, 10),
+    THREE_MONTHS(90L, 12),
+    SIX_MONTHS(180L, 15),
+    ONE_YEAR(365L, 20),
 
-    public final long days;
+    /**
+     * Spans from the earliest stored balance to the most recent one, returning up to 20 evenly spaced points.
+     */
+    ALL(null, 20);
+
+    /**
+     * Number of days to look back from today. {@code null} for {@link #ALL}.
+     */
+    public final Long days;
     public final int targetPoints;
 
-    DateRange(long days, int targetPoints) {
+    DateRange(Long days, int targetPoints) {
         this.days = days;
         this.targetPoints = targetPoints;
     }

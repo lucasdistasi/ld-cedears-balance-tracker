@@ -941,7 +941,7 @@ class InsightsResourceIT {
                   "title": "Bad Request",
                   "status": 400,
                   "detail": "Invalid request parameter",
-                  "errors": ["Invalid dateRange value 'FOUR_MONTHS'. Allowed values: [LAST_DAY, THREE_DAYS, ONE_WEEK, ONE_MONTH, THREE_MONTHS, SIX_MONTHS, ONE_YEAR]"],
+                  "errors": ["Invalid dateRange value 'FOUR_MONTHS'. Allowed values: [LAST_DAY, THREE_DAYS, ONE_WEEK, ONE_MONTH, THREE_MONTHS, SIX_MONTHS, ONE_YEAR, ALL]"],
                   "instance": "http://localhost:8081/api/v1/insights/balances/history"
                 }
                 """;
@@ -956,6 +956,63 @@ class InsightsResourceIT {
 
         assertEquals(400, getResponse.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    @DisplayName("ALL: should return 200 with historical balances spanning all stored history")
+    void shouldReturnOkWithHistoricalBalancesForAll() throws Exception {
+        // ALL: targetPoints=20, from=today-100, to=today
+        // totalDays=100, points=20 → sample offsets: [0, 5, 11, 16, 21, 26, 32, 37, 42, 47, 53, 58, 63, 68, 74, 79, 84, 89, 95, 100]
+        // 8 records seeded on indices 0, 2, 5, 7, 10, 13, 16, 19 (offsets 0, 11, 26, 37, 53, 68, 84, 100)
+        var today = LocalDate.now(clock);
+        var from = today.minusDays(100);
+        var d1 = from.plusDays(11);  // offset index 2:  round(2  * 100 / 19) = 11
+        var d2 = from.plusDays(26);  // offset index 5:  round(5  * 100 / 19) = 26
+        var d3 = from.plusDays(37);  // offset index 7:  round(7  * 100 / 19) = 37
+        var d4 = from.plusDays(53);  // offset index 10: round(10 * 100 / 19) = 53
+        var d5 = from.plusDays(68);  // offset index 13: round(13 * 100 / 19) = 68
+        var d6 = from.plusDays(84);  // offset index 16: round(16 * 100 / 19) = 84
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("200.00"),  new BigDecimal("2.00"),  from));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("400.00"),  new BigDecimal("4.00"),  d1));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("600.00"),  new BigDecimal("6.00"),  d2));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("800.00"),  new BigDecimal("8.00"),  d3));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1000.00"), new BigDecimal("10.00"), d4));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1200.00"), new BigDecimal("12.00"), d5));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1400.00"), new BigDecimal("14.00"), d6));
+            dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1800.00"), new BigDecimal("18.00"), today));
+        });
+
+        // arsChange = (1800 - 200) / 200 * 100 = 800.0
+        // arsDiff = 1600.00 | usdDiff = 16.00
+        var expectedJson = """
+                {
+                  "balances": [
+                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } },
+                    { "date": "%s", "balance": { "ars": "1400.00", "usd": "14.00" } },
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
+                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
+                    { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } },
+                    { "date": "%s", "balance": { "ars": "200.00",  "usd": "2.00"  } }
+                  ],
+                  "change": { "arsChange": 800.0, "usdChange": 800.0 },
+                  "priceDifference": { "arsDifference": "1600.00", "usdDifference": "16.00" }
+                }
+                """.formatted(today, d6, d5, d4, d3, d2, d1, from);
+
+        var response = given()
+                .queryParam("dateRange", "ALL")
+                .when()
+                .get("/api/v1/insights/balances/history")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
     }
 
     private void seedCedears(List<String> tickers) {

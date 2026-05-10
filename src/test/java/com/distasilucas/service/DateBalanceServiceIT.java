@@ -158,4 +158,52 @@ class DateBalanceServiceIT {
         assertEquals("Bad Request", ex.getTitle());
         assertNull(ex.getDetail());
     }
+
+    @Test
+    @TestTransaction
+    void shouldReturnEarliestDate() {
+        var today = LocalDate.now(clock);
+        var yesterday = today.minusDays(1);
+        var twoDaysAgo = today.minusDays(2);
+        dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1"), new BigDecimal("2"), twoDaysAgo));
+        dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("3"), new BigDecimal("4"), yesterday));
+        dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("5"), new BigDecimal("6"), today));
+
+        var result = dateBalanceService.findEarliestDate();
+
+        assertTrue(result.isPresent());
+        assertEquals(twoDaysAgo, result.get());
+    }
+
+    @Test
+    @TestTransaction
+    void shouldReturnEmptyEarliestDateWhenNoData() {
+        var result = dateBalanceService.findEarliestDate();
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @TestTransaction
+    void shouldReturnLatestDate() {
+        var today = LocalDate.now(clock);
+        var yesterday = today.minusDays(1);
+        var twoDaysAgo = today.minusDays(2);
+        dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("1"), new BigDecimal("2"), twoDaysAgo));
+        dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("3"), new BigDecimal("4"), yesterday));
+        dateBalanceRepository.persist(new DateBalanceEntity(new BigDecimal("5"), new BigDecimal("6"), today));
+
+        var result = dateBalanceService.findLatestDate();
+
+        assertTrue(result.isPresent());
+        assertEquals(today, result.get());
+    }
+
+    @Test
+    @TestTransaction
+    void shouldReturnEmptyLatestDateWhenNoData() {
+        var result = dateBalanceService.findLatestDate();
+
+        assertTrue(result.isEmpty());
+    }
 }

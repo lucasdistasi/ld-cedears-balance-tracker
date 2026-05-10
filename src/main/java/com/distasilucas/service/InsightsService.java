@@ -324,9 +324,26 @@ public class InsightsService {
     public Optional<HistoricalBalanceResponse> retrieveHistoricalBalances(DateRange dateRange) {
         log.info("Retrieving historical balances for range {}", dateRange);
 
-        var today = LocalDate.now(clock);
-        var from = today.minusDays(dateRange.days);
-        var sampleDates = generateSampleDates(from, today, dateRange.targetPoints);
+        LocalDate from;
+        LocalDate to;
+
+        if (dateRange == DateRange.ALL) {
+            var earliest = dateBalanceService.findEarliestDate();
+            var latest = dateBalanceService.findLatestDate();
+
+            if (earliest.isEmpty() || latest.isEmpty() || earliest.get().isEqual(latest.get())) {
+                log.info("Not enough data for ALL range. Skipping results");
+                return Optional.empty();
+            }
+
+            from = earliest.get();
+            to = latest.get();
+        } else {
+            to = LocalDate.now(clock);
+            from = to.minusDays(dateRange.days);
+        }
+
+        var sampleDates = generateSampleDates(from, to, dateRange.targetPoints);
         var records = dateBalanceService.findByDates(sampleDates);
 
         if (records.size() < 2) {

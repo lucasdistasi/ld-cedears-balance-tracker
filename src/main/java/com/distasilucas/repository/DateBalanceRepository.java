@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -39,5 +40,21 @@ public class DateBalanceRepository implements PanacheRepositoryBase<DateBalanceE
         log.info("Searching List<DateBalanceEntity> in database by date from {} to {}", from, to);
 
         return list("date >= ?1 and date <= ?2 order by date asc", from, to);
+    }
+
+    public Optional<LocalDate> findEarliestDate() {
+        LocalDate result = getEntityManager()
+                .createQuery("SELECT MIN(d.date) FROM DateBalanceEntity d", LocalDate.class)
+                .getSingleResult();
+
+        return Optional.ofNullable(result);
+    }
+
+    public Optional<LocalDate> findLatestDate() {
+        LocalDate result = getEntityManager()
+                .createQuery("SELECT MAX(d.date) FROM DateBalanceEntity d", LocalDate.class)
+                .getSingleResult();
+
+        return Optional.ofNullable(result);
     }
 }
