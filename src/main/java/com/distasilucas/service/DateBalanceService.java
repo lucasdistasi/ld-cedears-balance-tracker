@@ -51,4 +51,16 @@ public class DateBalanceService {
 
         return dateBalanceRepository.findBetweenDates(from, to);
     }
+
+    public Optional<LocalDate> findEarliestDate() {
+        log.info("Searching for earliest DateBalanceEntity date");
+
+        return dateBalanceRepository.findEarliestDate();
+    }
+
+    public Optional<LocalDate> findLatestDate() {
+        log.info("Searching for latest DateBalanceEntity date");
+
+        return dateBalanceRepository.findLatestDate();
+    }
 }

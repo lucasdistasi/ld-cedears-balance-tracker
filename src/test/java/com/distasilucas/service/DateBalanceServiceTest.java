@@ -123,4 +123,50 @@ class DateBalanceServiceTest {
         assertEquals(entities, result);
         verify(dateBalanceRepositoryMock).findBetweenDates(from, to);
     }
+
+    @Test
+    void shouldFindEarliestDateWhenExists() {
+        var date = LocalDate.of(2025, 1, 1);
+
+        when(dateBalanceRepositoryMock.findEarliestDate()).thenReturn(Optional.of(date));
+
+        var result = dateBalanceService.findEarliestDate();
+
+        assertTrue(result.isPresent());
+        assertEquals(date, result.get());
+        verify(dateBalanceRepositoryMock).findEarliestDate();
+    }
+
+    @Test
+    void shouldReturnEmptyWhenNoEarliestDateExists() {
+        when(dateBalanceRepositoryMock.findEarliestDate()).thenReturn(Optional.empty());
+
+        var result = dateBalanceService.findEarliestDate();
+
+        assertTrue(result.isEmpty());
+        verify(dateBalanceRepositoryMock).findEarliestDate();
+    }
+
+    @Test
+    void shouldFindLatestDateWhenExists() {
+        var date = LocalDate.of(2025, 10, 1);
+
+        when(dateBalanceRepositoryMock.findLatestDate()).thenReturn(Optional.of(date));
+
+        var result = dateBalanceService.findLatestDate();
+
+        assertTrue(result.isPresent());
+        assertEquals(date, result.get());
+        verify(dateBalanceRepositoryMock).findLatestDate();
+    }
+
+    @Test
+    void shouldReturnEmptyWhenNoLatestDateExists() {
+        when(dateBalanceRepositoryMock.findLatestDate()).thenReturn(Optional.empty());
+
+        var result = dateBalanceService.findLatestDate();
+
+        assertTrue(result.isEmpty());
+        verify(dateBalanceRepositoryMock).findLatestDate();
+    }
 }
