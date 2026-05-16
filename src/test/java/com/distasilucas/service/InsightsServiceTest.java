@@ -493,14 +493,14 @@ class InsightsServiceTest {
         assertTrue(result.isPresent());
         var balances = result.get();
 
-        // entries sorted DESC (newest first)
+        // entries sorted ASC (oldest first)
         assertEquals(3, balances.balances().size());
-        assertEquals("2026-04-25", balances.balances().get(0).date());
+        assertEquals("2026-04-18", balances.balances().get(0).date());
         assertEquals("2026-04-22", balances.balances().get(1).date());
-        assertEquals("2026-04-18", balances.balances().get(2).date());
+        assertEquals("2026-04-25", balances.balances().get(2).date());
 
-        assertEquals("1200.00", balances.balances().get(0).balance().ars());
-        assertEquals("12.00", balances.balances().get(0).balance().usd());
+        assertEquals("1200.00", balances.balances().get(2).balance().ars());
+        assertEquals("12.00", balances.balances().get(2).balance().usd());
 
         // arsChange = (1200 - 1000) / 1000 * 100 = 20.00
         assertEquals(20.0, balances.change().arsChange());
@@ -531,10 +531,10 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-04-25", balances.balances().get(0).date());
-        assertEquals("2026-04-24", balances.balances().get(1).date());
-        assertEquals("1100.00", balances.balances().get(0).balance().ars());
-        assertEquals("11.00", balances.balances().get(0).balance().usd());
+        assertEquals("2026-04-24", balances.balances().get(0).date());
+        assertEquals("2026-04-25", balances.balances().get(1).date());
+        assertEquals("1100.00", balances.balances().get(1).balance().ars());
+        assertEquals("11.00", balances.balances().get(1).balance().usd());
         // arsChange = (1100 - 1000) / 1000 * 100 = 10.00
         assertEquals(10.0, balances.change().arsChange());
         assertEquals(10.0, balances.change().usdChange());
@@ -561,8 +561,8 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-04-25", balances.balances().get(0).date());
-        assertEquals("2026-04-22", balances.balances().get(1).date());
+        assertEquals("2026-04-22", balances.balances().get(0).date());
+        assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (1080 - 900) / 900 * 100 = 20.00
         assertEquals(20.0, balances.change().arsChange());
         assertEquals(20.0, balances.change().usdChange());
@@ -597,8 +597,8 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-04-25", balances.balances().get(0).date());
-        assertEquals("2026-03-26", balances.balances().get(1).date());
+        assertEquals("2026-03-26", balances.balances().get(0).date());
+        assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (1000 - 800) / 800 * 100 = 25.00
         assertEquals(25.0, balances.change().arsChange());
         assertEquals(25.0, balances.change().usdChange());
@@ -635,8 +635,8 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-04-25", balances.balances().get(0).date());
-        assertEquals("2026-01-25", balances.balances().get(1).date());
+        assertEquals("2026-01-25", balances.balances().get(0).date());
+        assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (1000 - 500) / 500 * 100 = 100.00
         assertEquals(100.0, balances.change().arsChange());
         assertEquals(100.0, balances.change().usdChange());
@@ -676,8 +676,8 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-04-25", balances.balances().get(0).date());
-        assertEquals("2025-10-27", balances.balances().get(1).date());
+        assertEquals("2025-10-27", balances.balances().get(0).date());
+        assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (600 - 400) / 400 * 100 = 50.00
         assertEquals(50.0, balances.change().arsChange());
         assertEquals(50.0, balances.change().usdChange());
@@ -722,8 +722,8 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-04-25", balances.balances().get(0).date());
-        assertEquals("2025-04-25", balances.balances().get(1).date());
+        assertEquals("2025-04-25", balances.balances().get(0).date());
+        assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (1000 - 200) / 200 * 100 = 400.00
         assertEquals(400.0, balances.change().arsChange());
         assertEquals(400.0, balances.change().usdChange());
@@ -851,11 +851,11 @@ class InsightsServiceTest {
         assertTrue(result.isPresent());
         var balances = result.get();
 
-        // DESC order: newest first
-        assertEquals(today.toString(), balances.balances().get(0).date());
-        assertEquals(from.toString(), balances.balances().get(1).date());
-        assertEquals("1200.00", balances.balances().get(0).balance().ars());
-        assertEquals("12.00", balances.balances().get(0).balance().usd());
+        // ASC order: oldest first
+        assertEquals(today.toString(), balances.balances().get(1).date());
+        assertEquals(from.toString(), balances.balances().get(0).date());
+        assertEquals("1200.00", balances.balances().get(1).balance().ars());
+        assertEquals("12.00", balances.balances().get(1).balance().usd());
 
         assertEquals(20.0, balances.change().arsChange());
         assertEquals(20.0, balances.change().usdChange());
@@ -968,12 +968,12 @@ class InsightsServiceTest {
         var secondBalance = balances.balances().get(1);
 
         assertEquals(2, balances.balances().size());
-        assertEquals(to.toString(), firstBalance.date());
-        assertEquals("1500.00", firstBalance.balance().ars());
-        assertEquals("15.00", firstBalance.balance().usd());
-        assertEquals(from.toString(), secondBalance.date());
-        assertEquals("1000.00", secondBalance.balance().ars());
-        assertEquals("10.00", secondBalance.balance().usd());
+        assertEquals(from.toString(), firstBalance.date());
+        assertEquals("1000.00", firstBalance.balance().ars());
+        assertEquals("10.00", firstBalance.balance().usd());
+        assertEquals(to.toString(), secondBalance.date());
+        assertEquals("1500.00", secondBalance.balance().ars());
+        assertEquals("15.00", secondBalance.balance().usd());
 
         assertEquals(50.0, balances.change().arsChange());
         assertEquals(50.0, balances.change().usdChange());

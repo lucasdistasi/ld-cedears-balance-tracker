@@ -365,7 +365,6 @@ public class InsightsService {
         var usdDiff = newestUsd.subtract(oldestUsd).setScale(2, RoundingMode.HALF_UP).toPlainString();
 
         var entries = records.stream()
-                .sorted(Comparator.comparing(DateBalanceEntity::getDate).reversed())
                 .map(dateBalanceEntity -> new HistoricalBalanceResponse.DateBalanceEntry(
                         dateBalanceEntity.getDate().format(DateTimeFormatter.ISO_LOCAL_DATE),
                         new Balance(

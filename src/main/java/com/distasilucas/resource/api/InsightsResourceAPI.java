@@ -420,10 +420,10 @@ public interface InsightsResourceAPI {
                                 {
                                   "balances": [
                                     {
-                                      "date": "2026-05-03",
+                                      "date": "2026-05-01",
                                       "balance": {
-                                        "ars": "5230.75",
-                                        "usd": "52.31"
+                                        "ars": "5000.00",
+                                        "usd": "50.00"
                                       }
                                     },
                                     {
@@ -434,10 +434,10 @@ public interface InsightsResourceAPI {
                                       }
                                     },
                                     {
-                                      "date": "2026-05-01",
+                                      "date": "2026-05-03",
                                       "balance": {
-                                        "ars": "5000.00",
-                                        "usd": "50.00"
+                                        "ars": "5230.75",
+                                        "usd": "52.31"
                                       }
                                     }
                                   ],
