@@ -635,13 +635,13 @@ class InsightsResourceIT {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } }
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } }
                   ],
                   "change": { "arsChange": 20.0, "usdChange": 20.0 },
                   "priceDifference": { "arsDifference": "200.00", "usdDifference": "2.00" }
                 }
-                """.formatted(today, from);
+                """.formatted(from, today);
 
         var response = given()
                 .queryParam("dateRange", "LAST_DAY")
@@ -673,14 +673,14 @@ class InsightsResourceIT {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
                     { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } }
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } }
                   ],
                   "change": { "arsChange": 50.0, "usdChange": 50.0 },
                   "priceDifference": { "arsDifference": "400.00", "usdDifference": "4.00" }
                 }
-                """.formatted(today, d1, from);
+                """.formatted(from, d1, today);
 
         var response = given()
                 .queryParam("dateRange", "THREE_DAYS")
@@ -714,15 +714,15 @@ class InsightsResourceIT {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
                     { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
-                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } }
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } }
                   ],
                   "change": { "arsChange": 100.0, "usdChange": 100.0 },
                   "priceDifference": { "arsDifference": "600.00", "usdDifference": "6.00" }
                 }
-                """.formatted(today, d2, d1, from);
+                """.formatted(from, d1, d2, today);
 
         var response = given()
                 .queryParam("dateRange", "ONE_WEEK")
@@ -758,16 +758,16 @@ class InsightsResourceIT {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "1500.00", "usd": "15.00" } },
-                    { "date": "%s", "balance": { "ars": "1100.00", "usd": "11.00" } },
-                    { "date": "%s", "balance": { "ars": "900.00",  "usd": "9.00"  } },
+                    { "date": "%s", "balance": { "ars": "500.00",  "usd": "5.00"  } },
                     { "date": "%s", "balance": { "ars": "700.00",  "usd": "7.00"  } },
-                    { "date": "%s", "balance": { "ars": "500.00",  "usd": "5.00"  } }
+                    { "date": "%s", "balance": { "ars": "900.00",  "usd": "9.00"  } },
+                    { "date": "%s", "balance": { "ars": "1100.00", "usd": "11.00" } },
+                    { "date": "%s", "balance": { "ars": "1500.00", "usd": "15.00" } }
                   ],
                   "change": { "arsChange": 200.0, "usdChange": 200.0 },
                   "priceDifference": { "arsDifference": "1000.00", "usdDifference": "10.00" }
                 }
-                """.formatted(today, d3, d2, d1, from);
+                """.formatted(from, d1, d2, d3, today);
 
         var response = given()
                 .queryParam("dateRange", "ONE_MONTH")
@@ -805,17 +805,17 @@ class InsightsResourceIT {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "1600.00", "usd": "16.00" } },
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
+                    { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } },
                     { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
-                    { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } }
+                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "1600.00", "usd": "16.00" } }
                   ],
                   "change": { "arsChange": 300.0, "usdChange": 300.0 },
                   "priceDifference": { "arsDifference": "1200.00", "usdDifference": "12.00" }
                 }
-                """.formatted(today, d4, d3, d2, d1, from);
+                """.formatted(from, d1, d2, d3, d4, today);
 
         var response = given()
                 .queryParam("dateRange", "THREE_MONTHS")
@@ -855,18 +855,18 @@ class InsightsResourceIT {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } },
-                    { "date": "%s", "balance": { "ars": "1300.00", "usd": "13.00" } },
-                    { "date": "%s", "balance": { "ars": "1100.00", "usd": "11.00" } },
-                    { "date": "%s", "balance": { "ars": "900.00",  "usd": "9.00"  } },
-                    { "date": "%s", "balance": { "ars": "700.00",  "usd": "7.00"  } },
+                    { "date": "%s", "balance": { "ars": "300.00",  "usd": "3.00"  } },
                     { "date": "%s", "balance": { "ars": "500.00",  "usd": "5.00"  } },
-                    { "date": "%s", "balance": { "ars": "300.00",  "usd": "3.00"  } }
+                    { "date": "%s", "balance": { "ars": "700.00",  "usd": "7.00"  } },
+                    { "date": "%s", "balance": { "ars": "900.00",  "usd": "9.00"  } },
+                    { "date": "%s", "balance": { "ars": "1100.00", "usd": "11.00" } },
+                    { "date": "%s", "balance": { "ars": "1300.00", "usd": "13.00" } },
+                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } }
                   ],
                   "change": { "arsChange": 500.0, "usdChange": 500.0 },
                   "priceDifference": { "arsDifference": "1500.00", "usdDifference": "15.00" }
                 }
-                """.formatted(today, d5, d4, d3, d2, d1, from);
+                """.formatted(from, d1, d2, d3, d4, d5, today);
 
         var response = given()
                 .queryParam("dateRange", "SIX_MONTHS")
@@ -908,19 +908,19 @@ class InsightsResourceIT {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } },
-                    { "date": "%s", "balance": { "ars": "1400.00", "usd": "14.00" } },
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
-                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
+                    { "date": "%s", "balance": { "ars": "200.00",  "usd": "2.00"  } },
                     { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } },
-                    { "date": "%s", "balance": { "ars": "200.00",  "usd": "2.00"  } }
+                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
+                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "1400.00", "usd": "14.00" } },
+                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } }
                   ],
                   "change": { "arsChange": 800.0, "usdChange": 800.0 },
                   "priceDifference": { "arsDifference": "1600.00", "usdDifference": "16.00" }
                 }
-                """.formatted(today, d6, d5, d4, d3, d2, d1, from);
+                """.formatted(from, d1, d2, d3, d4, d5, d6, today);
 
         var response = given()
                 .queryParam("dateRange", "ONE_YEAR")
@@ -989,19 +989,19 @@ class InsightsResourceIT {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } },
-                    { "date": "%s", "balance": { "ars": "1400.00", "usd": "14.00" } },
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
-                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
+                    { "date": "%s", "balance": { "ars": "200.00",  "usd": "2.00"  } },
                     { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } },
-                    { "date": "%s", "balance": { "ars": "200.00",  "usd": "2.00"  } }
+                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
+                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
+                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
+                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
+                    { "date": "%s", "balance": { "ars": "1400.00", "usd": "14.00" } },
+                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } }
                   ],
                   "change": { "arsChange": 800.0, "usdChange": 800.0 },
                   "priceDifference": { "arsDifference": "1600.00", "usdDifference": "16.00" }
                 }
-                """.formatted(today, d6, d5, d4, d3, d2, d1, from);
+                """.formatted(from, d1, d2, d3, d4, d5, d6, today);
 
         var response = given()
                 .queryParam("dateRange", "ALL")
