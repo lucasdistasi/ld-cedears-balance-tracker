@@ -242,9 +242,8 @@ public class InsightsService {
                 .forEach(entry -> {
                     var percentage = entry.getValue()
                             .multiply(BigDecimal.valueOf(100))
-                            .divide(finalTotal, 2, RoundingMode.HALF_UP)
-                            .doubleValue();
-                    result.add(new TopCedearResponse(entry.getKey(), entry.getValue().toPlainString(), percentage));
+                            .divide(finalTotal, 2, RoundingMode.HALF_UP);
+                    result.add(new TopCedearResponse(entry.getKey(), entry.getValue(), percentage));
                 });
 
         var othersEntries = sorted.stream().skip(TOP_CEDEARS_LIMIT).toList();
@@ -256,9 +255,8 @@ public class InsightsService {
                     .setScale(2, RoundingMode.HALF_UP);
             var othersPercentage = othersBalance
                     .multiply(BigDecimal.valueOf(100))
-                    .divide(finalTotal, 2, RoundingMode.HALF_UP)
-                    .doubleValue();
-            result.add(new TopCedearResponse("Others", othersBalance.toPlainString(), othersPercentage));
+                    .divide(finalTotal, 2, RoundingMode.HALF_UP);
+            result.add(new TopCedearResponse("Others", othersBalance, othersPercentage));
         }
 
         return result;
@@ -361,15 +359,15 @@ public class InsightsService {
 
         var arsChange = calculateChange(newestArs, oldestArs).doubleValue();
         var usdChange = calculateChange(newestUsd, oldestUsd).doubleValue();
-        var arsDiff = newestArs.subtract(oldestArs).setScale(2, RoundingMode.HALF_UP).toPlainString();
-        var usdDiff = newestUsd.subtract(oldestUsd).setScale(2, RoundingMode.HALF_UP).toPlainString();
+        var arsDiff = newestArs.subtract(oldestArs).setScale(2, RoundingMode.HALF_UP);
+        var usdDiff = newestUsd.subtract(oldestUsd).setScale(2, RoundingMode.HALF_UP);
 
         var entries = records.stream()
                 .map(dateBalanceEntity -> new HistoricalBalanceResponse.DateBalanceEntry(
                         dateBalanceEntity.getDate().format(DateTimeFormatter.ISO_LOCAL_DATE),
                         new Balance(
-                                dateBalanceEntity.getBalance().setScale(2, RoundingMode.HALF_UP).toPlainString(),
-                                dateBalanceEntity.getUsdBalance().setScale(2, RoundingMode.HALF_UP).toPlainString()
+                                dateBalanceEntity.getBalance().setScale(2, RoundingMode.HALF_UP),
+                                dateBalanceEntity.getUsdBalance().setScale(2, RoundingMode.HALF_UP)
                         )
                 ))
                 .toList();
