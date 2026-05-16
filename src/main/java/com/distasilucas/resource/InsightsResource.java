@@ -5,6 +5,7 @@ import com.distasilucas.model.Currency;
 import com.distasilucas.model.DateRange;
 import com.distasilucas.resource.api.InsightsResourceAPI;
 import com.distasilucas.service.InsightsService;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,7 +14,7 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 
 @Slf4j
-@RequiredArgsConstructor
+@RequiredArgsConstructor(onConstructor_ = {@Inject})
 public class InsightsResource implements InsightsResourceAPI {
 
     private final InsightsService insightsService;
