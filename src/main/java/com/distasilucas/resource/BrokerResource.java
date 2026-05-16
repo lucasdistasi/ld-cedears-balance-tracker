@@ -4,6 +4,7 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.model.request.BrokerRequest;
 import com.distasilucas.resource.api.BrokerResourceAPI;
 import com.distasilucas.service.BrokerService;
+import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.POST;
@@ -16,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.hibernate.validator.constraints.UUID;
 
 @Slf4j
-@RequiredArgsConstructor
+@RequiredArgsConstructor(onConstructor_ = {@Inject})
 public class BrokerResource implements BrokerResourceAPI {
 
     private final BrokerService brokerService;

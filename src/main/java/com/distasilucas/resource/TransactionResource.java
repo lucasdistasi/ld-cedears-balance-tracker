@@ -3,13 +3,14 @@ package com.distasilucas.resource;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.resource.api.TransactionResourceAPI;
 import com.distasilucas.service.TransactionService;
+import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-@RequiredArgsConstructor
+@RequiredArgsConstructor(onConstructor_ = {@Inject})
 public class TransactionResource implements TransactionResourceAPI {
 
     private final TransactionService transactionService;

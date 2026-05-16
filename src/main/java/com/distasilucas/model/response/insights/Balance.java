@@ -8,6 +8,6 @@ public record Balance(
 ) {
 
     public Balance(BigDecimal ars, BigDecimal usd) {
-        this(ars.toString(), usd.toString());
+        this(ars.toPlainString(), usd.toPlainString());
     }
 }

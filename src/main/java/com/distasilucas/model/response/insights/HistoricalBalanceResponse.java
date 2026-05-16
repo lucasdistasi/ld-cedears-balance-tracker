@@ -1,5 +1,6 @@
 package com.distasilucas.model.response.insights;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record HistoricalBalanceResponse(
@@ -24,5 +25,9 @@ public record HistoricalBalanceResponse(
             String arsDifference,
             String usdDifference
     ) {
+
+        public PriceDifference(BigDecimal arsDifference, BigDecimal usdDifference) {
+            this(arsDifference.toPlainString(), usdDifference.toPlainString());
+        }
     }
 }
