@@ -8,8 +8,9 @@
     "gradle-wrapper",
     "dockerfile"
   ],
+  "minimumReleaseAge": "7 days",
   "schedule": [
-    "* * * * 5"
+    "* 20-23 * * 2,5"
   ],
   "reviewers": [
     "lucasdistasi"
