@@ -63,7 +63,7 @@ class TransactionResourceIT {
         when(cedearsServiceClient.findByTicker(any())).thenReturn(cedear());
     }
 
-    private static final String TRANSACTIONS_PATH = "/api/v1/transactions";
+    private static final String TRANSACTIONS_PATH = "/v1/transactions";
 
     @Test
     void shouldReturnCreatedWhenTransactionIsValid() {
@@ -166,7 +166,7 @@ class TransactionResourceIT {
                     "Ticker must contain between 1 and 12 characters",
                     "Ticker must contain only letters, numbers, dots or dashes"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -203,7 +203,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Ticker must contain between 1 and 12 characters"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -240,7 +240,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Ticker must contain only letters, numbers, dots or dashes"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -280,7 +280,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Quantity cannot be null"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -318,7 +318,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Quantity must be a positive number"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -358,7 +358,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Transaction type cannot be null"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -398,7 +398,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Invalid value for field 'type'. Allowed values: [BUY, SELL]"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -438,7 +438,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Subtotal cannot be null"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -479,7 +479,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Subtotal must be at least 0.01"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -521,7 +521,7 @@ class TransactionResourceIT {
                   "errors": [
                     "All tax values must be positive"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -561,7 +561,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Broker ID cannot be null"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -600,7 +600,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Broker ID cannot be null"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -640,7 +640,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Invalid value for field 'brokerId'"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -680,7 +680,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Date cannot be null"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -721,7 +721,7 @@ class TransactionResourceIT {
                   "errors": [
                     "Date cannot be in the future"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 
@@ -766,7 +766,7 @@ class TransactionResourceIT {
                     "Ticker must contain only letters, numbers, dots or dashes",
                     "Transaction type cannot be null"
                   ],
-                  "instance": "http://localhost:8081/api/v1/transactions"
+                  "instance": "http://localhost:8081/v1/transactions"
                 }
                 """;
 

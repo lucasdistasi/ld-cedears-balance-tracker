@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-@Path("/api/v1/cedears")
+@Path("/v1/cedears")
 @RegisterRestClient(configKey = "cedears-service-client")
 public interface CedearsServiceApiClient {
 

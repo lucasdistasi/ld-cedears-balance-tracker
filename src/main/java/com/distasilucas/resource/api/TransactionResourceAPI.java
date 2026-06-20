@@ -17,7 +17,7 @@ import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-@Path("/api/v1/transactions")
+@Path("/v1/transactions")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "Transaction Resource", description = "Endpoints for processing cedear transactions")
@@ -66,7 +66,7 @@ public interface TransactionResourceAPI {
                                       "status": 400,
                                       "detail": "Validation failed for request parameters or path variables",
                                       "errors": ["Ticker cannot be blank", "Quantity must be a positive number"],
-                                      "instance": "http://localhost:8080/api/v1/transactions"
+                                      "instance": "http://localhost:8080/v1/transactions"
                                     }
                                     """
                     )
@@ -85,7 +85,7 @@ public interface TransactionResourceAPI {
                                       "title": "Resource not found",
                                       "status": 404,
                                       "detail": "Broker with id [d290f1ee-6c54-4b01-90e6-d701748f0851] not found",
-                                      "instance": "http://localhost:8080/api/v1/transactions"
+                                      "instance": "http://localhost:8080/v1/transactions"
                                     }
                                     """
                     )
@@ -104,7 +104,7 @@ public interface TransactionResourceAPI {
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "An unexpected error occurred",
-                                      "instance": "http://localhost:8080/api/v1/transactions"
+                                      "instance": "http://localhost:8080/v1/transactions"
                                     }
                                     """
                     )

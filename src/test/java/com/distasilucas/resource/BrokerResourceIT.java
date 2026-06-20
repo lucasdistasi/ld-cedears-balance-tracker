@@ -47,7 +47,7 @@ class BrokerResourceIT {
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -57,7 +57,7 @@ class BrokerResourceIT {
         // retrieve broker
         var getResponse = given()
                 .when()
-                .get("/api/v1/brokers/" + id)
+                .get("/v1/brokers/" + id)
                 .then()
                 .extract()
                 .response();
@@ -84,13 +84,13 @@ class BrokerResourceIT {
                   "errors": [
                     "Broker with id [%s] not found"
                   ],
-                  "instance": "http://localhost:8081/api/v1/brokers/%s"
+                  "instance": "http://localhost:8081/v1/brokers/%s"
                 }
                 """.formatted(nonExistentId, nonExistentId);
 
         var getResponse = given()
                 .when()
-                .get("/api/v1/brokers/" + nonExistentId)
+                .get("/v1/brokers/" + nonExistentId)
                 .then()
                 .extract()
                 .response();
@@ -109,13 +109,13 @@ class BrokerResourceIT {
                   "errors": [
                     "id must be a valid UUID"
                   ],
-                  "instance": "http://localhost:8081/api/v1/brokers/invalid-uuid"
+                  "instance": "http://localhost:8081/v1/brokers/invalid-uuid"
                 }
                 """.formatted(CONSTRAINT_VIOLATION_DETAIL);
 
         var getResponse = given()
                 .when()
-                .get("/api/v1/brokers/invalid-uuid")
+                .get("/v1/brokers/invalid-uuid")
                 .then()
                 .extract()
                 .response();
@@ -135,7 +135,7 @@ class BrokerResourceIT {
                         }
                         """)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -148,7 +148,7 @@ class BrokerResourceIT {
                         }
                         """)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -159,7 +159,7 @@ class BrokerResourceIT {
         // retrieve all brokers
         var getResponse = given()
                 .when()
-                .get("/api/v1/brokers")
+                .get("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -187,7 +187,7 @@ class BrokerResourceIT {
     void shouldReturnNoContentWithEmptyBrokerList() {
         var getResponse = given()
                 .when()
-                .get("/api/v1/brokers")
+                .get("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -209,7 +209,7 @@ class BrokerResourceIT {
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -242,7 +242,7 @@ class BrokerResourceIT {
                     "Broker name must be between 1 and 32 characters",
                     "Broker name must not be empty"
                   ],
-                  "instance": "http://localhost:8081/api/v1/brokers"
+                  "instance": "http://localhost:8081/v1/brokers"
                 }
                 """.formatted(CONSTRAINT_VIOLATION_DETAIL);
 
@@ -250,7 +250,7 @@ class BrokerResourceIT {
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -275,7 +275,7 @@ class BrokerResourceIT {
                   "errors": [
                     "Broker name must be between 1 and 32 characters"
                   ],
-                  "instance": "http://localhost:8081/api/v1/brokers"
+                  "instance": "http://localhost:8081/v1/brokers"
                 }
                 """.formatted(CONSTRAINT_VIOLATION_DETAIL);
 
@@ -283,7 +283,7 @@ class BrokerResourceIT {
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -306,7 +306,7 @@ class BrokerResourceIT {
                   "errors": [
                     "Broker with name Balanz already exists"
                   ],
-                  "instance": "http://localhost:8081/api/v1/brokers"
+                  "instance": "http://localhost:8081/v1/brokers"
                 }
                 """;
 
@@ -315,14 +315,14 @@ class BrokerResourceIT {
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
-                .post("/api/v1/brokers");
+                .post("/v1/brokers");
 
         // add the same broker again
         var postResponse = given()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -342,7 +342,7 @@ class BrokerResourceIT {
                         }
                         """)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -358,7 +358,7 @@ class BrokerResourceIT {
                         }
                         """)
                 .when()
-                .put("/api/v1/brokers/" + id)
+                .put("/v1/brokers/" + id)
                 .then()
                 .extract()
                 .response();
@@ -390,7 +390,7 @@ class BrokerResourceIT {
                   "errors": [
                     "Broker with id [%s] not found"
                   ],
-                  "instance": "http://localhost:8081/api/v1/brokers/%s"
+                  "instance": "http://localhost:8081/v1/brokers/%s"
                 }
                 """.formatted(nonExistentId, nonExistentId);
 
@@ -398,7 +398,7 @@ class BrokerResourceIT {
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
-                .put("/api/v1/brokers/" + nonExistentId)
+                .put("/v1/brokers/" + nonExistentId)
                 .then()
                 .extract()
                 .response();
@@ -422,7 +422,7 @@ class BrokerResourceIT {
                   "errors": [
                     "id must be a valid UUID"
                   ],
-                  "instance": "http://localhost:8081/api/v1/brokers/invalid-uuid"
+                  "instance": "http://localhost:8081/v1/brokers/invalid-uuid"
                 }
                 """.formatted(CONSTRAINT_VIOLATION_DETAIL);
 
@@ -430,7 +430,7 @@ class BrokerResourceIT {
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
-                .put("/api/v1/brokers/invalid-uuid")
+                .put("/v1/brokers/invalid-uuid")
                 .then()
                 .extract()
                 .response();
@@ -450,7 +450,7 @@ class BrokerResourceIT {
                         }
                         """)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -463,7 +463,7 @@ class BrokerResourceIT {
                         }
                         """)
                 .when()
-                .post("/api/v1/brokers");
+                .post("/v1/brokers");
 
         var balanzId = objectMapper.readTree(balanzPostResponse.asString()).get("id").asText();
         var expectedJson = """
@@ -473,7 +473,7 @@ class BrokerResourceIT {
                   "errors": [
                     "Broker with name IOL already exists"
                   ],
-                  "instance": "http://localhost:8081/api/v1/brokers/%s"
+                  "instance": "http://localhost:8081/v1/brokers/%s"
                 }
                 """.formatted(balanzId);
 
@@ -486,7 +486,7 @@ class BrokerResourceIT {
                         }
                         """)
                 .when()
-                .put("/api/v1/brokers/" + balanzId)
+                .put("/v1/brokers/" + balanzId)
                 .then()
                 .extract()
                 .response();
@@ -506,7 +506,7 @@ class BrokerResourceIT {
                         }
                         """)
                 .when()
-                .post("/api/v1/brokers")
+                .post("/v1/brokers")
                 .then()
                 .extract()
                 .response();
@@ -516,7 +516,7 @@ class BrokerResourceIT {
         // delete broker
         var deleteResponse = given()
                 .when()
-                .delete("/api/v1/brokers/" + id)
+                .delete("/v1/brokers/" + id)
                 .then()
                 .extract()
                 .response();
@@ -536,13 +536,13 @@ class BrokerResourceIT {
                   "errors": [
                     "id must be a valid UUID"
                   ],
-                  "instance": "http://localhost:8081/api/v1/brokers/invalid-uuid"
+                  "instance": "http://localhost:8081/v1/brokers/invalid-uuid"
                 }
                 """.formatted(CONSTRAINT_VIOLATION_DETAIL);
 
         var deleteResponse = given()
                 .when()
-                .delete("/api/v1/brokers/invalid-uuid")
+                .delete("/v1/brokers/invalid-uuid")
                 .then()
                 .extract()
                 .response();

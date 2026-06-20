@@ -29,7 +29,7 @@ class JsonParseExceptionMapperTest {
     void shouldReturnBadRequestWithProperErrorResponse() {
         var exception = new JsonParseException(null, "Unexpected character ('}' (code 125)): was expecting a colon to separate field name and value");
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
 
         try (var response = jsonParseExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
@@ -38,7 +38,7 @@ class JsonParseExceptionMapperTest {
             assertEquals(400, errorResponse.status());
             assertEquals("The request body could not be parsed as valid JSON", errorResponse.detail());
             assertEquals(List.of("Could not parse request body"), errorResponse.errors());
-            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }

@@ -39,7 +39,7 @@ class ConstraintViolationExceptionMapperTest {
         var violations = Set.of(violation);
         var exception = new ConstraintViolationException(violations);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
 
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
@@ -48,7 +48,7 @@ class ConstraintViolationExceptionMapperTest {
             assertEquals(400, errorResponse.status());
             assertEquals(CONSTRAINT_VIOLATION_DETAIL, errorResponse.detail());
             assertEquals(List.of("must be a valid email"), errorResponse.errors());
-            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -61,7 +61,7 @@ class ConstraintViolationExceptionMapperTest {
         var violations = Set.of(violation1, violation2, violation3);
         var exception = new ConstraintViolationException(violations);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
 
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
@@ -71,7 +71,7 @@ class ConstraintViolationExceptionMapperTest {
             assertEquals(400, errorResponse.status());
             assertEquals(CONSTRAINT_VIOLATION_DETAIL, errorResponse.detail());
             assertEquals(expectedErrors, errorResponse.errors());
-            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -102,7 +102,7 @@ class ConstraintViolationExceptionMapperTest {
     void shouldHandleConstraintViolationExceptionWithDefaultConstraintViolation() {
         var exception = new ConstraintViolationException(Collections.emptySet());
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
 
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
@@ -111,7 +111,7 @@ class ConstraintViolationExceptionMapperTest {
             assertEquals(400, errorResponse.status());
             assertEquals(CONSTRAINT_VIOLATION_DETAIL, errorResponse.detail());
             assertEquals(Collections.emptyList(), errorResponse.errors());
-            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -125,7 +125,7 @@ class ConstraintViolationExceptionMapperTest {
         var violations = Set.of(violation1, violation2, violation3, violation4);
         var exception = new ConstraintViolationException(violations);
         
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
         
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
@@ -135,7 +135,7 @@ class ConstraintViolationExceptionMapperTest {
             assertEquals(400, errorResponse.status());
             assertEquals(CONSTRAINT_VIOLATION_DETAIL, errorResponse.detail());
             assertEquals(expectedErrors, errorResponse.errors());
-            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }

@@ -24,7 +24,7 @@ class UnhandledExceptionMapperTest {
     @InjectMocks
     private UnhandledExceptionMapper unhandledExceptionMapper;
 
-    private static final String PATH = "http://localhost:8080/api/test";
+    private static final String PATH = "http://localhost:8080/test";
     private static final String UNKNOWN_ERROR = "Unknown error";
     private static final String UNEXPECTED_ERROR = "Unexpected error";
 
