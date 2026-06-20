@@ -23,7 +23,7 @@ public class InvalidFormatExceptionMapper implements ExceptionMapper<InvalidForm
 
     @Override
     public Response toResponse(InvalidFormatException exception) {
-        log.warn("An InvalidFormatException has occurred", exception);
+        log.info("An InvalidFormatException has occurred", exception);
 
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
         List<String> errors = new ArrayList<>();

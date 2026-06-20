@@ -19,7 +19,7 @@ public class ApiExceptionHandler implements ExceptionMapper<ApiException> {
 
     @Override
     public Response toResponse(ApiException exception) {
-        log.warn("An ApiException has occurred", exception);
+        log.info("An ApiException has occurred", exception);
 
         var statusCode = exception.getStatusCode();
         var status = Response.Status.fromStatusCode(statusCode);

@@ -23,7 +23,7 @@ public class ConstraintViolationExceptionMapper implements ExceptionMapper<Const
 
     @Override
     public Response toResponse(ConstraintViolationException exception) {
-        log.warn("A Constraint violation has occurred", exception);
+        log.info("A Constraint violation has occurred", exception);
 
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
         var errors = exception.getConstraintViolations()
