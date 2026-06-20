@@ -43,7 +43,7 @@ public class BrokerService {
     public BrokerEntity save(BrokerRequest brokerRequest) {
         log.info("Saving broker {}", brokerRequest);
         validateNameDoesNotExists(brokerRequest.name());
-        var entity = brokerRequest.toNewEntity();
+        var entity = new BrokerEntity(brokerRequest.name());
 
         brokerRepository.persist(entity);
         log.info("Saved Broker {}", entity);

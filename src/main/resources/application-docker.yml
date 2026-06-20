@@ -1,3 +1,29 @@
+quarkus:
+  log:
+    console:
+      json:
+        enabled: ${JSON_LOG_ENABLED:true}
+  micrometer:
+    export:
+      prometheus:
+        enabled: ${PROMETHEUS_ENABLED:true}
+        path: metrics
+    binder:
+      http-server:
+        enabled: true
+      jvm: true
+  otel:
+    sdk:
+      disabled: ${OTEL_SDK_DISABLED:true}
+    service:
+      name: ld-cedears-balance-tracker
+    exporter:
+      otlp:
+        traces:
+          endpoint: ${OTLP_ENDPOINT:http://tempo:4318/v1/traces}
+  smallrye-health:
+    root-path: /q/health
+
 cedears-service-client:
   mp-rest:
     url: "http://cedears-service:8054"
