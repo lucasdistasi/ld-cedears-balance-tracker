@@ -1,4 +1,7 @@
 quarkus:
+  application:
+    name: ld-cedears-balance-tracker
+    version: 1.0.0
   cache:
     caffeine:
       cedear-client-ticker-cache:
@@ -21,6 +24,23 @@ quarkus:
       strategy: none
   http:
     port: 8055
+  micrometer:
+    export:
+      prometheus:
+        enabled: ${PROMETHEUS_ENABLED:true}
+    binder:
+      http-server:
+        enabled: true
+      jvm: true
+  otel:
+    sdk:
+      disabled: true
+    service:
+      name: ld-cedears-balance-tracker
+    traces:
+      sampler: parentbased_traceidratio
+  smallrye-health:
+    root-path: /q/health
   rest-client:
     cedears-service-client:
       url: "http://localhost:8054"

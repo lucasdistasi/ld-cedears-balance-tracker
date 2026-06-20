@@ -3,3 +3,7 @@ quarkus:
     access-log:
       enabled: true
       pattern: '%h %l %u %t "%r" %s %b "%{i,Referer}" "%{i,User-Agent}"'
+  micrometer:
+    export:
+      prometheus:
+        enabled: ${PROMETHEUS_ENABLED:false}

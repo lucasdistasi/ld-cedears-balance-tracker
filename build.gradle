@@ -37,6 +37,13 @@ dependencies {
     implementation "io.quarkus:quarkus-cache"
     implementation 'io.quarkus:quarkus-smallrye-openapi'
 
+    // Observability
+    implementation "io.quarkus:quarkus-smallrye-health"
+    implementation "io.quarkus:quarkus-micrometer"
+    implementation "io.quarkus:quarkus-micrometer-registry-prometheus"
+    implementation "io.quarkus:quarkus-opentelemetry"
+    implementation "io.quarkus:quarkus-logging-json"
+
     testImplementation "io.quarkus:quarkus-junit"
     testImplementation "io.rest-assured:rest-assured"
     testImplementation "org.mockito:mockito-core:$mockitoCoreVersion"
