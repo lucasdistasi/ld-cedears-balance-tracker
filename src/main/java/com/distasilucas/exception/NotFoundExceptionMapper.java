@@ -20,9 +20,9 @@ public class NotFoundExceptionMapper implements ExceptionMapper<NotFoundExceptio
 
     @Override
     public Response toResponse(NotFoundException exception) {
-        log.warn("A NotFoundException has occurred", exception);
-
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
+        log.info("404 Not Found triggered for path: {}", path);
+
         var errorResponse = new ErrorResponse(
                 "Resource not found",
                 Response.Status.NOT_FOUND.getStatusCode(),
@@ -36,4 +36,3 @@ public class NotFoundExceptionMapper implements ExceptionMapper<NotFoundExceptio
                 .build();
     }
 }
-
