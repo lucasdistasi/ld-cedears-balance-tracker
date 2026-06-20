@@ -26,7 +26,7 @@ class NotFoundExceptionMapperTest {
 
     @Test
     void shouldReturnNotFoundWithProperErrorResponse() {
-        when(uriInfo.getAbsolutePath()).thenReturn(java.net.URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(java.net.URI.create("http://localhost:8080/test"));
         var exception = new NotFoundException("No such resource");
 
         try (var response = mapper.toResponse(exception)) {
@@ -36,7 +36,7 @@ class NotFoundExceptionMapperTest {
             assertEquals(404, errorResponse.status());
             assertEquals("The requested resource could not be found", errorResponse.detail());
             assertEquals(List.of("Resource not found"), errorResponse.errors());
-            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }

@@ -30,7 +30,7 @@ class InvalidFormatExceptionMapperTest {
     private InvalidFormatExceptionMapper invalidFormatExceptionMapper;
 
     private static final String EXPECTED_DETAIL = "One or more fields could not be deserialized due to invalid format or type";
-    private static final String PATH = "http://localhost:8080/api/test";
+    private static final String PATH = "http://localhost:8080/test";
 
     @Test
     void shouldHandleInvalidFormatExceptionWithEnum() {

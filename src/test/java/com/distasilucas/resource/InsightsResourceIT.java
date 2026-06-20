@@ -114,7 +114,7 @@ class InsightsResourceIT {
         // retrieve cedears insights
         var getResponse = given()
                 .when()
-                .get("/api/v1/insights/cedears")
+                .get("/v1/insights/cedears")
                 .then()
                 .extract()
                 .response();
@@ -127,7 +127,7 @@ class InsightsResourceIT {
     void shouldReturnNoContentWhenNoCedearsInsights() {
         var getResponse = given()
                 .when()
-                .get("/api/v1/insights/cedears")
+                .get("/v1/insights/cedears")
                 .then()
                 .extract()
                 .response();
@@ -169,7 +169,7 @@ class InsightsResourceIT {
 
         var response = given()
                 .when()
-                .get("/api/v1/insights/balance")
+                .get("/v1/insights/balance")
                 .then()
                 .extract()
                 .response();
@@ -200,7 +200,7 @@ class InsightsResourceIT {
 
         var response = given()
                 .when()
-                .get("/api/v1/insights/balance")
+                .get("/v1/insights/balance")
                 .then()
                 .extract()
                 .response();
@@ -242,7 +242,7 @@ class InsightsResourceIT {
 
         var getResponse = given()
                 .when()
-                .get("/api/v1/insights/gainer")
+                .get("/v1/insights/gainer")
                 .then()
                 .extract()
                 .response();
@@ -255,7 +255,7 @@ class InsightsResourceIT {
     void shouldReturnNoContentWhenNoCedearsOwnedForTop24hGainer() {
         var getResponse = given()
                 .when()
-                .get("/api/v1/insights/gainer")
+                .get("/v1/insights/gainer")
                 .then()
                 .extract()
                 .response();
@@ -299,7 +299,7 @@ class InsightsResourceIT {
         var getResponse = given()
                 .queryParam("currency", "ARS")
                 .when()
-                .get("/api/v1/insights/top-cedears")
+                .get("/v1/insights/top-cedears")
                 .then()
                 .extract()
                 .response();
@@ -344,7 +344,7 @@ class InsightsResourceIT {
         var getResponse = given()
                 .queryParam("currency", "USD")
                 .when()
-                .get("/api/v1/insights/top-cedears")
+                .get("/v1/insights/top-cedears")
                 .then()
                 .extract()
                 .response();
@@ -379,7 +379,7 @@ class InsightsResourceIT {
         var getResponse = given()
                 .queryParam("currency", "ARS")
                 .when()
-                .get("/api/v1/insights/top-cedears")
+                .get("/v1/insights/top-cedears")
                 .then()
                 .extract()
                 .response();
@@ -416,7 +416,7 @@ class InsightsResourceIT {
         var getResponse = given()
                 .queryParam("currency", "ARS")
                 .when()
-                .get("/api/v1/insights/top-cedears")
+                .get("/v1/insights/top-cedears")
                 .then()
                 .extract()
                 .response();
@@ -430,7 +430,7 @@ class InsightsResourceIT {
         var getResponse = given()
                 .queryParam("currency", "ARS")
                 .when()
-                .get("/api/v1/insights/top-cedears")
+                .get("/v1/insights/top-cedears")
                 .then()
                 .extract()
                 .response();
@@ -446,14 +446,14 @@ class InsightsResourceIT {
                   "status": 400,
                   "detail": "Invalid request parameter",
                   "errors": ["Invalid value 'GBP'. Allowed values: [ARS, USD]"],
-                  "instance": "http://localhost:8081/api/v1/insights/top-cedears"
+                  "instance": "http://localhost:8081/v1/insights/top-cedears"
                 }
                 """;
 
         var getResponse = given()
                 .queryParam("currency", "GBP")
                 .when()
-                .get("/api/v1/insights/top-cedears")
+                .get("/v1/insights/top-cedears")
                 .then()
                 .extract()
                 .response();
@@ -506,7 +506,7 @@ class InsightsResourceIT {
 
         var getResponse = given()
                 .when()
-                .get("/api/v1/insights/cedears/SPY")
+                .get("/v1/insights/cedears/SPY")
                 .then()
                 .extract()
                 .response();
@@ -573,7 +573,7 @@ class InsightsResourceIT {
 
         var getResponse = given()
                 .when()
-                .get("/api/v1/insights/cedears/SPY")
+                .get("/v1/insights/cedears/SPY")
                 .then()
                 .extract()
                 .response();
@@ -589,13 +589,13 @@ class InsightsResourceIT {
                   "title": "Not Found",
                   "status": 404,
                   "errors": ["Cedear with ticker [XYZ] not found"],
-                  "instance": "http://localhost:8081/api/v1/insights/cedears/XYZ"
+                  "instance": "http://localhost:8081/v1/insights/cedears/XYZ"
                 }
                 """;
 
         var getResponse = given()
                 .when()
-                .get("/api/v1/insights/cedears/XYZ")
+                .get("/v1/insights/cedears/XYZ")
                 .then()
                 .extract()
                 .response();
@@ -611,7 +611,7 @@ class InsightsResourceIT {
         var getResponse = given()
                 .queryParam("dateRange", dateRange.name())
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();
@@ -646,7 +646,7 @@ class InsightsResourceIT {
         var response = given()
                 .queryParam("dateRange", "LAST_DAY")
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();
@@ -685,7 +685,7 @@ class InsightsResourceIT {
         var response = given()
                 .queryParam("dateRange", "THREE_DAYS")
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();
@@ -727,7 +727,7 @@ class InsightsResourceIT {
         var response = given()
                 .queryParam("dateRange", "ONE_WEEK")
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();
@@ -772,7 +772,7 @@ class InsightsResourceIT {
         var response = given()
                 .queryParam("dateRange", "ONE_MONTH")
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();
@@ -820,7 +820,7 @@ class InsightsResourceIT {
         var response = given()
                 .queryParam("dateRange", "THREE_MONTHS")
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();
@@ -871,7 +871,7 @@ class InsightsResourceIT {
         var response = given()
                 .queryParam("dateRange", "SIX_MONTHS")
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();
@@ -925,7 +925,7 @@ class InsightsResourceIT {
         var response = given()
                 .queryParam("dateRange", "ONE_YEAR")
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();
@@ -942,14 +942,14 @@ class InsightsResourceIT {
                   "status": 400,
                   "detail": "Invalid request parameter",
                   "errors": ["Invalid value 'FOUR_MONTHS'. Allowed values: [LAST_DAY, THREE_DAYS, ONE_WEEK, ONE_MONTH, THREE_MONTHS, SIX_MONTHS, ONE_YEAR, ALL]"],
-                  "instance": "http://localhost:8081/api/v1/insights/balances/history"
+                  "instance": "http://localhost:8081/v1/insights/balances/history"
                 }
                 """;
 
         var getResponse = given()
                 .queryParam("dateRange", "FOUR_MONTHS")
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();
@@ -1006,7 +1006,7 @@ class InsightsResourceIT {
         var response = given()
                 .queryParam("dateRange", "ALL")
                 .when()
-                .get("/api/v1/insights/balances/history")
+                .get("/v1/insights/balances/history")
                 .then()
                 .extract()
                 .response();

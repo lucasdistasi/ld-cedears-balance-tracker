@@ -31,7 +31,7 @@ class ApiExceptionHandlerTest {
         var message = "Invalid request parameter";
         var exception = new ApiException(message, Response.Status.BAD_REQUEST);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/users"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/users"));
 
         try (var response = apiExceptionHandler.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
@@ -40,7 +40,7 @@ class ApiExceptionHandlerTest {
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
             assertEquals(List.of("Invalid request parameter"), errorResponse.errors());
-            assertEquals("http://localhost:8080/api/users", errorResponse.instance());
+            assertEquals("http://localhost:8080/users", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -69,7 +69,7 @@ class ApiExceptionHandlerTest {
     void shouldHandleApiExceptionWithNullMessage() {
         var exception = new ApiException(null, Response.Status.BAD_REQUEST);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
 
         try (var response = apiExceptionHandler.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
@@ -78,7 +78,7 @@ class ApiExceptionHandlerTest {
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
             assertEquals(List.of("Unknown error"), errorResponse.errors());
-            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -87,7 +87,7 @@ class ApiExceptionHandlerTest {
     void shouldHandleApiExceptionWithEmptyMessage() {
         var exception = new ApiException("", Response.Status.BAD_REQUEST);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/api/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
 
         try (var response = apiExceptionHandler.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
@@ -96,7 +96,7 @@ class ApiExceptionHandlerTest {
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
             assertEquals(List.of("Unknown error"), errorResponse.errors());
-            assertEquals("http://localhost:8080/api/test", errorResponse.instance());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
