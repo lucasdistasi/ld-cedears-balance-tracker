@@ -22,7 +22,7 @@ public class JsonParseExceptionMapper implements ExceptionMapper<JsonParseExcept
 
     @Override
     public Response toResponse(JsonParseException exception) {
-        log.warn("A JsonParseException has occurred", exception);
+        log.info("A JsonParseException has occurred", exception);
 
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
         var errorResponse = new ErrorResponse(
@@ -39,5 +39,3 @@ public class JsonParseExceptionMapper implements ExceptionMapper<JsonParseExcept
                 .build();
     }
 }
-
-

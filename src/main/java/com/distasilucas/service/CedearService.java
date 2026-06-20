@@ -72,7 +72,7 @@ public class CedearService {
         if (result) {
             log.info("Cedear with id {} deleted", id);
         } else {
-            log.warn("Cedear with id {} not found", id);
+            log.info("Cedear with id {} not found", id);
         }
     }
 }
