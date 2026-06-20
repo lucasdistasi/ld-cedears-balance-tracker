@@ -12,10 +12,6 @@ public record BrokerRequest(
         String name
 ) {
 
-    public BrokerEntity toNewEntity() {
-        return new BrokerEntity(name);
-    }
-
     public BrokerEntity toUpdatedEntity(UUID id) {
         return new BrokerEntity(id, name);
     }
