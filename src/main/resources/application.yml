@@ -39,6 +39,7 @@ quarkus:
       name: ld-cedears-balance-tracker
     traces:
       sampler: parentbased_traceidratio
+      sampler.arg: 0.2
   smallrye-health:
     root-path: /q/health
   rest-client:

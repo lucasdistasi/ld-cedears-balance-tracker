@@ -6,6 +6,7 @@ import com.distasilucas.model.external.CedearPriceResponse;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.service.TestUtils;
+import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.ClientWebApplicationException;
 import org.junit.jupiter.api.BeforeEach;
@@ -112,6 +113,36 @@ class CedearsServiceClientTest {
         assertEquals("Unable to retrieve top 24h gainer", exception.getMessage());
         assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
+        verify(cedearsServiceApiClientMock).findTop24hGainer(tickers);
+    }
+
+    @Test
+    void shouldThrowBadGatewayWhenTop24hGainerDownstreamServerError() {
+        var tickers = List.of("SPY");
+        var clientException = new ClientWebApplicationException(Response.status(500).build());
+
+        when(cedearsServiceApiClientMock.findTop24hGainer(tickers)).thenThrow(clientException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findTop24hGainer(tickers));
+
+        assertEquals("Unable to retrieve top 24h gainer", exception.getMessage());
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
+        verify(cedearsServiceApiClientMock).findTop24hGainer(tickers);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenTop24hGainerProcessingException() {
+        var tickers = List.of("SPY");
+        var processingException = new ProcessingException("Connection refused");
+
+        when(cedearsServiceApiClientMock.findTop24hGainer(tickers)).thenThrow(processingException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findTop24hGainer(tickers));
+
+        assertEquals("Unable to retrieve top 24h gainer", exception.getMessage());
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(ProcessingException.class, exception.getCause());
         verify(cedearsServiceApiClientMock).findTop24hGainer(tickers);
     }
 

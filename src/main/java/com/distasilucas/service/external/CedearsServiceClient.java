@@ -8,6 +8,7 @@ import com.distasilucas.model.external.CedearTopGainerResponse;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -56,8 +57,15 @@ public class CedearsServiceClient {
         try {
             return cedearsServiceApiClient.findTop24hGainer(tickers);
         } catch (ClientWebApplicationException ex) {
-            var statusCode = Response.Status.fromStatusCode(ex.getResponse().getStatus());
-            throw new ApiException("Unable to retrieve top 24h gainer", statusCode, ex);
+            var statusCode = ex.getResponse().getStatus();
+            var status = Response.Status.fromStatusCode(statusCode);
+            var resolvedStatus = status != null && status.getFamily() == Response.Status.Family.SERVER_ERROR
+                    ? Response.Status.BAD_GATEWAY
+                    : status;
+
+            throw new ApiException("Unable to retrieve top 24h gainer", resolvedStatus, ex);
+        } catch (ProcessingException ex) {
+            throw new ApiException("Unable to retrieve top 24h gainer", Response.Status.BAD_GATEWAY, ex);
         } catch (Exception ex) {
             throw new ApiException("Unable to retrieve top 24h gainer", Response.Status.INTERNAL_SERVER_ERROR, ex);
         }
