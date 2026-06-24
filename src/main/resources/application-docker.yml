@@ -14,7 +14,7 @@ quarkus:
       jvm: true
   otel:
     sdk:
-      disabled: ${OTEL_SDK_DISABLED:true}
+      disabled: ${OTEL_SDK_DISABLED:false}
     service:
       name: ld-cedears-balance-tracker
     exporter:
@@ -26,7 +26,7 @@ quarkus:
 
 cedears-service-client:
   mp-rest:
-    url: "http://cedears-service:8054"
+    url: ${CEDEAR_SERVICE_URL:http://cedears-service:8080}
     connectTimeout: 5000
     readTimeout: 5000
 
