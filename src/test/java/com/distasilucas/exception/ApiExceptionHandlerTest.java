@@ -100,4 +100,40 @@ class ApiExceptionHandlerTest {
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
+
+    @Test
+    void shouldHandleServerErrorApiExceptionWithInternalServerErrorStatus() {
+        var exception = new ApiException("Unexpected server error", Response.Status.INTERNAL_SERVER_ERROR);
+
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
+
+        try (var response = apiExceptionHandler.toResponse(exception)) {
+            var errorResponse = (ErrorResponse) response.getEntity();
+
+            assertEquals("Internal Server Error", errorResponse.title());
+            assertEquals(500, errorResponse.status());
+            assertNull(errorResponse.detail());
+            assertEquals(List.of("Unexpected server error"), errorResponse.errors());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
+            assertInstanceOf(ErrorResponse.class, response.getEntity());
+        }
+    }
+
+    @Test
+    void shouldHandleServerErrorApiExceptionWithBadGatewayStatus() {
+        var exception = new ApiException("Downstream unavailable", Response.Status.BAD_GATEWAY);
+
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
+
+        try (var response = apiExceptionHandler.toResponse(exception)) {
+            var errorResponse = (ErrorResponse) response.getEntity();
+
+            assertEquals("Bad Gateway", errorResponse.title());
+            assertEquals(502, errorResponse.status());
+            assertNull(errorResponse.detail());
+            assertEquals(List.of("Downstream unavailable"), errorResponse.errors());
+            assertEquals("http://localhost:8080/test", errorResponse.instance());
+            assertInstanceOf(ErrorResponse.class, response.getEntity());
+        }
+    }
 }
