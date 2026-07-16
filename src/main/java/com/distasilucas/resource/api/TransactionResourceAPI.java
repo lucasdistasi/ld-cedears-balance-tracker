@@ -66,7 +66,7 @@ public interface TransactionResourceAPI {
                                       "status": 400,
                                       "detail": "Validation failed for request parameters or path variables",
                                       "errors": ["Ticker cannot be blank", "Quantity must be a positive number"],
-                                      "instance": "http://localhost:8080/v1/transactions"
+                                      "instance": "http://localhost:8055/v1/transactions"
                                     }
                                     """
                     )
@@ -85,7 +85,7 @@ public interface TransactionResourceAPI {
                                       "title": "Resource not found",
                                       "status": 404,
                                       "detail": "Broker with id [d290f1ee-6c54-4b01-90e6-d701748f0851] not found",
-                                      "instance": "http://localhost:8080/v1/transactions"
+                                      "instance": "http://localhost:8055/v1/transactions"
                                     }
                                     """
                     )
@@ -104,7 +104,7 @@ public interface TransactionResourceAPI {
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "An unexpected error occurred",
-                                      "instance": "http://localhost:8080/v1/transactions"
+                                      "instance": "http://localhost:8055/v1/transactions"
                                     }
                                     """
                     )

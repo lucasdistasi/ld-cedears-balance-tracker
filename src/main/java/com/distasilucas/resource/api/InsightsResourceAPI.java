@@ -98,7 +98,7 @@ public interface InsightsResourceAPI {
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "An unexpected error occurred",
-                                      "instance": "http://localhost:8080/v1/insights/cedears"
+                                      "instance": "http://localhost:8055/v1/insights/cedears"
                                     }
                                     """
                     )
@@ -149,7 +149,7 @@ public interface InsightsResourceAPI {
                                       "title": "Not Found",
                                       "status": 404,
                                       "detail": "No prices found for provided tickers",
-                                      "instance": "http://localhost:8080/v1/insights/balance"
+                                      "instance": "http://localhost:8055/v1/insights/balance"
                                     }
                                     """
                     )
@@ -168,7 +168,7 @@ public interface InsightsResourceAPI {
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "An unexpected error occurred",
-                                      "instance": "http://localhost:8080/v1/insights/balance"
+                                      "instance": "http://localhost:8055/v1/insights/balance"
                                     }
                                     """
                     )
@@ -221,7 +221,7 @@ public interface InsightsResourceAPI {
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "An unexpected error occurred",
-                                      "instance": "http://localhost:8080/v1/insights/gainer"
+                                      "instance": "http://localhost:8055/v1/insights/gainer"
                                     }
                                     """
                     )
@@ -281,7 +281,7 @@ public interface InsightsResourceAPI {
                                       "status": 400,
                                       "detail": "Invalid request parameter",
                                       "errors": ["Invalid currency value 'GBP'. Allowed values: [ARS, USD]"],
-                                      "instance": "http://localhost:8080/v1/insights/top-cedears"
+                                      "instance": "http://localhost:8055/v1/insights/top-cedears"
                                     }
                                     """
                     )
@@ -300,7 +300,7 @@ public interface InsightsResourceAPI {
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "An unexpected error occurred",
-                                      "instance": "http://localhost:8080/v1/insights/top-cedears"
+                                      "instance": "http://localhost:8055/v1/insights/top-cedears"
                                     }
                                     """
                     )
@@ -374,7 +374,7 @@ public interface InsightsResourceAPI {
                                       "title": "Not Found",
                                       "status": 404,
                                       "errors": ["Cedear with ticker [XYZ] not found"],
-                                      "instance": "http://localhost:8080/v1/insights/cedears/XYZ"
+                                      "instance": "http://localhost:8055/v1/insights/cedears/XYZ"
                                     }
                                     """
                     )
@@ -393,7 +393,7 @@ public interface InsightsResourceAPI {
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "An unexpected error occurred",
-                                      "instance": "http://localhost:8080/v1/insights/cedears/SPY"
+                                      "instance": "http://localhost:8055/v1/insights/cedears/SPY"
                                     }
                                     """
                     )
@@ -472,7 +472,7 @@ public interface InsightsResourceAPI {
                                   "status": 400,
                                   "detail": "Invalid request parameter",
                                   "errors": ["Invalid dateRange value 'INVALID'. Allowed values: [LAST_DAY, THREE_DAYS, ONE_WEEK, ONE_MONTH, THREE_MONTHS, SIX_MONTHS, ONE_YEAR]"],
-                                  "instance": "http://localhost:8080/v1/insights/balances/history"
+                                  "instance": "http://localhost:8055/v1/insights/balances/history"
                                 }
                                 """
                     )
@@ -491,7 +491,7 @@ public interface InsightsResourceAPI {
                                   "title": "Unexpected error",
                                   "status": 500,
                                   "detail": "An unexpected error occurred",
-                                  "instance": "http://localhost:8080/v1/insights/balances/history"
+                                  "instance": "http://localhost:8055/v1/insights/balances/history"
                                 }
                                 """
                     )
