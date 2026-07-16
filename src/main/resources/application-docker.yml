@@ -30,6 +30,11 @@ cedears-service-client:
     connectTimeout: 5000
     readTimeout: 5000
 
+scheduler:
+  date-balance:
+    every: ${SCHEDULER_DATE_BALANCE_EVERY:20m}
+    delayed: ${SCHEDULER_DATE_BALANCE_DELAYED:10s}
+
 mp:
   messaging:
     connector:
