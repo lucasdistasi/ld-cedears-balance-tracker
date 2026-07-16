@@ -24,7 +24,7 @@ public class DateBalanceScheduler {
     private final DateBalanceService dateBalanceService;
     private final CedearsServiceClient cedearsServiceClient;
 
-    @Scheduled(every = "30m", delayed = "10s")
+    @Scheduled(every = "${scheduler.date-balance.every}", delayed = "${scheduler.date-balance.delayed}")
     public void run() {
         log.info("Running cron to upsert date balance");
         var userCedears = cedearService.findAll();

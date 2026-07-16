@@ -63,3 +63,8 @@ mp:
 
 app:
   timezone: ${APP_TIMEZONE:UTC}
+
+scheduler:
+  date-balance:
+    every: "30m"
+    delayed: "10s"
