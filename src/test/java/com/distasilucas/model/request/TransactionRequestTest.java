@@ -62,6 +62,48 @@ class TransactionRequestTest {
         assertFalse(request.isTaxesValid());
     }
 
+    @Test
+    void shouldReturnTrueWhenTaxesDigitsIsNull() {
+        var request = createRequestWithTaxes(null);
+
+        assertTrue(request.isTaxesDigitsValid());
+    }
+
+    @Test
+    void shouldReturnTrueWhenTaxesDigitsIsEmpty() {
+        var request = createRequestWithTaxes(Collections.emptyMap());
+
+        assertTrue(request.isTaxesDigitsValid());
+    }
+
+    @Test
+    void shouldReturnTrueWhenTaxesDigitsAreValid() {
+        var taxes = Map.of(
+                "tax1", new BigDecimal("999999999999"),
+                "tax2", new BigDecimal("999999999999.99"),
+                "tax3", BigDecimal.ZERO
+        );
+        var request = createRequestWithTaxes(taxes);
+
+        assertTrue(request.isTaxesDigitsValid());
+    }
+
+    @Test
+    void shouldReturnFalseWhenTaxesIntegerPartExceedsLimit() {
+        var taxes = Map.of("tax1", new BigDecimal("1000000000000"));
+        var request = createRequestWithTaxes(taxes);
+
+        assertFalse(request.isTaxesDigitsValid());
+    }
+
+    @Test
+    void shouldReturnFalseWhenTaxesFractionPartExceedsLimit() {
+        var taxes = Map.of("tax1", new BigDecimal("0.001"));
+        var request = createRequestWithTaxes(taxes);
+
+        assertFalse(request.isTaxesDigitsValid());
+    }
+
     private TransactionRequest createRequestWithTaxes(Map<String, BigDecimal> taxes) {
         return new TransactionRequest(
                 "TICKER",

@@ -336,6 +336,157 @@ class TransactionResourceIT {
     }
 
     @Test
+    void shouldReturnBadRequestWhenQuantityExceedsDigitsLimit() throws Exception {
+        var requestBody = """
+                {
+                  "ticker": "SPY",
+                  "quantity": 9999999999999,
+                  "type": "BUY",
+                  "subtotal": 100.00,
+                  "brokerId": "00000000-0000-0000-0000-000000000001",
+                  "date": "2020-01-01T10:00:00"
+                }
+                """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Quantity must have at most 12 digits"
+                  ],
+                  "instance": "http://localhost:8081/v1/transactions"
+                }
+                """;
+
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .post(TRANSACTIONS_PATH)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenQuantityExceedsLongMaxValue() throws Exception {
+        var requestBody = """
+                {
+                  "ticker": "SPY",
+                  "quantity": 99999999999999999999999999999999,
+                  "type": "BUY",
+                  "subtotal": 100.00,
+                  "brokerId": "00000000-0000-0000-0000-000000000001",
+                  "date": "2020-01-01T10:00:00"
+                }
+                """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "The request could not be processed due to invalid data",
+                  "errors": [
+                    "Invalid value for field 'quantity'"
+                  ],
+                  "instance": "http://localhost:8081/v1/transactions"
+                }
+                """;
+
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .post(TRANSACTIONS_PATH)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSubtotalExceedsDigitsLimit() throws Exception {
+        var requestBody = """
+                {
+                  "ticker": "SPY",
+                  "quantity": 10,
+                  "type": "BUY",
+                  "subtotal": 99999999999999.99,
+                  "brokerId": "00000000-0000-0000-0000-000000000001",
+                  "date": "2020-01-01T10:00:00"
+                }
+                """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Subtotal must have at most 12 integer digits and 2 fraction digits"
+                  ],
+                  "instance": "http://localhost:8081/v1/transactions"
+                }
+                """;
+
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .post(TRANSACTIONS_PATH)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenTaxExceedsDigitsLimit() throws Exception {
+        var requestBody = """
+                {
+                  "ticker": "SPY",
+                  "quantity": 10,
+                  "type": "BUY",
+                  "subtotal": 100.00,
+                  "taxes": {
+                    "tax": 9999999999999.99
+                  },
+                  "brokerId": "00000000-0000-0000-0000-000000000001",
+                  "date": "2020-01-01T10:00:00"
+                }
+                """;
+        var expectedJson = """
+                {
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Each tax value must have at most 12 integer digits and 2 fraction digits"
+                  ],
+                  "instance": "http://localhost:8081/v1/transactions"
+                }
+                """;
+
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .post(TRANSACTIONS_PATH)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
+    }
+
+    @Test
     void shouldReturnBadRequestWhenTypeIsNull() throws Exception {
         var requestBody = """
                 {
@@ -477,7 +628,8 @@ class TransactionResourceIT {
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
                   "errors": [
-                    "Subtotal must be at least 0.01"
+                    "Subtotal must be at least 0.01",
+                    "Subtotal must have at most 12 integer digits and 2 fraction digits"
                   ],
                   "instance": "http://localhost:8081/v1/transactions"
                 }

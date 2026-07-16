@@ -4,6 +4,7 @@ import com.distasilucas.model.TransactionEvent;
 import com.distasilucas.model.TransactionType;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
@@ -24,6 +25,7 @@ public record TransactionRequest(
 
         @NotNull(message = "Quantity cannot be null")
         @Positive(message = "Quantity must be a positive number")
+        @Digits(integer = 12, fraction = 0, message = "Quantity must have at most {integer} digits")
         Long quantity,
 
         @NotNull(message = "Transaction type cannot be null")
@@ -31,6 +33,7 @@ public record TransactionRequest(
 
         @NotNull(message = "Subtotal cannot be null")
         @DecimalMin(value = "0.01", message = "Subtotal must be at least 0.01")
+        @Digits(integer = 12, fraction = 2, message = "Subtotal must have at most {integer} integer digits and {fraction} fraction digits")
         BigDecimal subtotal,
 
         Map<String, BigDecimal> taxes,
@@ -46,6 +49,20 @@ public record TransactionRequest(
     @AssertTrue(message = "All tax values must be positive")
     public boolean isTaxesValid() {
         return taxes == null || taxes.values().stream().allMatch(v -> v != null && v.compareTo(BigDecimal.ZERO) > 0);
+    }
+
+    @AssertTrue(message = "Each tax value must have at most 12 integer digits and 2 fraction digits")
+    public boolean isTaxesDigitsValid() {
+        if (taxes == null) return true;
+
+        return taxes.values().stream().allMatch(v -> {
+            if (v == null) return false;
+            var plain = v.abs().stripTrailingZeros().toPlainString();
+            var dotIndex = plain.indexOf('.');
+            var integerPartLength = dotIndex == -1 ? plain.length() : dotIndex;
+            var fractionPartLength = dotIndex == -1 ? 0 : plain.length() - dotIndex - 1;
+            return integerPartLength <= 12 && fractionPartLength <= 2;
+        });
     }
 
     public TransactionEvent toTransactionEvent(String brokerName) {
