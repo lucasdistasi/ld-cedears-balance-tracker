@@ -10,6 +10,24 @@ quarkus:
       find-broker-by-id-cache:
         maximum-size: 100
       find-all-brokers-cache:
+      insights-all-cedears-cache:
+        expire-after-write: 10m
+        maximum-size: 1
+      insights-balance-summary-cache:
+        expire-after-write: 10m
+        maximum-size: 1
+      insights-top-gainer-cache:
+        expire-after-write: 10m
+        maximum-size: 1
+      insights-top-cedears-cache:
+        expire-after-write: 10m
+        maximum-size: 2
+      insights-cedear-details-cache:
+        expire-after-write: 10m
+        maximum-size: 100
+      insights-historical-balance-cache:
+        expire-after-write: 30m
+        maximum-size: 7
   datasource:
     db-kind: postgresql
     username: ${POSTGRES_USER:postgres}

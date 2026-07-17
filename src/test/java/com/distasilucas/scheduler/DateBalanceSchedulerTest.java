@@ -3,6 +3,7 @@ package com.distasilucas.scheduler;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.Price;
+import com.distasilucas.service.CacheService;
 import com.distasilucas.service.CedearService;
 import com.distasilucas.service.DateBalanceService;
 import com.distasilucas.service.InsightsService;
@@ -41,11 +42,14 @@ class DateBalanceSchedulerTest {
     @Mock
     private CedearsServiceClient cedearsServiceClientMock;
 
+    @Mock
+    private CacheService cacheServiceMock;
+
     private DateBalanceScheduler dateBalanceScheduler;
 
     @BeforeEach
     void setUp() {
-        dateBalanceScheduler = new DateBalanceScheduler(cedearService, insightsServiceMock, dateBalanceServiceMock, cedearsServiceClientMock);
+        dateBalanceScheduler = new DateBalanceScheduler(cedearService, insightsServiceMock, dateBalanceServiceMock, cedearsServiceClientMock, cacheServiceMock);
     }
 
     @Test

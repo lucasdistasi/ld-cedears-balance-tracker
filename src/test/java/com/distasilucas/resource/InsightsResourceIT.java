@@ -74,6 +74,7 @@ class InsightsResourceIT {
             dateBalanceRepository.deleteAll();
         });
         cacheService.invalidateAllBrokersCache();
+        cacheService.invalidateAllInsightsCaches();
     }
 
     @Test

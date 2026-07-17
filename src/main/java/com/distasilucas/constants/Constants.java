@@ -12,5 +12,12 @@ public class Constants {
     public static final String FIND_BROKER_BY_ID_CACHE = "find-broker-by-id-cache";
     public static final String FIND_ALL_BROKERS_CACHE = "find-all-brokers-cache";
 
+    public static final String INSIGHTS_ALL_CEDEARS_CACHE = "insights-all-cedears-cache";
+    public static final String INSIGHTS_BALANCE_SUMMARY_CACHE = "insights-balance-summary-cache";
+    public static final String INSIGHTS_TOP_GAINER_CACHE = "insights-top-gainer-cache";
+    public static final String INSIGHTS_TOP_CEDEARS_CACHE = "insights-top-cedears-cache";
+    public static final String INSIGHTS_CEDEAR_DETAILS_CACHE = "insights-cedear-details-cache";
+    public static final String INSIGHTS_HISTORICAL_BALANCE_CACHE = "insights-historical-balance-cache";
+
     public static final String CONSTRAINT_VIOLATION_DETAIL = "Validation failed for request body, request parameters or path variables";
 }
