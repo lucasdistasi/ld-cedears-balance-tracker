@@ -31,7 +31,6 @@ class BrokerResourceIT {
     @BeforeEach
     void setUp() {
         QuarkusTransaction.requiringNew().run(() -> brokerRepository.deleteAll());
-        //cacheService.invalidateAllBrokersCache();
     }
 
     @Test

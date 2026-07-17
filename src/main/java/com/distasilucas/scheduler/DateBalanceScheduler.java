@@ -2,6 +2,7 @@ package com.distasilucas.scheduler;
 
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.model.external.CedearClientResponse;
+import com.distasilucas.service.CacheService;
 import com.distasilucas.service.CedearService;
 import com.distasilucas.service.DateBalanceService;
 import com.distasilucas.service.InsightsService;
@@ -23,6 +24,7 @@ public class DateBalanceScheduler {
     private final InsightsService insightsService;
     private final DateBalanceService dateBalanceService;
     private final CedearsServiceClient cedearsServiceClient;
+    private final CacheService cacheService;
 
     @Scheduled(every = "${scheduler.date-balance.every}", delayed = "${scheduler.date-balance.delayed}")
     public void run() {
@@ -42,6 +44,7 @@ public class DateBalanceScheduler {
             var usdTotalBalance = balance.getValue();
 
             dateBalanceService.upsert(arsTotalBalance, usdTotalBalance);
+            cacheService.invalidateInsightsCachesOnDateBalanceUpdate();
         } else {
             log.info("No cedears found");
         }

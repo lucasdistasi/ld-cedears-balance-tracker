@@ -26,6 +26,7 @@ public class TransactionService {
 
     private final CedearService cedearService;
     private final BrokerService brokerService;
+    private final CacheService cacheService;
     private final CedearsServiceClient cedearsServiceClient;
     private final KafkaService kafkaService;
 
@@ -47,6 +48,7 @@ public class TransactionService {
 
         var transactionEvent = transactionRequest.toTransactionEvent(brokerEntity.getName());
         kafkaService.sendEvent(transactionEvent);
+        cacheService.invalidateInsightsCachesOnTransaction(transactionRequest.ticker());
     }
 
     private void sellCedear(Optional<CedearEntity> optionalCedearEntity, TransactionRequest transactionRequest) {

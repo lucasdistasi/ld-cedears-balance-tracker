@@ -20,10 +20,18 @@ import com.distasilucas.model.response.insights.LastDayMoneyChange;
 import com.distasilucas.model.response.insights.LastDayPercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
+import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
+
+import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_CEDEAR_DETAILS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_HISTORICAL_BALANCE_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_TOP_CEDEARS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_TOP_GAINER_CACHE;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -67,6 +75,7 @@ public class InsightsService {
         this.clock = clock;
     }
 
+    @CacheResult(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)
     public List<CedearsInsightsResponse> retrieveAllCedearsInsights() {
         log.info("Retrieving all cedears insights");
         var cedears = cedearService.findAll();
@@ -127,6 +136,7 @@ public class InsightsService {
         return new AbstractMap.SimpleImmutableEntry<>(arsTotalBalance, usdTotalBalance);
     }
 
+    @CacheResult(cacheName = INSIGHTS_BALANCE_SUMMARY_CACHE)
     public BalanceSummaryResponse retrieveBalanceSummary() {
         log.info("Retrieving balance summary");
 
@@ -176,6 +186,7 @@ public class InsightsService {
         return new BalanceSummaryResponse(totalBalanceResponse, lastDayChange, lastDayMoneyChange);
     }
 
+    @CacheResult(cacheName = INSIGHTS_TOP_GAINER_CACHE)
     public Optional<CedearTopGainerResponse> findTop24hGainer() {
         log.info("Retrieving top 24h gainer for owned cedears");
 
@@ -192,6 +203,7 @@ public class InsightsService {
         return Optional.of(cedearsServiceClient.findTop24hGainer(tickers));
     }
 
+    @CacheResult(cacheName = INSIGHTS_TOP_CEDEARS_CACHE)
     public List<TopCedearResponse> retrieveTopCedears(Currency currency) {
         log.info("Retrieving top cedears by {} balance", currency);
 
@@ -262,6 +274,7 @@ public class InsightsService {
         return result;
     }
 
+    @CacheResult(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
     public CedearDetailsResponse retrieveCedearDetails(String ticker) {
         log.info("Retrieving cedear details for ticker {}", ticker);
 
@@ -319,6 +332,7 @@ public class InsightsService {
         return new CedearDetailsResponse(cedearDetails, new Balance(totalArs, totalUsd), brokers);
     }
 
+    @CacheResult(cacheName = INSIGHTS_HISTORICAL_BALANCE_CACHE)
     public Optional<HistoricalBalanceResponse> retrieveHistoricalBalances(DateRange dateRange) {
         log.info("Retrieving historical balances for range {}", dateRange);
 

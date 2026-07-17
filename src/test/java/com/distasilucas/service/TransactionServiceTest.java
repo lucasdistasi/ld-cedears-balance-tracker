@@ -44,11 +44,14 @@ class TransactionServiceTest {
     @Mock
     private KafkaService kafkaServiceMock;
 
+    @Mock
+    private CacheService cacheServiceMock;
+
     private TransactionService transactionService;
 
     @BeforeEach
     void setUp() {
-        transactionService = new TransactionService(cedearServiceMock, brokerServiceMock, cedearsServiceClientMock, kafkaServiceMock);
+        transactionService = new TransactionService(cedearServiceMock, brokerServiceMock, cacheServiceMock, cedearsServiceClientMock, kafkaServiceMock);
     }
 
     @Test
