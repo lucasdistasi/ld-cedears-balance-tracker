@@ -300,8 +300,8 @@ class BrokerResourceIT {
                 """;
         var expectedJson = """
                 {
-                  "title": "Bad Request",
-                  "status": 400,
+                  "title": "Conflict",
+                  "status": 409,
                   "errors": [
                     "Broker with name Balanz already exists"
                   ],
@@ -326,7 +326,7 @@ class BrokerResourceIT {
                 .extract()
                 .response();
 
-        assertEquals(400, postResponse.statusCode());
+        assertEquals(409, postResponse.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -467,8 +467,8 @@ class BrokerResourceIT {
         var balanzId = objectMapper.readTree(balanzPostResponse.asString()).get("id").asText();
         var expectedJson = """
                 {
-                  "title": "Bad Request",
-                  "status": 400,
+                  "title": "Conflict",
+                  "status": 409,
                   "errors": [
                     "Broker with name IOL already exists"
                   ],
@@ -490,7 +490,7 @@ class BrokerResourceIT {
                 .extract()
                 .response();
 
-        assertEquals(400, putResponse.statusCode());
+        assertEquals(409, putResponse.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
     }
 

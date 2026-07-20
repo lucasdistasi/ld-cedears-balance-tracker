@@ -20,7 +20,7 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
 
         if (exists.isPresent()) {
             var message = String.format("Broker with name %s already exists", name);
-            throw new ApiException(message, Response.Status.BAD_REQUEST);
+            throw new ApiException(message, Response.Status.CONFLICT);
         }
     }
 
