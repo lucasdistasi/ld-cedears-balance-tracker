@@ -6,10 +6,6 @@ import com.distasilucas.resource.api.BrokerResourceAPI;
 import com.distasilucas.service.BrokerService;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
-import jakarta.ws.rs.DELETE;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.PUT;
-import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +40,7 @@ public class BrokerResource implements BrokerResourceAPI {
         return Response.ok(response).build();
     }
 
-    @POST
+    @Override
     public Response save(@Valid BrokerRequest brokerRequest) {
         var brokerEntity = brokerService.save(brokerRequest);
         var response = brokerEntity.toResponse();
@@ -54,8 +50,7 @@ public class BrokerResource implements BrokerResourceAPI {
                 .build();
     }
 
-    @PUT
-    @Path("/{id}")
+    @Override
     public Response update(
             @PathParam("id")
             @UUID(message = "id must be a valid UUID")
@@ -69,8 +64,7 @@ public class BrokerResource implements BrokerResourceAPI {
         return Response.ok(response).build();
     }
 
-    @DELETE
-    @Path("/{id}")
+    @Override
     public Response delete(@PathParam("id") @UUID(message = "id must be a valid UUID") String id) {
         brokerService.deleteById(java.util.UUID.fromString(id));
 
