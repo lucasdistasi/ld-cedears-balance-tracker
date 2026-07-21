@@ -1,9 +1,14 @@
 package com.distasilucas.resource.api;
 
+import com.distasilucas.model.request.BrokerRequest;
 import com.distasilucas.model.response.BrokerResponse;
 import com.distasilucas.model.response.ErrorResponse;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -14,6 +19,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.ExampleObject;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.hibernate.validator.constraints.UUID;
@@ -144,4 +150,264 @@ public interface BrokerResourceAPI {
     )
     @GET
     Response findAll();
+
+    @Operation(summary = "Save a broker")
+    @RequestBody(
+            description = "Broker payload to create",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = BrokerRequest.class),
+                    examples = @ExampleObject(
+                            name = "Save broker",
+                            value = """
+                                    {
+                                      "name": "Balanz"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "201",
+            description = "Broker created successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = BrokerResponse.class),
+                    examples = @ExampleObject(
+                            name = "Broker created",
+                            value = """
+                                    {
+                                      "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+                                      "name": "Balanz"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "400",
+            description = "Invalid request — validation failed",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Validation error",
+                            value = """
+                                    {
+                                      "title": "Invalid data",
+                                      "status": 400,
+                                      "detail": "Validation failed for request parameters or path variables",
+                                      "errors": ["Broker name must not be empty"],
+                                      "instance": "http://localhost:8055/v1/brokers"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "409",
+            description = "Broker name already exists",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Conflict",
+                            value = """
+                                    {
+                                      "title": "Conflict",
+                                      "status": 409,
+                                      "detail": "Broker with name [Balanz] already exists",
+                                      "instance": "http://localhost:8055/v1/brokers"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8055/v1/brokers"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @POST
+    Response save(@Valid BrokerRequest brokerRequest);
+
+    @Operation(summary = "Update a broker")
+    @APIResponse(
+            responseCode = "200",
+            description = "Broker updated successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = BrokerResponse.class),
+                    examples = @ExampleObject(
+                            name = "Broker updated",
+                            value = """
+                                    {
+                                      "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+                                      "name": "Balanz"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "400",
+            description = "Invalid request — validation failed",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Validation error",
+                            value = """
+                                    {
+                                      "title": "Invalid data",
+                                      "status": 400,
+                                      "detail": "Validation failed for request parameters or path variables",
+                                      "errors": ["id must be a valid UUID", "Broker name must be between 1 and 32 characters"],
+                                      "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Broker not found",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Broker not found",
+                            value = """
+                                    {
+                                      "title": "Resource not found",
+                                      "status": 404,
+                                      "detail": "Broker with id [d290f1ee-6c54-4b01-90e6-d701748f0851] not found",
+                                      "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "409",
+            description = "Broker name already exists",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Conflict",
+                            value = """
+                                    {
+                                      "title": "Conflict",
+                                      "status": 409,
+                                      "detail": "Broker with name [Balanz] already exists",
+                                      "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @PUT
+    @Path("/{id}")
+    Response update(
+            @PathParam("id")
+            @UUID(message = "id must be a valid UUID")
+            @Parameter(
+                    description = "UUID of the broker to update",
+                    example = "d290f1ee-6c54-4b01-90e6-d701748f0851",
+                    required = true
+            )
+            String id,
+            @Valid BrokerRequest brokerRequest
+    );
+
+    @Operation(summary = "Delete a broker by ID")
+    @APIResponse(
+            responseCode = "204",
+            description = "Broker deleted successfully"
+    )
+    @APIResponse(
+            responseCode = "400",
+            description = "Bad Request",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Invalid UUID",
+                            value = """
+                                    {
+                                      "title": "Invalid data",
+                                      "status": 400,
+                                      "detail": "Validation failed for request parameters or path variables",
+                                      "errors": ["id must be a valid UUID"],
+                                      "instance": "http://localhost:8055/v1/brokers/invalid-id"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @DELETE
+    @Path("/{id}")
+    Response delete(
+            @PathParam("id")
+            @UUID(message = "id must be a valid UUID")
+            @Parameter(
+                    description = "UUID of the broker to delete",
+                    example = "d290f1ee-6c54-4b01-90e6-d701748f0851",
+                    required = true
+            )
+            String id
+    );
 }
