@@ -232,8 +232,8 @@ class InsightsServiceTest {
 
     @Test
     void shouldReturnTopGainerForOwnedCedears() {
-        var arsGainer = new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25"));
-        var usdGainer = new CedearSummaryResponse("AAPL", new BigDecimal("33"), new BigDecimal("0.75"));
+        var arsGainer = new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25"), new BigDecimal("625"));
+        var usdGainer = new CedearSummaryResponse("AAPL", new BigDecimal("33"), new BigDecimal("0.75"), new BigDecimal("0.25"));
         var topGainer = new CedearTopGainerResponse(arsGainer, usdGainer);
 
         when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
