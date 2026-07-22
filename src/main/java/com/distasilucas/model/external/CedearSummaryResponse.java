@@ -5,7 +5,8 @@ import java.math.BigDecimal;
 public record CedearSummaryResponse(
         String ticker,
         BigDecimal price,
-        BigDecimal lastDayChange
+        BigDecimal percentageLastDayChange,
+        BigDecimal netLastDayChange
 ) {
 }
 

@@ -192,12 +192,14 @@ public interface InsightsResourceAPI {
                                       "arsGainer": {
                                         "ticker": "SPY",
                                         "price": 50000,
-                                        "lastDayChange": 1.25
+                                        "percentageLastDayChange": 1.25,
+                                        "netLastDayChange": 625
                                       },
                                       "usdGainer": {
                                         "ticker": "AAPL",
                                         "price": 33,
-                                        "lastDayChange": 0.75
+                                        "percentageLastDayChange": 0.75,
+                                        "netLastDayChange": 0.25
                                       }
                                     }
                                     """

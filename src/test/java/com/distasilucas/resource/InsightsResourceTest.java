@@ -104,8 +104,8 @@ class InsightsResourceTest {
     @Test
     void shouldReturnOkWithTop24hGainerWhenGainerIsPresent() {
         var expectedResponse = new CedearTopGainerResponse(
-                new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25")),
-                new CedearSummaryResponse("SPY", new BigDecimal("33"), new BigDecimal("0.75"))
+                new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25"), new BigDecimal("625")),
+                new CedearSummaryResponse("SPY", new BigDecimal("33"), new BigDecimal("0.75"), new BigDecimal("0.25"))
         );
 
         when(insightsService.findTop24hGainer()).thenReturn(Optional.of(expectedResponse));

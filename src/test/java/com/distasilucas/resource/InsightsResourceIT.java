@@ -221,8 +221,8 @@ class InsightsResourceIT {
         });
 
         var topGainer = new CedearTopGainerResponse(
-                new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25")),
-                new CedearSummaryResponse("AAPL", new BigDecimal("33"), new BigDecimal("0.75"))
+                new CedearSummaryResponse("SPY", new BigDecimal("50000"), new BigDecimal("1.25"), new BigDecimal("625")),
+                new CedearSummaryResponse("AAPL", new BigDecimal("33"), new BigDecimal("0.75"), new BigDecimal("0.25"))
         );
         when(cedearsServiceClient.findTop24hGainer(anyList())).thenReturn(topGainer);
 
@@ -231,12 +231,14 @@ class InsightsResourceIT {
                   "arsGainer": {
                     "ticker": "SPY",
                     "price": 50000,
-                    "lastDayChange": 1.25
+                    "percentageLastDayChange": 1.25,
+                    "netLastDayChange": 625
                   },
                   "usdGainer": {
                     "ticker": "AAPL",
                     "price": 33,
-                    "lastDayChange": 0.75
+                    "percentageLastDayChange": 0.75,
+                    "netLastDayChange": 0.25
                   }
                 }
                 """;
