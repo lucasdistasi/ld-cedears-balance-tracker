@@ -365,6 +365,97 @@ class InsightsServiceTest {
     }
 
     @Test
+    void shouldReturnEmptyListWhenNoOwnedCedearsForBrokerDistribution() {
+        when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
+
+        var result = insightsService.retrieveBrokerBalanceDistribution(Currency.ARS);
+
+        assertTrue(result.isEmpty());
+        verify(cedearServiceMock).findAll();
+        verifyNoInteractions(cedearsClientMock, dateBalanceServiceMock);
+    }
+
+    @Test
+    void shouldReturnBrokerBalanceDistributionOrderedByArsBalance() {
+        // Balanz:  SPY qty=20, ars=50000 → 1000000.00 (66.67%)
+        // IOL:     SPY qty=10, ars=50000 → 500000.00  (33.33%) [same ticker, same price]
+        var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
+        var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+        var spyBalanz = new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz);
+        var spyIol = new CedearEntity(UUID.randomUUID(), "SPY", 10L, iol);
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spyBalanz, spyIol));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection()))
+                .thenReturn(Map.of("SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33"))));
+
+        var result = insightsService.retrieveBrokerBalanceDistribution(Currency.ARS);
+
+        assertEquals(2, result.size());
+        assertEquals("Balanz", result.get(0).name());
+        assertEquals("IOL", result.get(1).name());
+        assertEquals("1000000.00", result.get(0).balance());
+        assertEquals("500000.00", result.get(1).balance());
+        assertEquals(66.67, result.get(0).percentage());
+        assertEquals(33.33, result.get(1).percentage());
+    }
+
+    @Test
+    void shouldReturnBrokerBalanceDistributionByUsd() {
+        // Balanz: SPY qty=20, usd=33  → 660.00  (78.57%)
+        // IOL:    SPY qty=5,  usd=36  → 180.00  (21.43%) [same ticker but different price per test setup]
+        var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
+        var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+        var spyBalanz = new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz);
+        var spyIol = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, iol);
+        // AAPL: qty=5, usd=36 → 180.00
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spyBalanz, spyIol));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection())).thenReturn(Map.of(
+                "SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33")),
+                "AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("36"))
+        ));
+
+        var result = insightsService.retrieveBrokerBalanceDistribution(Currency.USD);
+
+        assertEquals(2, result.size());
+        assertEquals("Balanz", result.get(0).name());
+        assertEquals("IOL", result.get(1).name());
+        assertEquals("660.00", result.get(0).balance());
+        assertEquals("180.00", result.get(1).balance());
+        assertEquals(78.57, result.get(0).percentage());
+        assertEquals(21.43, result.get(1).percentage());
+    }
+
+    @Test
+    void shouldSkipCedearWithNullPriceInBrokerDistribution() {
+        // SPY has no price → skipped; only AAPL at IOL remains → 100%
+        var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+        var spy = TestUtils.cedearEntity();
+        var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, iol);
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection()))
+                .thenReturn(Map.of("AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("14"))));
+
+        var result = insightsService.retrieveBrokerBalanceDistribution(Currency.ARS);
+
+        assertEquals(1, result.size());
+        assertEquals("IOL", result.getFirst().name());
+        assertEquals(100.0, result.getFirst().percentage());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenTotalBalanceIsZeroInBrokerDistribution() {
+        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection()))
+                .thenReturn(Map.of("SPY", new CedearPriceResponse(BigDecimal.ZERO, BigDecimal.ZERO)));
+
+        var result = insightsService.retrieveBrokerBalanceDistribution(Currency.ARS);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
     void shouldThrowApiExceptionWhenCedearTickerNotFound() {
         when(cedearServiceMock.findAllByTicker("XYZ")).thenReturn(Collections.emptyList());
 

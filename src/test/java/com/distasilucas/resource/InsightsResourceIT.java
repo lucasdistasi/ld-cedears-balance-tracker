@@ -466,6 +466,135 @@ class InsightsResourceIT {
     }
 
     @Test
+    void shouldReturnOkWithBrokerDistributionInArs() throws Exception {
+        var iolId = UUID.fromString("bbbbbbbb-0000-4000-8000-000000000001");
+        QuarkusTransaction.requiringNew().run(() -> {
+            var balanz = new BrokerEntity(BROKER_ID, "Balanz");
+            brokerRepository.persist(balanz);
+            var iol = new BrokerEntity(iolId, "IOL");
+            brokerRepository.persist(iol);
+            cedearRepository.persist(new CedearEntity(CEDEAR_ID, "SPY", 20L, balanz));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "AAPL", 5L, balanz));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "QQQ", 10L, iol));
+        });
+
+        when(cedearsServiceClient.retrieveCedearPrices(anyCollection())).thenReturn(Map.of(
+                "SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33")),
+                "AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("14")),
+                "QQQ", new CedearPriceResponse(new BigDecimal("40000"), new BigDecimal("25"))
+        ));
+
+        var expectedJson = """
+                [
+                  {
+                    "name": "Balanz",
+                    "balance": "1100000.00",
+                    "percentage": 73.33
+                  },
+                  {
+                    "name": "IOL",
+                    "balance": "400000.00",
+                    "percentage": 26.67
+                  }
+                ]
+                """;
+
+        var getResponse = given()
+                .queryParam("currency", "ARS")
+                .when()
+                .get("/v1/insights/brokers")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnOkWithBrokerDistributionInUsd() throws Exception {
+        var iolId = UUID.fromString("bbbbbbbb-0000-4000-8000-000000000002");
+        QuarkusTransaction.requiringNew().run(() -> {
+            var balanz = new BrokerEntity(BROKER_ID, "Balanz");
+            brokerRepository.persist(balanz);
+            var iol = new BrokerEntity(iolId, "IOL");
+            brokerRepository.persist(iol);
+            cedearRepository.persist(new CedearEntity(CEDEAR_ID, "SPY", 20L, balanz));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "AAPL", 5L, balanz));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "QQQ", 10L, iol));
+        });
+
+        when(cedearsServiceClient.retrieveCedearPrices(anyCollection())).thenReturn(Map.of(
+                "SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33")),
+                "AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("14")),
+                "QQQ", new CedearPriceResponse(new BigDecimal("40000"), new BigDecimal("25"))
+        ));
+
+        var expectedJson = """
+                [
+                  {
+                    "name": "Balanz",
+                    "balance": "730.00",
+                    "percentage": 74.49
+                  },
+                  {
+                    "name": "IOL",
+                    "balance": "250.00",
+                    "percentage": 25.51
+                  }
+                ]
+                """;
+
+        var getResponse = given()
+                .queryParam("currency", "USD")
+                .when()
+                .get("/v1/insights/brokers")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnNoContentWhenNoCedearsForBrokerDistribution() {
+        var getResponse = given()
+                .queryParam("currency", "ARS")
+                .when()
+                .get("/v1/insights/brokers")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(204, getResponse.statusCode());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenCurrencyIsInvalidForBrokerDistribution() throws Exception {
+        var expectedJson = """
+                {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "Invalid request parameter",
+                  "errors": ["Invalid value 'GBP'. Allowed values: [ARS, USD]"],
+                  "instance": "http://localhost:8081/v1/insights/brokers"
+                }
+                """;
+
+        var getResponse = given()
+                .queryParam("currency", "GBP")
+                .when()
+                .get("/v1/insights/brokers")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
     void shouldReturnOkWithCedearDetailsForSingleBroker() throws Exception {
         QuarkusTransaction.requiringNew().run(() -> {
             var broker = new BrokerEntity(BROKER_ID, "Balanz");

@@ -25,6 +25,9 @@ quarkus:
       insights-cedear-details-cache:
         expire-after-write: 10m
         maximum-size: 100
+      insights-brokers-cache:
+        expire-after-write: 10m
+        maximum-size: 2
       insights-historical-balance-cache:
         expire-after-write: 15m
         maximum-size: 7

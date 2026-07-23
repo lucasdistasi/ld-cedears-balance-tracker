@@ -53,6 +53,14 @@ public class InsightsResource implements InsightsResourceAPI {
     }
 
     @Override
+    public Response retrieveBrokerBalanceDistribution(String currency) {
+        var currencyEnum = EnumParser.parse(currency, Currency.class);
+        var result = insightsService.retrieveBrokerBalanceDistribution(currencyEnum);
+
+        return result.isEmpty() ? Response.noContent().build() : Response.ok(result).build();
+    }
+
+    @Override
     public Response retrieveHistoricalBalances(String dateRange) {
         var range = EnumParser.parse(dateRange, DateRange.class);
 

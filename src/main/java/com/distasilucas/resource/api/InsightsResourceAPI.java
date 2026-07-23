@@ -4,6 +4,7 @@ import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.ErrorResponse;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
+import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.TopCedearResponse;
@@ -502,4 +503,78 @@ public interface InsightsResourceAPI {
     @GET
     @Path("/balances/history")
     Response retrieveHistoricalBalances(@QueryParam("dateRange") @DefaultValue("ONE_WEEK") String dateRange);
+
+    @Operation(summary = "Retrieve balance distribution among all brokers")
+    @Parameter(name = "currency", description = "Currency for balance calculation. Accepted values: ARS, USD. Defaults to ARS.")
+    @APIResponse(
+            responseCode = "200",
+            description = "Broker balance distribution retrieved successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = BrokerBalanceResponse[].class),
+                    examples = @ExampleObject(
+                            name = "Broker balance distribution",
+                            value = """
+                                    [
+                                      {
+                                        "name": "BALANZ",
+                                        "balance": "1500000.00",
+                                        "percentage": 62.5
+                                      },
+                                      {
+                                        "name": "IOL",
+                                        "balance": "900000.00",
+                                        "percentage": 37.5
+                                      }
+                                    ]
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "204",
+            description = "No owned cedears found"
+    )
+    @APIResponse(
+            responseCode = "400",
+            description = "Invalid currency value",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Bad request",
+                            value = """
+                                    {
+                                      "title": "Bad Request",
+                                      "status": 400,
+                                      "detail": "Invalid request parameter",
+                                      "errors": ["Invalid currency value 'GBP'. Allowed values: [ARS, USD]"],
+                                      "instance": "http://localhost:8055/v1/insights/brokers"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Unexpected error",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Unexpected error",
+                            value = """
+                                    {
+                                      "title": "Unexpected error",
+                                      "status": 500,
+                                      "detail": "An unexpected error occurred",
+                                      "instance": "http://localhost:8055/v1/insights/brokers"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @GET
+    @Path("/brokers")
+    Response retrieveBrokerBalanceDistribution(@QueryParam("currency") @DefaultValue("ARS") String currency);
 }

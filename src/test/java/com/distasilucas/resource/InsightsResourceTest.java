@@ -11,6 +11,7 @@ import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerHolding;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
 import com.distasilucas.model.response.insights.CedearInfo;
+import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
@@ -177,6 +178,59 @@ class InsightsResourceTest {
     @Test
     void shouldThrowApiExceptionWhenCurrencyIsInvalid() {
         var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveTopCedears("GBP"));
+
+        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
+        assertEquals("Invalid request parameter", exception.getDetail());
+    }
+
+    @Test
+    void shouldReturnOkWithBrokerDistributionWhenCurrencyIsARS() {
+        var expectedResponse = List.of(
+                new BrokerBalanceResponse("Balanz", "1000000.00", 66.67),
+                new BrokerBalanceResponse("IOL", "500000.00", 33.33)
+        );
+
+        when(insightsService.retrieveBrokerBalanceDistribution(Currency.ARS)).thenReturn(expectedResponse);
+
+        try (Response response = insightsResource.retrieveBrokerBalanceDistribution("ARS")) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).retrieveBrokerBalanceDistribution(Currency.ARS);
+    }
+
+    @Test
+    void shouldReturnOkWithBrokerDistributionWhenCurrencyIsUSD() {
+        var expectedResponse = List.of(
+                new BrokerBalanceResponse("Balanz", "660.00", 78.57),
+                new BrokerBalanceResponse("IOL", "180.00", 21.43)
+        );
+
+        when(insightsService.retrieveBrokerBalanceDistribution(Currency.USD)).thenReturn(expectedResponse);
+
+        try (Response response = insightsResource.retrieveBrokerBalanceDistribution("USD")) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).retrieveBrokerBalanceDistribution(Currency.USD);
+    }
+
+    @Test
+    void shouldReturnNoContentWhenBrokerDistributionIsEmpty() {
+        when(insightsService.retrieveBrokerBalanceDistribution(Currency.ARS)).thenReturn(Collections.emptyList());
+
+        try (Response response = insightsResource.retrieveBrokerBalanceDistribution("ARS")) {
+            assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        verify(insightsService).retrieveBrokerBalanceDistribution(Currency.ARS);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenCurrencyIsInvalidForBrokerDistribution() {
+        var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveBrokerBalanceDistribution("GBP"));
 
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
         assertEquals("Invalid request parameter", exception.getDetail());
