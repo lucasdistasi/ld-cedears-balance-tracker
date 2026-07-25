@@ -18,6 +18,7 @@ import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.LastDayMoneyChange;
 import com.distasilucas.model.response.insights.LastDayPercentageChange;
+import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
 import io.quarkus.cache.CacheResult;
@@ -31,6 +32,7 @@ import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_CEDEAR_DETAILS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_HISTORICAL_BALANCE_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_GAINER_CACHE;
 
@@ -273,6 +275,57 @@ public class InsightsService {
         }
 
         return result;
+    }
+
+    @CacheResult(cacheName = INSIGHTS_BROKERS_CACHE)
+    public List<BrokerBalanceResponse> retrieveBrokerBalanceDistribution(Currency currency) {
+        log.info("Retrieving broker balance distribution by {}", currency);
+
+        var cedears = cedearService.findAll();
+
+        if (cedears.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        var tickers = cedears.stream()
+                .map(CedearEntity::getTicker)
+                .collect(Collectors.toUnmodifiableSet());
+        var prices = cedearsServiceClient.retrieveCedearPrices(tickers);
+
+        var balances = new LinkedHashMap<String, BigDecimal>();
+        var total = BigDecimal.ZERO;
+
+        for (var cedear : cedears) {
+            var price = prices.get(cedear.getTicker());
+
+            if (price == null) {
+                log.warn("No price found for ticker {}, skipping", cedear.getTicker());
+                continue;
+            }
+
+            var priceValue = currency == Currency.ARS ? price.ars() : price.usd();
+            var balance = priceValue
+                    .multiply(BigDecimal.valueOf(cedear.getQuantity()))
+                    .setScale(2, RoundingMode.HALF_UP);
+            balances.merge(cedear.getBroker().getName(), balance, BigDecimal::add);
+            total = total.add(balance);
+        }
+
+        if (total.compareTo(BigDecimal.ZERO) == 0) {
+            return Collections.emptyList();
+        }
+
+        var finalTotal = total;
+        return balances.entrySet()
+                .stream()
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .map(entry -> {
+                    var percentage = entry.getValue()
+                            .multiply(BigDecimal.valueOf(100))
+                            .divide(finalTotal, 2, RoundingMode.HALF_UP);
+                    return new BrokerBalanceResponse(entry.getKey(), entry.getValue(), percentage);
+                })
+                .toList();
     }
 
     @CacheResult(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
