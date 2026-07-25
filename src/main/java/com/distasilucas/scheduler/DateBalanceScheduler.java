@@ -13,6 +13,7 @@ import jakarta.inject.Inject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.math.BigDecimal;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -47,6 +48,8 @@ public class DateBalanceScheduler {
             cacheService.invalidateInsightsCachesOnDateBalanceUpdate();
         } else {
             log.info("No cedears found");
+
+            dateBalanceService.upsert(BigDecimal.ZERO, BigDecimal.ZERO);
         }
     }
 }
