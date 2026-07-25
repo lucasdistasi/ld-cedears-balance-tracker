@@ -35,20 +35,38 @@ public class CedearsServiceClient {
     public CedearClientResponse findByTicker(String ticker) {
         log.info("Hitting [ld-cedears-service] to retrieve cedear with ticker {}", ticker);
 
-        CedearClientResponse cedear = cedearsServiceApiClient.findById(ticker);
+        try {
+            return cedearsServiceApiClient.findById(ticker);
+        } catch (ClientWebApplicationException ex) {
+            var statusCode = ex.getResponse().getStatus();
+            var status = Response.Status.fromStatusCode(statusCode);
+            var resolvedStatus = resolveStatus(status);
+            var message = statusCode == 404 ? String.format(CEDEAR_NOT_FOUND, ticker) : "Unable to retrieve cedear";
 
-        if (cedear == null) {
-            var message = String.format(CEDEAR_NOT_FOUND, ticker);
-            throw new ApiException(message, Response.Status.NOT_FOUND);
+            throw new ApiException(message, resolvedStatus, ex);
+        } catch (ProcessingException ex) {
+            throw new ApiException("Unable to retrieve cedear", Response.Status.BAD_GATEWAY, ex);
+        } catch (Exception ex) {
+            throw new ApiException("Unable to retrieve cedear", Response.Status.INTERNAL_SERVER_ERROR, ex);
         }
-
-        return cedear;
     }
 
     public List<CedearClientResponse> findAllByTickers(Collection<String> tickers) {
         log.info("Hitting [ld-cedears-service] to retrieve cedears with tickers {}", tickers);
 
-        return cedearsServiceApiClient.findAll(tickers);
+        try {
+            return cedearsServiceApiClient.findAll(tickers);
+        } catch (ClientWebApplicationException ex) {
+            var statusCode = ex.getResponse().getStatus();
+            var status = Response.Status.fromStatusCode(statusCode);
+            var resolvedStatus = resolveStatus(status);
+
+            throw new ApiException("Unable to retrieve cedears", resolvedStatus, ex);
+        } catch (ProcessingException ex) {
+            throw new ApiException("Unable to retrieve cedears", Response.Status.BAD_GATEWAY, ex);
+        } catch (Exception ex) {
+            throw new ApiException("Unable to retrieve cedears", Response.Status.INTERNAL_SERVER_ERROR, ex);
+        }
     }
 
     public CedearTopGainerResponse findTop24hGainer(List<String> tickers) {
@@ -59,9 +77,7 @@ public class CedearsServiceClient {
         } catch (ClientWebApplicationException ex) {
             var statusCode = ex.getResponse().getStatus();
             var status = Response.Status.fromStatusCode(statusCode);
-            var resolvedStatus = status != null && status.getFamily() == Response.Status.Family.SERVER_ERROR
-                    ? Response.Status.BAD_GATEWAY
-                    : status;
+            var resolvedStatus = resolveStatus(status);
 
             throw new ApiException("Unable to retrieve top 24h gainer", resolvedStatus, ex);
         } catch (ProcessingException ex) {
@@ -74,11 +90,33 @@ public class CedearsServiceClient {
     public Map<String, CedearPriceResponse> retrieveCedearPrices(Collection<String> tickers) {
         log.info("Hitting [ld-cedears-service] to retrieve cedear prices for tickers {}", tickers);
 
-        Map<String, CedearPriceResponse> prices = cedearsServiceApiClient.retrieveCedearPrices(tickers);
-        if (prices == null || prices.isEmpty()) {
-            throw new ApiException("No prices found for provided tickers", Response.Status.NOT_FOUND);
-        }
+        try {
+            var prices = cedearsServiceApiClient.retrieveCedearPrices(tickers);
 
-        return prices;
+            if (prices == null || prices.isEmpty()) {
+                throw new ApiException("No prices found for provided tickers", Response.Status.NOT_FOUND);
+            }
+
+            return prices;
+        } catch (ApiException ex) {
+            throw ex;
+        } catch (ClientWebApplicationException ex) {
+            var statusCode = ex.getResponse().getStatus();
+            var status = Response.Status.fromStatusCode(statusCode);
+            var resolvedStatus = resolveStatus(status);
+
+            throw new ApiException("Unable to retrieve cedear prices", resolvedStatus, ex);
+        } catch (ProcessingException ex) {
+            throw new ApiException("Unable to retrieve cedear prices", Response.Status.BAD_GATEWAY, ex);
+        } catch (Exception ex) {
+            throw new ApiException("Unable to retrieve cedear prices", Response.Status.INTERNAL_SERVER_ERROR, ex);
+        }
+    }
+
+    private static Response.Status resolveStatus(Response.Status status) {
+        if (status == null) return Response.Status.INTERNAL_SERVER_ERROR;
+        if (status.getFamily() == Response.Status.Family.SERVER_ERROR) return Response.Status.BAD_GATEWAY;
+
+        return status;
     }
 }
