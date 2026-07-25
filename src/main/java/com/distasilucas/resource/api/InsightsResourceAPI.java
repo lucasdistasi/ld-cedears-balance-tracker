@@ -97,7 +97,8 @@ public interface InsightsResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/insights/cedears"
                                     }
                                     """
@@ -167,7 +168,8 @@ public interface InsightsResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/insights/balance"
                                     }
                                     """
@@ -222,7 +224,8 @@ public interface InsightsResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/insights/gainer"
                                     }
                                     """
@@ -301,7 +304,8 @@ public interface InsightsResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/insights/top-cedears"
                                     }
                                     """
@@ -375,7 +379,7 @@ public interface InsightsResourceAPI {
                                     {
                                       "title": "Not Found",
                                       "status": 404,
-                                      "errors": ["Cedear with ticker [XYZ] not found"],
+                                      "errors": ["Cedear 'XYZ' not found"],
                                       "instance": "http://localhost:8055/v1/insights/cedears/XYZ"
                                     }
                                     """
@@ -394,7 +398,8 @@ public interface InsightsResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/insights/cedears/SPY"
                                     }
                                     """
@@ -492,7 +497,8 @@ public interface InsightsResourceAPI {
                                 {
                                   "title": "Unexpected error",
                                   "status": 500,
-                                  "detail": "An unexpected error occurred",
+                                  "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                   "instance": "http://localhost:8055/v1/insights/balances/history"
                                 }
                                 """

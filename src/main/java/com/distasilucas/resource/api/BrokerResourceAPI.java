@@ -60,7 +60,7 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Invalid data",
                                       "status": 400,
-                                      "detail": "Validation failed for request parameters or path variables",
+                                      "detail": "Validation failed for request body, request parameters or path variables",
                                       "errors": ["id must be a valid UUID"],
                                       "instance": "http://localhost:8055/v1/brokers/invalid-id"
                                     }
@@ -78,9 +78,10 @@ public interface BrokerResourceAPI {
                             name = "Broker not found",
                             value = """
                                     {
-                                      "title": "Resource not found",
+                                      "title": "Not Found",
                                       "status": 404,
-                                      "detail": "Broker with id [d290f1ee-6c54-4b01-90e6-d701748f0851] not found",
+                                      "detail": "Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found",
+                                      "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],
                                       "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
                                     }
                                     """
@@ -99,7 +100,8 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
                                     }
                                     """
@@ -196,7 +198,7 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Invalid data",
                                       "status": 400,
-                                      "detail": "Validation failed for request parameters or path variables",
+                                      "detail": "Validation failed for request body, request parameters or path variables",
                                       "errors": ["Broker name must not be empty"],
                                       "instance": "http://localhost:8055/v1/brokers"
                                     }
@@ -216,7 +218,7 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Conflict",
                                       "status": 409,
-                                      "detail": "Broker with name [Balanz] already exists",
+                                      "errors": ["Broker with name Balanz already exists"],
                                       "instance": "http://localhost:8055/v1/brokers"
                                     }
                                     """
@@ -235,7 +237,8 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/brokers"
                                     }
                                     """
@@ -275,7 +278,7 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Invalid data",
                                       "status": 400,
-                                      "detail": "Validation failed for request parameters or path variables",
+                                      "detail": "Validation failed for request body, request parameters or path variables",
                                       "errors": ["id must be a valid UUID", "Broker name must be between 1 and 32 characters"],
                                       "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
                                     }
@@ -293,9 +296,10 @@ public interface BrokerResourceAPI {
                             name = "Broker not found",
                             value = """
                                     {
-                                      "title": "Resource not found",
+                                      "title": "Not Found",
                                       "status": 404,
-                                      "detail": "Broker with id [d290f1ee-6c54-4b01-90e6-d701748f0851] not found",
+                                      "detail": "Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found",
+                                      "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],
                                       "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
                                     }
                                     """
@@ -333,7 +337,8 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
                                     }
                                     """
@@ -371,7 +376,7 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Invalid data",
                                       "status": 400,
-                                      "detail": "Validation failed for request parameters or path variables",
+                                      "detail": "Validation failed for request body, request parameters or path variables",
                                       "errors": ["id must be a valid UUID"],
                                       "instance": "http://localhost:8055/v1/brokers/invalid-id"
                                     }
@@ -391,7 +396,8 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
                                     }
                                     """
