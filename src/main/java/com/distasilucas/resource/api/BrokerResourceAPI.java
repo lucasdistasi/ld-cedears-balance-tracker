@@ -80,7 +80,6 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Not Found",
                                       "status": 404,
-                                      "detail": "Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found",
                                       "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],
                                       "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
                                     }
@@ -298,7 +297,6 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Not Found",
                                       "status": 404,
-                                      "detail": "Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found",
                                       "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],
                                       "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
                                     }
@@ -318,7 +316,7 @@ public interface BrokerResourceAPI {
                                     {
                                       "title": "Conflict",
                                       "status": 409,
-                                      "detail": "Broker with name [Balanz] already exists",
+                                      "errors": ["Broker with name Balanz already exists"],
                                       "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
                                     }
                                     """

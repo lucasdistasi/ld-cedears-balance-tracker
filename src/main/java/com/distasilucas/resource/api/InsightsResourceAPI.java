@@ -150,7 +150,7 @@ public interface InsightsResourceAPI {
                                     {
                                       "title": "Not Found",
                                       "status": 404,
-                                      "detail": "No prices found for provided tickers",
+                                      "errors": ["No prices found for provided tickers"],
                                       "instance": "http://localhost:8055/v1/insights/balance"
                                     }
                                     """
@@ -286,7 +286,7 @@ public interface InsightsResourceAPI {
                                       "title": "Bad Request",
                                       "status": 400,
                                       "detail": "Invalid request parameter",
-                                      "errors": ["Invalid currency value 'GBP'. Allowed values: [ARS, USD]"],
+                                      "errors": ["Invalid value 'GBP'. Allowed values: [ARS, USD]"],
                                       "instance": "http://localhost:8055/v1/insights/top-cedears"
                                     }
                                     """
@@ -479,7 +479,7 @@ public interface InsightsResourceAPI {
                                   "title": "Bad Request",
                                   "status": 400,
                                   "detail": "Invalid request parameter",
-                                  "errors": ["Invalid dateRange value 'INVALID'. Allowed values: [LAST_DAY, THREE_DAYS, ONE_WEEK, ONE_MONTH, THREE_MONTHS, SIX_MONTHS, ONE_YEAR]"],
+                                  "errors": ["Invalid value 'INVALID'. Allowed values: [LAST_DAY, THREE_DAYS, ONE_WEEK, ONE_MONTH, THREE_MONTHS, SIX_MONTHS, ONE_YEAR, ALL]"],
                                   "instance": "http://localhost:8055/v1/insights/balances/history"
                                 }
                                 """
@@ -499,7 +499,7 @@ public interface InsightsResourceAPI {
                                   "title": "Unexpected error",
                                   "status": 500,
                                   "detail": "Unexpected error",
-                                      "errors": ["Unknown error"],
+                                  "errors": ["Unknown error"],
                                   "instance": "http://localhost:8055/v1/insights/balances/history"
                                 }
                                 """
@@ -554,7 +554,7 @@ public interface InsightsResourceAPI {
                                       "title": "Bad Request",
                                       "status": 400,
                                       "detail": "Invalid request parameter",
-                                      "errors": ["Invalid currency value 'GBP'. Allowed values: [ARS, USD]"],
+                                      "errors": ["Invalid value 'GBP'. Allowed values: [ARS, USD]"],
                                       "instance": "http://localhost:8055/v1/insights/brokers"
                                     }
                                     """
@@ -573,7 +573,8 @@ public interface InsightsResourceAPI {
                                     {
                                       "title": "Unexpected error",
                                       "status": 500,
-                                      "detail": "An unexpected error occurred",
+                                      "detail": "Unexpected error",
+                                      "errors": ["Unknown error"],
                                       "instance": "http://localhost:8055/v1/insights/brokers"
                                     }
                                     """

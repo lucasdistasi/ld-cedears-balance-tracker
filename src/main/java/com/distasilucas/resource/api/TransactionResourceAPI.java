@@ -54,22 +54,48 @@ public interface TransactionResourceAPI {
     )
     @APIResponse(
             responseCode = "400",
-            description = "Invalid request — validation failed",
+            description = "Invalid request — validation, format or data error",
             content = @Content(
                     mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class),
-                    examples = @ExampleObject(
-                            name = "Validation error",
-                            value = """
-                                    {
-                                      "title": "Invalid data",
-                                      "status": 400,
-                                      "detail": "Validation failed for request body, request parameters or path variables",
-                                      "errors": ["Ticker cannot be blank", "Quantity must be a positive number"],
-                                      "instance": "http://localhost:8055/v1/transactions"
-                                    }
-                                    """
-                    )
+                    examples = {
+                            @ExampleObject(
+                                    name = "Validation error",
+                                    value = """
+                                            {
+                                              "title": "Invalid data",
+                                              "status": 400,
+                                              "detail": "Validation failed for request body, request parameters or path variables",
+                                              "errors": ["Ticker cannot be blank", "Quantity must be a positive number"],
+                                              "instance": "http://localhost:8055/v1/transactions"
+                                            }
+                                            """
+                            ),
+                            @ExampleObject(
+                                    name = "Invalid format",
+                                    value = """
+                                            {
+                                              "title": "Invalid data",
+                                              "status": 400,
+                                              "detail": "One or more fields could not be deserialized due to invalid format or type",
+                                              "errors": ["Invalid value for field 'type'. Allowed values: [BUY, SELL]"],
+                                              "instance": "http://localhost:8055/v1/transactions"
+                                            }
+                                            """
+                            ),
+                            @ExampleObject(
+                                    name = "Invalid data in body",
+                                    value = """
+                                            {
+                                              "title": "Invalid data",
+                                              "status": 400,
+                                              "detail": "The request could not be processed due to invalid data",
+                                              "errors": ["Invalid value for field 'quantity'"],
+                                              "instance": "http://localhost:8055/v1/transactions"
+                                            }
+                                            """
+                            )
+                    }
             )
     )
     @APIResponse(
@@ -84,7 +110,6 @@ public interface TransactionResourceAPI {
                                     {
                                       "title": "Not Found",
                                       "status": 404,
-                                      "detail": "Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found",
                                       "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],
                                       "instance": "http://localhost:8055/v1/transactions"
                                     }
