@@ -81,7 +81,7 @@ class BrokerResourceIT {
                   "title": "Not Found",
                   "status": 404,
                   "errors": [
-                    "Broker with id [%s] not found"
+                    "Broker with id '%s' not found"
                   ],
                   "instance": "http://localhost:8081/v1/brokers/%s"
                 }
@@ -387,7 +387,7 @@ class BrokerResourceIT {
                   "title": "Not Found",
                   "status": 404,
                   "errors": [
-                    "Broker with id [%s] not found"
+                    "Broker with id '%s' not found"
                   ],
                   "instance": "http://localhost:8081/v1/brokers/%s"
                 }

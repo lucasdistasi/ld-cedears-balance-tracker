@@ -55,7 +55,7 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldThrowNotFoundExceptionWhenSellingCedearNotFound() {
+    void shouldThrowApiExceptionWhenSellingCedearWithoutHoldings() {
         var transactionRequest = new TransactionRequest(
                 "SPY",
                 1L,
@@ -69,9 +69,10 @@ class TransactionServiceTest {
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
         when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.empty());
 
-        var exception = assertThrows(NotFoundException.class, () -> transactionService.execute(transactionRequest));
+        var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
 
-        assertEquals("Cedear not found", exception.getMessage());
+        assertEquals("No holdings for 'SPY' were found", exception.getMessage());
+        assertEquals(404, exception.getStatusCode());
         verify(cedearServiceMock, never()).updateQuantity(any());
         verify(cedearServiceMock, never()).deleteById(any());
     }

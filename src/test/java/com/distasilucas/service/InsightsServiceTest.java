@@ -36,6 +36,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -68,7 +69,7 @@ class InsightsServiceTest {
     private DateBalanceService dateBalanceServiceMock;
 
     private final Clock clock = Clock.fixed(Instant.parse("2026-04-25T12:00:00Z"), ZoneOffset.UTC);
-    private static final LocalDate YESTERDAY = LocalDate.of(2026, 4, 24);
+    private static final LocalDate YESTERDAY = LocalDate.of(2026, Month.APRIL, 24);
 
     private InsightsService insightsService;
 
@@ -136,7 +137,7 @@ class InsightsServiceTest {
                 new LastDayChange(BigDecimal.ZERO, BigDecimal.ZERO),
                 20L,
                 "RAVA",
-                LocalDateTime.of(2025, 10, 14, 16, 0)
+                LocalDateTime.of(2025, Month.OCTOBER, 14, 16, 0)
         );
 
         var result = insightsService.calculateTotalBalances(
@@ -431,13 +432,13 @@ class InsightsServiceTest {
     @DisplayName("ONE_WEEK: should return empty when no records found for historical balances")
     void shouldReturnEmptyWhenNoRecordsFoundForHistoricalBalances() {
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2026, 4, 18),
-                LocalDate.of(2026, 4, 19),
-                LocalDate.of(2026, 4, 20),
-                LocalDate.of(2026, 4, 22),
-                LocalDate.of(2026, 4, 23),
-                LocalDate.of(2026, 4, 24),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2026, Month.APRIL, 18),
+                LocalDate.of(2026, Month.APRIL, 19),
+                LocalDate.of(2026, Month.APRIL, 20),
+                LocalDate.of(2026, Month.APRIL, 22),
+                LocalDate.of(2026, Month.APRIL, 23),
+                LocalDate.of(2026, Month.APRIL, 24),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(Collections.emptyList());
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK);
@@ -449,17 +450,17 @@ class InsightsServiceTest {
     @DisplayName("ONE_WEEK: should return empty when only one record found for historical balances")
     void shouldReturnEmptyWhenOnlyOneRecordFoundForHistoricalBalances() {
         var ONE_RECORD = List.of(
-                new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000"), new BigDecimal("10"), LocalDate.of(2026, 4, 18))
+                new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000"), new BigDecimal("10"), LocalDate.of(2026, Month.APRIL, 18))
         );
 
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2026, 4, 18),
-                LocalDate.of(2026, 4, 19),
-                LocalDate.of(2026, 4, 20),
-                LocalDate.of(2026, 4, 22),
-                LocalDate.of(2026, 4, 23),
-                LocalDate.of(2026, 4, 24),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2026, Month.APRIL, 18),
+                LocalDate.of(2026, Month.APRIL, 19),
+                LocalDate.of(2026, Month.APRIL, 20),
+                LocalDate.of(2026, Month.APRIL, 22),
+                LocalDate.of(2026, Month.APRIL, 23),
+                LocalDate.of(2026, Month.APRIL, 24),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(ONE_RECORD);
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK);
@@ -474,18 +475,18 @@ class InsightsServiceTest {
         // clock is fixed at 2026-04-25, so from = 2026-04-18
         // sample dates (totalDays=7, points=7): 04-18, 04-19, 04-20, 04-22, 04-23, 04-24, 04-25
         // DB returns 3 records sorted ASC: 18th, 22nd, 25th
-        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, 4, 18));
-        var middle = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1050.00"), new BigDecimal("10.50"), LocalDate.of(2026, 4, 22));
-        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1200.00"), new BigDecimal("12.00"), LocalDate.of(2026, 4, 25));
+        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, Month.APRIL, 18));
+        var middle = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1050.00"), new BigDecimal("10.50"), LocalDate.of(2026, Month.APRIL, 22));
+        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1200.00"), new BigDecimal("12.00"), LocalDate.of(2026, Month.APRIL, 25));
 
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2026, 4, 18),
-                LocalDate.of(2026, 4, 19),
-                LocalDate.of(2026, 4, 20),
-                LocalDate.of(2026, 4, 22),
-                LocalDate.of(2026, 4, 23),
-                LocalDate.of(2026, 4, 24),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2026, Month.APRIL, 18),
+                LocalDate.of(2026, Month.APRIL, 19),
+                LocalDate.of(2026, Month.APRIL, 20),
+                LocalDate.of(2026, Month.APRIL, 22),
+                LocalDate.of(2026, Month.APRIL, 23),
+                LocalDate.of(2026, Month.APRIL, 24),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(List.of(oldest, middle, newest));
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK);
@@ -517,12 +518,12 @@ class InsightsServiceTest {
     @DisplayName("LAST_DAY: should return historical balances when both ends are found")
     void shouldReturnHistoricalBalancesForLastDay() {
         // LAST_DAY: days=1, targetPoints=2 → sample dates: [04-24, 04-25]
-        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, 4, 24));
-        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1100.00"), new BigDecimal("11.00"), LocalDate.of(2026, 4, 25));
+        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, Month.APRIL, 24));
+        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1100.00"), new BigDecimal("11.00"), LocalDate.of(2026, Month.APRIL, 25));
 
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2026, 4, 24),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2026, Month.APRIL, 24),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.LAST_DAY);
@@ -546,13 +547,13 @@ class InsightsServiceTest {
     @DisplayName("THREE_DAYS: should return historical balances when records are found")
     void shouldReturnHistoricalBalancesForThreeDays() {
         // THREE_DAYS: days=3, targetPoints=3 → sample dates: [04-22, 04-24, 04-25]
-        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("900.00"), new BigDecimal("9.00"), LocalDate.of(2026, 4, 22));
-        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1080.00"), new BigDecimal("10.80"), LocalDate.of(2026, 4, 25));
+        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("900.00"), new BigDecimal("9.00"), LocalDate.of(2026, Month.APRIL, 22));
+        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1080.00"), new BigDecimal("10.80"), LocalDate.of(2026, Month.APRIL, 25));
 
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2026, 4, 22),
-                LocalDate.of(2026, 4, 24),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2026, Month.APRIL, 22),
+                LocalDate.of(2026, Month.APRIL, 24),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.THREE_DAYS);
@@ -575,20 +576,20 @@ class InsightsServiceTest {
     void shouldReturnHistoricalBalancesForOneMonth() {
         // ONE_MONTH: days=30, targetPoints=10
         // sample dates: [03-26, 03-29, 04-02, 04-05, 04-08, 04-12, 04-15, 04-18, 04-22, 04-25]
-        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("800.00"), new BigDecimal("8.00"), LocalDate.of(2026, 3, 26));
-        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, 4, 25));
+        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("800.00"), new BigDecimal("8.00"), LocalDate.of(2026, Month.MARCH, 26));
+        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, Month.APRIL, 25));
 
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2026, 3, 26),
-                LocalDate.of(2026, 3, 29),
-                LocalDate.of(2026, 4, 2),
-                LocalDate.of(2026, 4, 5),
-                LocalDate.of(2026, 4, 8),
-                LocalDate.of(2026, 4, 12),
-                LocalDate.of(2026, 4, 15),
-                LocalDate.of(2026, 4, 18),
-                LocalDate.of(2026, 4, 22),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2026, Month.MARCH, 26),
+                LocalDate.of(2026, Month.MARCH, 29),
+                LocalDate.of(2026, Month.APRIL, 2),
+                LocalDate.of(2026, Month.APRIL, 5),
+                LocalDate.of(2026, Month.APRIL, 8),
+                LocalDate.of(2026, Month.APRIL, 12),
+                LocalDate.of(2026, Month.APRIL, 15),
+                LocalDate.of(2026, Month.APRIL, 18),
+                LocalDate.of(2026, Month.APRIL, 22),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.ONE_MONTH);
@@ -611,22 +612,22 @@ class InsightsServiceTest {
     void shouldReturnHistoricalBalancesForThreeMonths() {
         // THREE_MONTHS: days=90, targetPoints=12
         // sample dates: [01-25, 02-02, 02-10, 02-19, 02-27, 03-07, 03-15, 03-23, 03-31, 04-09, 04-17, 04-25]
-        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("500.00"), new BigDecimal("5.00"), LocalDate.of(2026, 1, 25));
-        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, 4, 25));
+        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("500.00"), new BigDecimal("5.00"), LocalDate.of(2026, Month.JANUARY, 25));
+        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, Month.APRIL, 25));
 
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2026, 1, 25),
-                LocalDate.of(2026, 2, 2),
-                LocalDate.of(2026, 2, 10),
-                LocalDate.of(2026, 2, 19),
-                LocalDate.of(2026, 2, 27),
-                LocalDate.of(2026, 3, 7),
-                LocalDate.of(2026, 3, 15),
-                LocalDate.of(2026, 3, 23),
-                LocalDate.of(2026, 3, 31),
-                LocalDate.of(2026, 4, 9),
-                LocalDate.of(2026, 4, 17),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2026, Month.JANUARY, 25),
+                LocalDate.of(2026, Month.FEBRUARY, 2),
+                LocalDate.of(2026, Month.FEBRUARY, 10),
+                LocalDate.of(2026, Month.FEBRUARY, 19),
+                LocalDate.of(2026, Month.FEBRUARY, 27),
+                LocalDate.of(2026, Month.MARCH, 7),
+                LocalDate.of(2026, Month.MARCH, 15),
+                LocalDate.of(2026, Month.MARCH, 23),
+                LocalDate.of(2026, Month.MARCH, 31),
+                LocalDate.of(2026, Month.APRIL, 9),
+                LocalDate.of(2026, Month.APRIL, 17),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.THREE_MONTHS);
@@ -649,25 +650,25 @@ class InsightsServiceTest {
     void shouldReturnHistoricalBalancesForSixMonths() {
         // SIX_MONTHS: days=180, targetPoints=15
         // sample dates: [2025-10-27, 11-09, 11-22, 12-05, 12-17, 12-30, 2026-01-12, 01-25, 02-07, 02-20, 03-05, 03-17, 03-30, 04-12, 04-25]
-        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("400.00"), new BigDecimal("4.00"), LocalDate.of(2025, 10, 27));
-        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("600.00"), new BigDecimal("6.00"), LocalDate.of(2026, 4, 25));
+        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("400.00"), new BigDecimal("4.00"), LocalDate.of(2025, Month.OCTOBER, 27));
+        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("600.00"), new BigDecimal("6.00"), LocalDate.of(2026, Month.APRIL, 25));
 
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2025, 10, 27),
-                LocalDate.of(2025, 11, 9),
-                LocalDate.of(2025, 11, 22),
-                LocalDate.of(2025, 12, 5),
-                LocalDate.of(2025, 12, 17),
-                LocalDate.of(2025, 12, 30),
-                LocalDate.of(2026, 1, 12),
-                LocalDate.of(2026, 1, 25),
-                LocalDate.of(2026, 2, 7),
-                LocalDate.of(2026, 2, 20),
-                LocalDate.of(2026, 3, 5),
-                LocalDate.of(2026, 3, 17),
-                LocalDate.of(2026, 3, 30),
-                LocalDate.of(2026, 4, 12),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2025, Month.OCTOBER, 27),
+                LocalDate.of(2025, Month.NOVEMBER, 9),
+                LocalDate.of(2025, Month.NOVEMBER, 22),
+                LocalDate.of(2025, Month.DECEMBER, 5),
+                LocalDate.of(2025, Month.DECEMBER, 17),
+                LocalDate.of(2025, Month.DECEMBER, 30),
+                LocalDate.of(2026, Month.JANUARY, 12),
+                LocalDate.of(2026, Month.JANUARY, 25),
+                LocalDate.of(2026, Month.FEBRUARY, 7),
+                LocalDate.of(2026, Month.FEBRUARY, 20),
+                LocalDate.of(2026, Month.MARCH, 5),
+                LocalDate.of(2026, Month.MARCH, 17),
+                LocalDate.of(2026, Month.MARCH, 30),
+                LocalDate.of(2026, Month.APRIL, 12),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.SIX_MONTHS);
@@ -690,30 +691,30 @@ class InsightsServiceTest {
     void shouldReturnHistoricalBalancesForOneYear() {
         // ONE_YEAR: days=365, targetPoints=20
         // sample dates: [2025-04-25, 05-14, 06-02, 06-22, 07-11, 07-30, 08-18, 09-06, 09-26, 10-15, 11-03, 11-22, 12-12, 12-31, 2026-01-19, 02-07, 02-26, 03-18, 04-06, 04-25]
-        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("200.00"), new BigDecimal("2.00"), LocalDate.of(2025, 4, 25));
-        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, 4, 25));
+        var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("200.00"), new BigDecimal("2.00"), LocalDate.of(2025, Month.APRIL, 25));
+        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), LocalDate.of(2026, Month.APRIL, 25));
 
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2025, 4, 25),
-                LocalDate.of(2025, 5, 14),
-                LocalDate.of(2025, 6, 2),
-                LocalDate.of(2025, 6, 22),
-                LocalDate.of(2025, 7, 11),
-                LocalDate.of(2025, 7, 30),
-                LocalDate.of(2025, 8, 18),
-                LocalDate.of(2025, 9, 6),
-                LocalDate.of(2025, 9, 26),
-                LocalDate.of(2025, 10, 15),
-                LocalDate.of(2025, 11, 3),
-                LocalDate.of(2025, 11, 22),
-                LocalDate.of(2025, 12, 12),
-                LocalDate.of(2025, 12, 31),
-                LocalDate.of(2026, 1, 19),
-                LocalDate.of(2026, 2, 7),
-                LocalDate.of(2026, 2, 26),
-                LocalDate.of(2026, 3, 18),
-                LocalDate.of(2026, 4, 6),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2025, Month.APRIL, 25),
+                LocalDate.of(2025, Month.MAY, 14),
+                LocalDate.of(2025, Month.JUNE, 2),
+                LocalDate.of(2025, Month.JUNE, 22),
+                LocalDate.of(2025, Month.JULY, 11),
+                LocalDate.of(2025, Month.JULY, 30),
+                LocalDate.of(2025, Month.AUGUST, 18),
+                LocalDate.of(2025, Month.SEPTEMBER, 6),
+                LocalDate.of(2025, Month.SEPTEMBER, 26),
+                LocalDate.of(2025, Month.OCTOBER, 15),
+                LocalDate.of(2025, Month.NOVEMBER, 3),
+                LocalDate.of(2025, Month.NOVEMBER, 22),
+                LocalDate.of(2025, Month.DECEMBER, 12),
+                LocalDate.of(2025, Month.DECEMBER, 31),
+                LocalDate.of(2026, Month.JANUARY, 19),
+                LocalDate.of(2026, Month.FEBRUARY, 7),
+                LocalDate.of(2026, Month.FEBRUARY, 26),
+                LocalDate.of(2026, Month.MARCH, 18),
+                LocalDate.of(2026, Month.APRIL, 6),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.ONE_YEAR);
@@ -734,17 +735,17 @@ class InsightsServiceTest {
     @Test
     @DisplayName("ONE_WEEK: should return 100% change when oldest balance is zero in historical balances")
     void shouldReturnHundredPercentChangeWhenOldestBalanceIsZeroInHistoricalBalances() {
-        var oldest = new DateBalanceEntity(UUID.randomUUID(), BigDecimal.ZERO, BigDecimal.ZERO, LocalDate.of(2026, 4, 18));
-        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("500.00"), new BigDecimal("5.00"), LocalDate.of(2026, 4, 25));
+        var oldest = new DateBalanceEntity(UUID.randomUUID(), BigDecimal.ZERO, BigDecimal.ZERO, LocalDate.of(2026, Month.APRIL, 18));
+        var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("500.00"), new BigDecimal("5.00"), LocalDate.of(2026, Month.APRIL, 25));
 
         when(dateBalanceServiceMock.findByDates(List.of(
-                LocalDate.of(2026, 4, 18),
-                LocalDate.of(2026, 4, 19),
-                LocalDate.of(2026, 4, 20),
-                LocalDate.of(2026, 4, 22),
-                LocalDate.of(2026, 4, 23),
-                LocalDate.of(2026, 4, 24),
-                LocalDate.of(2026, 4, 25)
+                LocalDate.of(2026, Month.APRIL, 18),
+                LocalDate.of(2026, Month.APRIL, 19),
+                LocalDate.of(2026, Month.APRIL, 20),
+                LocalDate.of(2026, Month.APRIL, 22),
+                LocalDate.of(2026, Month.APRIL, 23),
+                LocalDate.of(2026, Month.APRIL, 24),
+                LocalDate.of(2026, Month.APRIL, 25)
         ))).thenReturn(List.of(oldest, newest));
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK);
@@ -756,8 +757,8 @@ class InsightsServiceTest {
 
     @Test
     void shouldGenerateSampleDatesIncludingBothEnds() {
-        var from = LocalDate.of(2026, 4, 1);
-        var to = LocalDate.of(2026, 4, 7);
+        var from = LocalDate.of(2026, Month.APRIL, 1);
+        var to = LocalDate.of(2026, Month.APRIL, 7);
 
         var dates = insightsService.generateSampleDates(from, to, 3);
 
@@ -767,8 +768,8 @@ class InsightsServiceTest {
 
     @Test
     void shouldGenerateCorrectNumberOfDistinctDates() {
-        var from = LocalDate.of(2026, 1, 1);
-        var to = LocalDate.of(2026, 12, 31);
+        var from = LocalDate.of(2026, Month.JANUARY, 1);
+        var to = LocalDate.of(2026, Month.DECEMBER, 31);
 
         var dates = insightsService.generateSampleDates(from, to, 12);
 
@@ -777,8 +778,8 @@ class InsightsServiceTest {
 
     @Test
     void shouldReturnSingleDateWhenPointsIsOne() {
-        var from = LocalDate.of(2026, 4, 1);
-        var to = LocalDate.of(2026, 4, 30);
+        var from = LocalDate.of(2026, Month.APRIL, 1);
+        var to = LocalDate.of(2026, Month.APRIL, 30);
 
         var dates = insightsService.generateSampleDates(from, to, 1);
 
@@ -789,8 +790,8 @@ class InsightsServiceTest {
     @Test
     void shouldNotContainDuplicatesInGeneratedSampleDates() {
         // Very short range: 1 day, 7 points → many offsets collapse to same date
-        var from = LocalDate.of(2026, 4, 1);
-        var to = LocalDate.of(2026, 4, 2);
+        var from = LocalDate.of(2026, Month.APRIL, 1);
+        var to = LocalDate.of(2026, Month.APRIL, 2);
 
         var dates = insightsService.generateSampleDates(from, to, 7);
 
@@ -927,8 +928,8 @@ class InsightsServiceTest {
     @DisplayName("ALL: should return empty when findByDates returns fewer than 2 records")
     void shouldReturnEmptyForAllRangeWhenFewerThanTwoRecords() {
         // from = 2026-03-06 (today - 50), to = 2026-04-25 (today)
-        var from = LocalDate.of(2026, 3, 6);
-        var to = LocalDate.of(2026, 4, 25);
+        var from = LocalDate.of(2026, Month.MARCH, 6);
+        var to = LocalDate.of(2026, Month.APRIL, 25);
         var sampleDates = insightsService.generateSampleDates(from, to, DateRange.ALL.targetPoints);
 
         when(dateBalanceServiceMock.findEarliestDate()).thenReturn(Optional.of(from));
@@ -949,8 +950,8 @@ class InsightsServiceTest {
         // arsChange = (1500 - 1000) / 1000 * 100 = 50.00
         // usdChange = (15 - 10) / 10 * 100 = 50.00
         // arsDiff = 500.00 | usdDiff = 5.00
-        var from = LocalDate.of(2026, 3, 6);
-        var to = LocalDate.of(2026, 4, 25);
+        var from = LocalDate.of(2026, Month.MARCH, 6);
+        var to = LocalDate.of(2026, Month.APRIL, 25);
         var sampleDates = insightsService.generateSampleDates(from, to, DateRange.ALL.targetPoints);
         var oldest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000.00"), new BigDecimal("10.00"), from);
         var newest = new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1500.00"), new BigDecimal("15.00"), to);

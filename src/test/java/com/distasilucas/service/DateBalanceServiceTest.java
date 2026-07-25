@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -66,9 +67,9 @@ class DateBalanceServiceTest {
     @Test
     void shouldFindDateBalancesByDates() {
         var dates = List.of(
-                LocalDate.of(2025, 10, 1),
-                LocalDate.of(2025, 10, 2),
-                LocalDate.of(2025, 10, 3)
+                LocalDate.of(2025, Month.OCTOBER, 1),
+                LocalDate.of(2025, Month.OCTOBER, 2),
+                LocalDate.of(2025, Month.OCTOBER, 3)
         );
         var entities = List.of(TestUtils.dateBalanceEntity());
 
@@ -82,7 +83,7 @@ class DateBalanceServiceTest {
 
     @Test
     void shouldFindDateBalanceByDateWhenExists() {
-        var date = LocalDate.of(2025, 10, 1);
+        var date = LocalDate.of(2025, Month.OCTOBER, 1);
         var entity = TestUtils.dateBalanceEntity();
 
         when(dateBalanceRepositoryMock.find("date = ?1", date)).thenReturn(panacheQueryMock);
@@ -98,7 +99,7 @@ class DateBalanceServiceTest {
 
     @Test
     void shouldReturnEmptyWhenFindByDateDoesNotExist() {
-        var date = LocalDate.of(2025, 10, 2);
+        var date = LocalDate.of(2025, Month.OCTOBER, 2);
 
         when(dateBalanceRepositoryMock.find("date = ?1", date)).thenReturn(panacheQueryMock);
         when(panacheQueryMock.firstResultOptional()).thenReturn(Optional.empty());
@@ -112,8 +113,8 @@ class DateBalanceServiceTest {
 
     @Test
     void shouldFindDateBalanceBetweenDates() {
-        var from = LocalDate.of(2025, 10, 1);
-        var to = LocalDate.of(2025, 10, 3);
+        var from = LocalDate.of(2025, Month.OCTOBER, 1);
+        var to = LocalDate.of(2025, Month.OCTOBER, 3);
         var entities = List.of(TestUtils.dateBalanceEntity());
 
         when(dateBalanceRepositoryMock.findBetweenDates(from, to)).thenReturn(entities);
@@ -126,7 +127,7 @@ class DateBalanceServiceTest {
 
     @Test
     void shouldFindEarliestDateWhenExists() {
-        var date = LocalDate.of(2025, 1, 1);
+        var date = LocalDate.of(2025, Month.JANUARY, 1);
 
         when(dateBalanceRepositoryMock.findEarliestDate()).thenReturn(Optional.of(date));
 
@@ -149,7 +150,7 @@ class DateBalanceServiceTest {
 
     @Test
     void shouldFindLatestDateWhenExists() {
-        var date = LocalDate.of(2025, 10, 1);
+        var date = LocalDate.of(2025, Month.OCTOBER, 1);
 
         when(dateBalanceRepositoryMock.findLatestDate()).thenReturn(Optional.of(date));
 
