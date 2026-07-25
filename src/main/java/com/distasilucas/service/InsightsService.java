@@ -27,6 +27,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
 
+import static com.distasilucas.constants.Constants.CEDEAR_NOT_FOUND;
 import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_CEDEAR_DETAILS_CACHE;
@@ -334,7 +335,7 @@ public class InsightsService {
         var cedears = cedearService.findAllByTicker(ticker);
 
         if (cedears.isEmpty()) {
-            String message = "Cedear with ticker [%s] not found".formatted(ticker);
+            String message = String.format(CEDEAR_NOT_FOUND, ticker);
             throw new ApiException(message, Response.Status.NOT_FOUND);
         }
 

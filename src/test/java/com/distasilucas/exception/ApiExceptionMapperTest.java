@@ -18,13 +18,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class ApiExceptionHandlerTest {
+class ApiExceptionMapperTest {
 
     @Mock
     private UriInfo uriInfo;
 
     @InjectMocks
-    private ApiExceptionHandler apiExceptionHandler;
+    private ApiExceptionMapper apiExceptionMapper;
+
+    private static final String URL_INSTANCE = "http://localhost:8080/test";
 
     @Test
     void shouldHandleApiException() {
@@ -33,7 +35,7 @@ class ApiExceptionHandlerTest {
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/users"));
 
-        try (var response = apiExceptionHandler.toResponse(exception)) {
+        try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
             assertEquals("Bad Request", errorResponse.title());
@@ -47,13 +49,13 @@ class ApiExceptionHandlerTest {
 
     @Test
     void shouldHandleApiExceptionWithNullUriInfo() throws Exception {
-        var uriInfoField = ApiExceptionHandler.class.getDeclaredField("uriInfo");
+        var uriInfoField = ApiExceptionMapper.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
-        uriInfoField.set(apiExceptionHandler, null);
+        uriInfoField.set(apiExceptionMapper, null);
         var message = "Test error";
         var exception = new ApiException(message, Response.Status.BAD_REQUEST);
 
-        try (var response = apiExceptionHandler.toResponse(exception)) {
+        try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
             assertEquals("Bad Request", errorResponse.title());
@@ -69,16 +71,16 @@ class ApiExceptionHandlerTest {
     void shouldHandleApiExceptionWithNullMessage() {
         var exception = new ApiException(null, Response.Status.BAD_REQUEST);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(URL_INSTANCE));
 
-        try (var response = apiExceptionHandler.toResponse(exception)) {
+        try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
             assertEquals(List.of("Unknown error"), errorResponse.errors());
-            assertEquals("http://localhost:8080/test", errorResponse.instance());
+            assertEquals(URL_INSTANCE, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -87,16 +89,16 @@ class ApiExceptionHandlerTest {
     void shouldHandleApiExceptionWithEmptyMessage() {
         var exception = new ApiException("", Response.Status.BAD_REQUEST);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(URL_INSTANCE));
 
-        try (var response = apiExceptionHandler.toResponse(exception)) {
+        try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
             assertEquals(List.of("Unknown error"), errorResponse.errors());
-            assertEquals("http://localhost:8080/test", errorResponse.instance());
+            assertEquals(URL_INSTANCE, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -105,16 +107,16 @@ class ApiExceptionHandlerTest {
     void shouldHandleServerErrorApiExceptionWithInternalServerErrorStatus() {
         var exception = new ApiException("Unexpected server error", Response.Status.INTERNAL_SERVER_ERROR);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(URL_INSTANCE));
 
-        try (var response = apiExceptionHandler.toResponse(exception)) {
+        try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
             assertEquals("Internal Server Error", errorResponse.title());
             assertEquals(500, errorResponse.status());
             assertNull(errorResponse.detail());
             assertEquals(List.of("Unexpected server error"), errorResponse.errors());
-            assertEquals("http://localhost:8080/test", errorResponse.instance());
+            assertEquals(URL_INSTANCE, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
@@ -123,16 +125,16 @@ class ApiExceptionHandlerTest {
     void shouldHandleServerErrorApiExceptionWithBadGatewayStatus() {
         var exception = new ApiException("Downstream unavailable", Response.Status.BAD_GATEWAY);
 
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(URL_INSTANCE));
 
-        try (var response = apiExceptionHandler.toResponse(exception)) {
+        try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
             assertEquals("Bad Gateway", errorResponse.title());
             assertEquals(502, errorResponse.status());
             assertNull(errorResponse.detail());
             assertEquals(List.of("Downstream unavailable"), errorResponse.errors());
-            assertEquals("http://localhost:8080/test", errorResponse.instance());
+            assertEquals(URL_INSTANCE, errorResponse.instance());
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }

@@ -22,8 +22,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -73,11 +71,11 @@ class DateBalanceSchedulerTest {
     }
 
     @Test
-    void shouldNotUpsertWhenNoCedearsFound() {
+    void shouldUpsertZeroBalanceWhenNoCedearsFound() {
         when(cedearService.findAll()).thenReturn(Collections.emptyList());
 
         dateBalanceScheduler.run();
 
-        verify(dateBalanceServiceMock, never()).upsert(any(), any());
+        verify(dateBalanceServiceMock).upsert(BigDecimal.ZERO, BigDecimal.ZERO);
     }
 }
