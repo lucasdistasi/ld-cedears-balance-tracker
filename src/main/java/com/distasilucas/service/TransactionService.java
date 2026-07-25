@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Optional;
 
+import static com.distasilucas.constants.Constants.NO_CEDEAR_HOLDINGS;
 import static com.distasilucas.model.TransactionType.BUY;
 import static com.distasilucas.model.TransactionType.SELL;
 
@@ -53,7 +54,8 @@ public class TransactionService {
 
     private void sellCedear(Optional<CedearEntity> optionalCedearEntity, TransactionRequest transactionRequest) {
         if (optionalCedearEntity.isEmpty()) {
-            throw new NotFoundException("Cedear not found");
+            var message = String.format(NO_CEDEAR_HOLDINGS, transactionRequest.ticker());
+            throw new ApiException(message, Response.Status.NOT_FOUND);
         }
 
         CedearEntity cedearEntity = optionalCedearEntity.get();
