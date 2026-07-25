@@ -12,7 +12,7 @@ import java.util.Collections;
 
 @Slf4j
 @Provider
-public class ApiExceptionHandler implements ExceptionMapper<ApiException> {
+public class ApiExceptionMapper implements ExceptionMapper<ApiException> {
 
     @Context
     private UriInfo uriInfo;
