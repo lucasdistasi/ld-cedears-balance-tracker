@@ -11,6 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.Map;
 import java.util.UUID;
 
@@ -39,7 +40,7 @@ class TransactionResourceTest {
                 new BigDecimal("100.00"),
                 Map.of("tax", new BigDecimal("1.00")),
                 UUID.randomUUID(),
-                LocalDateTime.of(2026, 3, 16, 13, 30)
+                LocalDateTime.of(2026, Month.MARCH, 16, 13, 30)
         );
 
         try (Response response = transactionResource.saveTransaction(request)) {

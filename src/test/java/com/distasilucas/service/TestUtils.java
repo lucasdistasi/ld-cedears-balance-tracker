@@ -11,6 +11,7 @@ import com.distasilucas.model.request.BrokerRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.UUID;
 
 public class TestUtils {
@@ -25,7 +26,7 @@ public class TestUtils {
                 new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75")),
                 20L,
                 "RAVA",
-                LocalDateTime.of(2025, 9, 26, 16, 0, 0)
+                LocalDateTime.of(2025, Month.SEPTEMBER, 26, 16, 0, 0)
         );
     }
 
@@ -54,7 +55,7 @@ public class TestUtils {
                 UUID.fromString("3252afdd-cb75-45bd-854f-8cbf7088af59"),
                 new BigDecimal("78500"),
                 new BigDecimal("54.89"),
-                LocalDate.of(2025, 10, 14)
+                LocalDate.of(2025, Month.OCTOBER, 14)
         );
     }
 }
