@@ -58,7 +58,7 @@ class BrokerServiceTest {
         var exception = assertThrows(ApiException.class, () -> brokerService.findById(BROKER_ID));
 
         assertEquals(404, exception.getStatusCode());
-        assertEquals("Broker with id [b1767d88-1f8f-4245-87fc-ac10cb2ffb6c] not found", exception.getMessage());
+        assertEquals("Broker with id 'b1767d88-1f8f-4245-87fc-ac10cb2ffb6c' not found", exception.getMessage());
         verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
     }
 

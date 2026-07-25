@@ -591,7 +591,7 @@ class InsightsResourceIT {
                 {
                   "title": "Not Found",
                   "status": 404,
-                  "errors": ["Cedear with ticker [XYZ] not found"],
+                  "errors": ["Cedear 'XYZ' not found"],
                   "instance": "http://localhost:8081/v1/insights/cedears/XYZ"
                 }
                 """;

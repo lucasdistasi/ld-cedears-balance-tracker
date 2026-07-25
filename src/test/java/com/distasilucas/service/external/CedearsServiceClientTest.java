@@ -59,7 +59,7 @@ class CedearsServiceClientTest {
 
         var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findByTicker("IDK"));
 
-        assertEquals("Cedear [IDK] not found", exception.getMessage());
+        assertEquals("Cedear 'IDK' not found", exception.getMessage());
         assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
         verify(cedearsServiceApiClientMock).findById("IDK");
