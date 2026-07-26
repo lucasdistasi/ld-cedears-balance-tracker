@@ -50,6 +50,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -98,10 +99,30 @@ public class InsightsService {
         return cedears.stream()
                 .map(ownedCedear -> {
                     var cedear = cedearsMap.get(ownedCedear.getTicker());
+
+                    if (cedear == null) {
+                        log.warn("No response data found for ticker {}, skipping", ownedCedear.getTicker());
+                        return null;
+                    }
+
                     var price = cedear.price();
+                    var ars = price != null ? price.ars() : null;
+                    var usd = price != null ? price.usd() : null;
+
+                    if (ars == null) {
+                        log.warn("ARS price missing for ticker {}", ownedCedear.getTicker());
+                    }
+
+                    if (usd == null) {
+                        log.warn("USD price missing for ticker {}", ownedCedear.getTicker());
+                    }
+
                     var lastDayChange = cedear.lastDayChange();
-                    var cedearArsBalance = calculateBalance(price.ars(), ownedCedear.getQuantity());
-                    var cedearUsdBalance = calculateBalance(price.usd(), ownedCedear.getQuantity());
+                    var lastDayChangeArs = lastDayChange != null ? lastDayChange.ars() : null;
+                    var lastDayChangeUsd = lastDayChange != null ? lastDayChange.usd() : null;
+
+                    var cedearArsBalance = calculateBalance(ars, ownedCedear.getQuantity());
+                    var cedearUsdBalance = calculateBalance(usd, ownedCedear.getQuantity());
                     var percentage = calculatePercentage(cedearUsdBalance, totalBalance.getValue());
 
                     return new CedearsInsightsResponse(
@@ -109,12 +130,19 @@ public class InsightsService {
                             ownedCedear.getQuantity(),
                             percentage,
                             new Balance(cedearArsBalance, cedearUsdBalance),
-                            new CurrentPrice(price.ars(), price.usd()),
-                            new LastDayPercentageChange(lastDayChange.ars(), lastDayChange.usd()),
-                            cedear.ratio()
+                            new CurrentPrice(ars, usd),
+                            new LastDayPercentageChange(lastDayChangeArs, lastDayChangeUsd),
+                            cedear.ratio() != null ? cedear.ratio() : 0L
                     );
                 })
-                .sorted(Comparator.comparing(response -> new BigDecimal(response.balance().usd()), Comparator.reverseOrder()))
+                .filter(Objects::nonNull)
+                .sorted(Comparator.comparing(
+                        (CedearsInsightsResponse response) -> {
+                            var usdBalance = response.balance().usd();
+                            return usdBalance != null ? new BigDecimal(usdBalance) : BigDecimal.ZERO;
+                        },
+                        Comparator.reverseOrder()
+                ))
                 .toList();
     }
 
@@ -124,13 +152,30 @@ public class InsightsService {
 
         for (var cedear : userCedears) {
             var cedearPrice = cedearsMap.get(cedear.getTicker());
-            var arsBalance = new BigDecimal(cedearPrice.price().ars())
-                    .multiply(BigDecimal.valueOf(cedear.getQuantity()));
-            var usdBalance = new BigDecimal(cedearPrice.price().usd())
-                    .multiply(BigDecimal.valueOf(cedear.getQuantity()));
+            var arsPrice = "0";
+            var usdPrice = "0";
 
-            arsTotalBalance = arsTotalBalance.add(arsBalance);
-            usdTotalBalance = usdTotalBalance.add(usdBalance);
+            if (cedearPrice != null && cedearPrice.price() != null) {
+                arsPrice = cedearPrice.price().ars();
+                usdPrice = cedearPrice.price().usd();
+
+                if (arsPrice == null) {
+                    log.warn("ARS price missing for ticker {}, defaulting to 0", cedear.getTicker());
+                    arsPrice = "0";
+                }
+
+                if (usdPrice == null) {
+                    log.warn("USD price missing for ticker {}, defaulting to 0", cedear.getTicker());
+                    usdPrice = "0";
+                }
+            } else {
+                log.warn("No price data found for ticker {}, defaulting to 0", cedear.getTicker());
+            }
+
+            arsTotalBalance = arsTotalBalance.add(
+                    new BigDecimal(arsPrice).multiply(BigDecimal.valueOf(cedear.getQuantity())));
+            usdTotalBalance = usdTotalBalance.add(
+                    new BigDecimal(usdPrice).multiply(BigDecimal.valueOf(cedear.getQuantity())));
         }
 
         arsTotalBalance = arsTotalBalance.setScale(2, RoundingMode.HALF_UP);
@@ -159,14 +204,31 @@ public class InsightsService {
 
         for (var cedear : cedears) {
             var price = prices.get(cedear.getTicker());
+            BigDecimal ars;
+            BigDecimal usd;
 
             if (price == null) {
-                log.warn("No price found for ticker {}, skipping", cedear.getTicker());
-                continue;
+                log.warn("No price found for ticker {}, defaulting to 0", cedear.getTicker());
+                ars = BigDecimal.ZERO;
+                usd = BigDecimal.ZERO;
+            } else {
+                if (price.ars() == null) {
+                    log.warn("ARS price missing for ticker {}, defaulting to 0", cedear.getTicker());
+                    ars = BigDecimal.ZERO;
+                } else {
+                    ars = price.ars();
+                }
+
+                if (price.usd() == null) {
+                    log.warn("USD price missing for ticker {}, defaulting to 0", cedear.getTicker());
+                    usd = BigDecimal.ZERO;
+                } else {
+                    usd = price.usd();
+                }
             }
 
-            accArs = accArs.add(price.ars().multiply(BigDecimal.valueOf(cedear.getQuantity())));
-            accUsd = accUsd.add(price.usd().multiply(BigDecimal.valueOf(cedear.getQuantity())));
+            accArs = accArs.add(ars.multiply(BigDecimal.valueOf(cedear.getQuantity())));
+            accUsd = accUsd.add(usd.multiply(BigDecimal.valueOf(cedear.getQuantity())));
         }
 
         var totalArs = accArs.setScale(2, RoundingMode.HALF_UP);
@@ -226,13 +288,20 @@ public class InsightsService {
 
         for (var cedear : cedears) {
             var price = prices.get(cedear.getTicker());
+            BigDecimal priceValue;
 
             if (price == null) {
-                log.warn("No price found for ticker {}, skipping", cedear.getTicker());
-                continue;
+                log.warn("No price found for ticker {}, defaulting to 0", cedear.getTicker());
+                priceValue = BigDecimal.ZERO;
+            } else {
+                priceValue = currency == Currency.ARS ? price.ars() : price.usd();
+
+                if (priceValue == null) {
+                    log.warn("Price missing for ticker {} in selected currency, defaulting to 0", cedear.getTicker());
+                    priceValue = BigDecimal.ZERO;
+                }
             }
 
-            var priceValue = currency == Currency.ARS ? price.ars() : price.usd();
             var balance = priceValue
                     .multiply(BigDecimal.valueOf(cedear.getQuantity()))
                     .setScale(2, RoundingMode.HALF_UP);
@@ -297,13 +366,20 @@ public class InsightsService {
 
         for (var cedear : cedears) {
             var price = prices.get(cedear.getTicker());
+            BigDecimal priceValue;
 
             if (price == null) {
-                log.warn("No price found for ticker {}, skipping", cedear.getTicker());
-                continue;
+                log.warn("No price found for ticker {}, defaulting to 0", cedear.getTicker());
+                priceValue = BigDecimal.ZERO;
+            } else {
+                priceValue = currency == Currency.ARS ? price.ars() : price.usd();
+
+                if (priceValue == null) {
+                    log.warn("Price missing for ticker {} in selected currency, defaulting to 0", cedear.getTicker());
+                    priceValue = BigDecimal.ZERO;
+                }
             }
 
-            var priceValue = currency == Currency.ARS ? price.ars() : price.usd();
             var balance = priceValue
                     .multiply(BigDecimal.valueOf(cedear.getQuantity()))
                     .setScale(2, RoundingMode.HALF_UP);
@@ -341,15 +417,31 @@ public class InsightsService {
 
         var cedearInfo = cedearsServiceClient.findByTicker(ticker);
         var price = cedearInfo.price();
+        var priceArs = price != null ? price.ars() : null;
+        var priceUsd = price != null ? price.usd() : null;
+
+        if (priceArs == null) {
+            log.warn("ARS price missing for ticker {}", ticker);
+        }
+
+        if (priceUsd == null) {
+            log.warn("USD price missing for ticker {}", ticker);
+        }
+
+        var priceArsForCalc = priceArs != null ? priceArs : "0";
+        var priceUsdForCalc = priceUsd != null ? priceUsd : "0";
+
         var lastDayChange = cedearInfo.lastDayChange();
+        var lastDayChangeArs = lastDayChange != null ? lastDayChange.ars() : null;
+        var lastDayChangeUsd = lastDayChange != null ? lastDayChange.usd() : null;
 
         var totalQuantity = cedears.stream().mapToLong(CedearEntity::getQuantity).sum();
         var totalArs = BigDecimal.ZERO;
         var totalUsd = BigDecimal.ZERO;
 
         for (var cedear : cedears) {
-            totalArs = totalArs.add(new BigDecimal(price.ars()).multiply(BigDecimal.valueOf(cedear.getQuantity())));
-            totalUsd = totalUsd.add(new BigDecimal(price.usd()).multiply(BigDecimal.valueOf(cedear.getQuantity())));
+            totalArs = totalArs.add(new BigDecimal(priceArsForCalc).multiply(BigDecimal.valueOf(cedear.getQuantity())));
+            totalUsd = totalUsd.add(new BigDecimal(priceUsdForCalc).multiply(BigDecimal.valueOf(cedear.getQuantity())));
         }
 
         totalArs = totalArs.setScale(2, RoundingMode.HALF_UP);
@@ -357,10 +449,10 @@ public class InsightsService {
 
         var brokers = cedears.stream()
                 .map(cedear -> {
-                    var arsBalance = new BigDecimal(price.ars())
+                    var arsBalance = new BigDecimal(priceArsForCalc)
                             .multiply(BigDecimal.valueOf(cedear.getQuantity()))
                             .setScale(2, RoundingMode.HALF_UP);
-                    var usdBalance = new BigDecimal(price.usd())
+                    var usdBalance = new BigDecimal(priceUsdForCalc)
                             .multiply(BigDecimal.valueOf(cedear.getQuantity()))
                             .setScale(2, RoundingMode.HALF_UP);
                     var percentage = BigDecimal.valueOf(cedear.getQuantity())
@@ -379,8 +471,8 @@ public class InsightsService {
 
         var cedearDetails = new CedearInfo(
                 ticker,
-                new CurrentPrice(price.ars(), price.usd()),
-                new LastDayPercentageChange(lastDayChange.ars(), lastDayChange.usd())
+                new CurrentPrice(priceArs, priceUsd),
+                new LastDayPercentageChange(lastDayChangeArs, lastDayChangeUsd)
         );
 
         return new CedearDetailsResponse(cedearDetails, new Balance(totalArs, totalUsd), brokers);
@@ -464,12 +556,20 @@ public class InsightsService {
     }
 
     private BigDecimal calculateBalance(String price, Long quantity) {
+        if (price == null) {
+            return null;
+        }
+
         return new BigDecimal(price)
                 .multiply(new BigDecimal(quantity))
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
     private double calculatePercentage(BigDecimal cedearUSDBalance, BigDecimal totalUSDBalance) {
+        if (cedearUSDBalance == null || totalUSDBalance == null || totalUSDBalance.compareTo(BigDecimal.ZERO) == 0) {
+            return 0.0;
+        }
+
         return cedearUSDBalance
                 .multiply(new BigDecimal("100"))
                 .divide(totalUSDBalance, 2, RoundingMode.HALF_UP)

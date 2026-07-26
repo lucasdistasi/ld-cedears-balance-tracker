@@ -8,7 +8,7 @@ public record TotalBalanceResponse(
 ) {
 
     public TotalBalanceResponse(BigDecimal ars, BigDecimal usd) {
-        this(ars.toPlainString(), usd.toPlainString());
+        this(ars != null ? ars.toPlainString() : null, usd != null ? usd.toPlainString() : null);
     }
 }
 

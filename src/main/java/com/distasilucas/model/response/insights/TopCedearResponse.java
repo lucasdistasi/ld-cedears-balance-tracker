@@ -9,7 +9,7 @@ public record TopCedearResponse(
 ) {
 
     public TopCedearResponse(String ticker, BigDecimal balance, BigDecimal percentage) {
-        this(ticker, balance.toPlainString(), percentage.doubleValue());
+        this(ticker, balance != null ? balance.toPlainString() : null, percentage != null ? percentage.doubleValue() : 0.0);
     }
 }
 
