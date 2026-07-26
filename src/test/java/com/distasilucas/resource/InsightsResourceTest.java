@@ -120,6 +120,14 @@ class InsightsResourceTest {
     }
 
     @Test
+    void shouldThrowApiExceptionWhenCurrencyIsInvalidForAllCedears() {
+        var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveAllCedearsInsights("GBP"));
+
+        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
+        assertEquals("Invalid request parameter", exception.getDetail());
+    }
+
+    @Test
     void shouldReturnOkWithBalanceSummary() {
         var expectedResponse = new BalanceSummaryResponse(
                 new TotalBalanceResponse("1000000.00", "660.00"),
