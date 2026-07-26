@@ -32,6 +32,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 public interface InsightsResourceAPI {
 
     @Operation(summary = "Retrieve all cedears insights")
+    @Parameter(name = "currency", description = "Currency for sorting and allocation percentage calculation. Accepted values: ARS, USD. Defaults to ARS.")
     @APIResponse(
             responseCode = "200",
             description = "Cedears insights retrieved successfully",
@@ -108,7 +109,7 @@ public interface InsightsResourceAPI {
     )
     @GET
     @Path("/cedears")
-    Response retrieveAllCedearsInsights();
+    Response retrieveAllCedearsInsights(@QueryParam("currency") @DefaultValue("ARS") String currency);
 
     @Operation(summary = "Retrieve balance summary with last day percentage and money change")
     @APIResponse(

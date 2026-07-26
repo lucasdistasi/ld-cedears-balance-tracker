@@ -81,8 +81,9 @@ public class InsightsService {
     }
 
     @CacheResult(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)
-    public List<CedearsInsightsResponse> retrieveAllCedearsInsights() {
-        log.info("Retrieving all cedears insights");
+    public List<CedearsInsightsResponse> retrieveAllCedearsInsights(Currency currency) {
+        log.info("Retrieving all cedears insights by {}", currency);
+
         var cedears = cedearService.findAll();
 
         if (cedears.isEmpty()) {
@@ -96,14 +97,15 @@ public class InsightsService {
                 .stream()
                 .collect(Collectors.toMap(CedearClientResponse::ticker, Function.identity()));
         var totalBalance = calculateTotalBalances(cedears, cedearsMap);
+        var totalBalanceForCurrency = currency == Currency.ARS ? totalBalance.getKey() : totalBalance.getValue();
 
         return cedears.stream()
-                .map(ownedCedear -> buildCedearsInsightsResponse(ownedCedear, cedearsMap, totalBalance.getValue()))
+                .map(ownedCedear -> buildCedearsInsightsResponse(ownedCedear, cedearsMap, currency, totalBalanceForCurrency))
                 .filter(Objects::nonNull)
                 .sorted(Comparator.comparing(
                         (CedearsInsightsResponse response) -> {
-                            var usdBalance = response.balance().usd();
-                            return usdBalance != null ? new BigDecimal(usdBalance) : BigDecimal.ZERO;
+                            var balance = currency == Currency.ARS ? response.balance().ars() : response.balance().usd();
+                            return balance != null ? new BigDecimal(balance) : BigDecimal.ZERO;
                         },
                         Comparator.reverseOrder()
                 ))
@@ -483,7 +485,8 @@ public class InsightsService {
     private CedearsInsightsResponse buildCedearsInsightsResponse(
             CedearEntity ownedCedear,
             Map<String, CedearClientResponse> cedearsMap,
-            BigDecimal totalUsdBalance
+            Currency currency,
+            BigDecimal totalBalance
     ) {
         var cedear = cedearsMap.get(ownedCedear.getTicker());
 
@@ -510,7 +513,8 @@ public class InsightsService {
 
         var cedearArsBalance = calculateBalance(ars, ownedCedear.getQuantity());
         var cedearUsdBalance = calculateBalance(usd, ownedCedear.getQuantity());
-        var percentage = calculatePercentage(cedearUsdBalance, totalUsdBalance);
+        var cedearBalanceForCurrency = currency == Currency.ARS ? cedearArsBalance : cedearUsdBalance;
+        var percentage = calculatePercentage(cedearBalanceForCurrency, totalBalance);
 
         return new CedearsInsightsResponse(
                 ownedCedear.getTicker(),
