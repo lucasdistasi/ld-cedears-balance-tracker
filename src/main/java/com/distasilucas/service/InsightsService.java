@@ -138,10 +138,9 @@ public class InsightsService {
                 log.warn("No price data found for ticker {}, defaulting to 0", cedear.getTicker());
             }
 
-            arsTotalBalance = arsTotalBalance.add(
-                    new BigDecimal(arsPrice).multiply(BigDecimal.valueOf(cedear.getQuantity())));
-            usdTotalBalance = usdTotalBalance.add(
-                    new BigDecimal(usdPrice).multiply(BigDecimal.valueOf(cedear.getQuantity())));
+            var cedearQuantity = BigDecimal.valueOf(cedear.getQuantity());
+            arsTotalBalance = arsTotalBalance.add(new BigDecimal(arsPrice).multiply(cedearQuantity));
+            usdTotalBalance = usdTotalBalance.add(new BigDecimal(usdPrice).multiply(cedearQuantity));
         }
 
         arsTotalBalance = arsTotalBalance.setScale(2, RoundingMode.HALF_UP);
