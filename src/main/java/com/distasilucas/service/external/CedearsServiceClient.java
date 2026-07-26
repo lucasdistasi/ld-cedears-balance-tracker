@@ -36,7 +36,7 @@ public class CedearsServiceClient {
         log.info("Hitting [ld-cedears-service] to retrieve cedear with ticker {}", ticker);
 
         try {
-            return cedearsServiceApiClient.findById(ticker);
+            return cedearsServiceApiClient.findByTicker(ticker);
         } catch (ClientWebApplicationException ex) {
             var statusCode = ex.getResponse().getStatus();
             var status = Response.Status.fromStatusCode(statusCode);
@@ -55,7 +55,7 @@ public class CedearsServiceClient {
         log.info("Hitting [ld-cedears-service] to retrieve cedears with tickers {}", tickers);
 
         try {
-            return cedearsServiceApiClient.findAll(tickers);
+            return cedearsServiceApiClient.findAllByTicker(tickers);
         } catch (ClientWebApplicationException ex) {
             var statusCode = ex.getResponse().getStatus();
             var status = Response.Status.fromStatusCode(statusCode);

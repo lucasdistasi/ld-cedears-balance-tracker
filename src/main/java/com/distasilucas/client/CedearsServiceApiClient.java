@@ -18,17 +18,17 @@ import java.util.Map;
 public interface CedearsServiceApiClient {
 
     @GET
-    @Path("/{id}")
-    CedearClientResponse findById(@PathParam("id") String id);
+    @Path("/{ticker}")
+    CedearClientResponse findByTicker(@PathParam("ticker") String ticker);
 
     @GET
-    List<CedearClientResponse> findAll(@QueryParam("ids") Collection<String> ids);
+    List<CedearClientResponse> findAllByTicker(@QueryParam("tickers") Collection<String> tickers);
 
     @GET
     @Path(("/top-gainer"))
-    CedearTopGainerResponse findTop24hGainer(@QueryParam("ids") List<String> ids);
+    CedearTopGainerResponse findTop24hGainer(@QueryParam("tickers") List<String> tickers);
 
     @GET
     @Path("/price")
-    Map<String, CedearPriceResponse> retrieveCedearPrices(@QueryParam("ids") Collection<String> ids);
+    Map<String, CedearPriceResponse> retrieveCedearPrices(@QueryParam("tickers") Collection<String> tickers);
 }

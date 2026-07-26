@@ -43,68 +43,68 @@ class CedearsServiceClientTest {
     void shouldReturnCedearByTicker() {
         var cedear = TestUtils.cedear();
 
-        when(cedearsServiceApiClientMock.findById("SPY")).thenReturn(cedear);
+        when(cedearsServiceApiClientMock.findByTicker("SPY")).thenReturn(cedear);
 
         var result = cedearsServiceClient.findByTicker("SPY");
 
         assertEquals(cedear, result);
-        verify(cedearsServiceApiClientMock).findById("SPY");
+        verify(cedearsServiceApiClientMock).findByTicker("SPY");
     }
 
     @Test
     void shouldThrowApiExceptionWhenTickerNotFound() {
         var clientException = new ClientWebApplicationException(Response.status(404).build());
 
-        when(cedearsServiceApiClientMock.findById("IDK")).thenThrow(clientException);
+        when(cedearsServiceApiClientMock.findByTicker("IDK")).thenThrow(clientException);
 
         var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findByTicker("IDK"));
 
         assertEquals("Cedear 'IDK' not found", exception.getMessage());
         assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
-        verify(cedearsServiceApiClientMock).findById("IDK");
+        verify(cedearsServiceApiClientMock).findByTicker("IDK");
     }
 
     @Test
     void shouldThrowBadGatewayWhenFindByTickerDownstreamServerError() {
         var clientException = new ClientWebApplicationException(Response.status(500).build());
 
-        when(cedearsServiceApiClientMock.findById("SPY")).thenThrow(clientException);
+        when(cedearsServiceApiClientMock.findByTicker("SPY")).thenThrow(clientException);
 
         var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findByTicker("SPY"));
 
         assertEquals("Unable to retrieve cedear", exception.getMessage());
         assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
-        verify(cedearsServiceApiClientMock).findById("SPY");
+        verify(cedearsServiceApiClientMock).findByTicker("SPY");
     }
 
     @Test
     void shouldThrowApiExceptionWhenFindByTickerProcessingException() {
         var processingException = new ProcessingException("Connection refused");
 
-        when(cedearsServiceApiClientMock.findById("SPY")).thenThrow(processingException);
+        when(cedearsServiceApiClientMock.findByTicker("SPY")).thenThrow(processingException);
 
         var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findByTicker("SPY"));
 
         assertEquals("Unable to retrieve cedear", exception.getMessage());
         assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(ProcessingException.class, exception.getCause());
-        verify(cedearsServiceApiClientMock).findById("SPY");
+        verify(cedearsServiceApiClientMock).findByTicker("SPY");
     }
 
     @Test
     void shouldThrowApiExceptionWhenFindByTickerGenericException() {
         var genericException = new RuntimeException("Something went wrong");
 
-        when(cedearsServiceApiClientMock.findById("SPY")).thenThrow(genericException);
+        when(cedearsServiceApiClientMock.findByTicker("SPY")).thenThrow(genericException);
 
         var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findByTicker("SPY"));
 
         assertEquals("Unable to retrieve cedear", exception.getMessage());
         assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(RuntimeException.class, exception.getCause());
-        verify(cedearsServiceApiClientMock).findById("SPY");
+        verify(cedearsServiceApiClientMock).findByTicker("SPY");
     }
 
     @Test
@@ -112,24 +112,24 @@ class CedearsServiceClientTest {
         var cedears = List.of(TestUtils.cedear());
         var tickers = List.of("SPY");
 
-        when(cedearsServiceApiClientMock.findAll(tickers)).thenReturn(cedears);
+        when(cedearsServiceApiClientMock.findAllByTicker(tickers)).thenReturn(cedears);
 
         var result = cedearsServiceClient.findAllByTickers(tickers);
 
         assertEquals(1, result.size());
-        verify(cedearsServiceApiClientMock).findAll(tickers);
+        verify(cedearsServiceApiClientMock).findAllByTicker(tickers);
     }
 
     @Test
     void shouldReturnEmptyWhenRetrievingAllCedearsByTickers() {
         var tickers = List.of("SPY");
 
-        when(cedearsServiceApiClientMock.findAll(tickers)).thenReturn(Collections.emptyList());
+        when(cedearsServiceApiClientMock.findAllByTicker(tickers)).thenReturn(Collections.emptyList());
 
         var result = cedearsServiceClient.findAllByTickers(tickers);
 
         assertTrue(result.isEmpty());
-        verify(cedearsServiceApiClientMock).findAll(tickers);
+        verify(cedearsServiceApiClientMock).findAllByTicker(tickers);
     }
 
     @Test
@@ -137,14 +137,14 @@ class CedearsServiceClientTest {
         var tickers = List.of("SPY");
         var clientException = new ClientWebApplicationException(Response.status(400).build());
 
-        when(cedearsServiceApiClientMock.findAll(tickers)).thenThrow(clientException);
+        when(cedearsServiceApiClientMock.findAllByTicker(tickers)).thenThrow(clientException);
 
         var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findAllByTickers(tickers));
 
         assertEquals("Unable to retrieve cedears", exception.getMessage());
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
-        verify(cedearsServiceApiClientMock).findAll(tickers);
+        verify(cedearsServiceApiClientMock).findAllByTicker(tickers);
     }
 
     @Test
@@ -152,14 +152,14 @@ class CedearsServiceClientTest {
         var tickers = List.of("SPY");
         var clientException = new ClientWebApplicationException(Response.status(500).build());
 
-        when(cedearsServiceApiClientMock.findAll(tickers)).thenThrow(clientException);
+        when(cedearsServiceApiClientMock.findAllByTicker(tickers)).thenThrow(clientException);
 
         var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findAllByTickers(tickers));
 
         assertEquals("Unable to retrieve cedears", exception.getMessage());
         assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
-        verify(cedearsServiceApiClientMock).findAll(tickers);
+        verify(cedearsServiceApiClientMock).findAllByTicker(tickers);
     }
 
     @Test
@@ -167,14 +167,14 @@ class CedearsServiceClientTest {
         var tickers = List.of("SPY");
         var processingException = new ProcessingException("Connection refused");
 
-        when(cedearsServiceApiClientMock.findAll(tickers)).thenThrow(processingException);
+        when(cedearsServiceApiClientMock.findAllByTicker(tickers)).thenThrow(processingException);
 
         var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findAllByTickers(tickers));
 
         assertEquals("Unable to retrieve cedears", exception.getMessage());
         assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(ProcessingException.class, exception.getCause());
-        verify(cedearsServiceApiClientMock).findAll(tickers);
+        verify(cedearsServiceApiClientMock).findAllByTicker(tickers);
     }
 
     @Test
@@ -182,14 +182,14 @@ class CedearsServiceClientTest {
         var tickers = List.of("SPY");
         var genericException = new RuntimeException("Something went wrong");
 
-        when(cedearsServiceApiClientMock.findAll(tickers)).thenThrow(genericException);
+        when(cedearsServiceApiClientMock.findAllByTicker(tickers)).thenThrow(genericException);
 
         var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findAllByTickers(tickers));
 
         assertEquals("Unable to retrieve cedears", exception.getMessage());
         assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(RuntimeException.class, exception.getCause());
-        verify(cedearsServiceApiClientMock).findAll(tickers);
+        verify(cedearsServiceApiClientMock).findAllByTicker(tickers);
     }
 
     @Test
