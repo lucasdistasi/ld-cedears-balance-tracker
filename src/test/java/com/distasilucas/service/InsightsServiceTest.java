@@ -82,7 +82,7 @@ class InsightsServiceTest {
     void shouldReturnEmptyListWhenNoOwnedCedears() {
         when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
 
-        List<CedearsInsightsResponse> result = insightsService.retrieveAllCedearsInsights();
+        List<CedearsInsightsResponse> result = insightsService.retrieveAllCedearsInsights(Currency.ARS);
 
         assertTrue(result.isEmpty());
         verify(cedearServiceMock).findAll();
@@ -106,11 +106,39 @@ class InsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(cedearEntity));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(cedear));
 
-        var result = insightsService.retrieveAllCedearsInsights();
+        var result = insightsService.retrieveAllCedearsInsights(Currency.ARS);
 
         assertEquals(List.of(expected), result);
         verify(cedearServiceMock).findAll();
         verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
+    }
+
+    @Test
+    void shouldSortAndCalculatePercentageByUsdWhenCurrencyIsUSD() {
+        // SPY: qty=20, usd=33 → usdBalance=660.00 (90.41%)
+        // AAPL: qty=5, usd=14 → usdBalance=70.00 (9.59%)
+        // Total: 730.00
+        var spy = TestUtils.cedearEntity();
+        var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
+        var aaplResponse = new CedearClientResponse(
+                "AAPL",
+                new Price("20000", "14"),
+                new LastDayChange(BigDecimal.ZERO, BigDecimal.ZERO),
+                20L,
+                "RAVA",
+                LocalDateTime.of(2025, Month.OCTOBER, 14, 16, 0)
+        );
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl));
+        when(cedearsClientMock.findAllByTickers(anyCollection())).thenReturn(List.of(TestUtils.cedear(), aaplResponse));
+
+        var result = insightsService.retrieveAllCedearsInsights(Currency.USD);
+
+        assertEquals(2, result.size());
+        assertEquals("SPY", result.get(0).ticker());
+        assertEquals("AAPL", result.get(1).ticker());
+        assertEquals(90.41, result.get(0).percentage());
+        assertEquals(9.59, result.get(1).percentage());
     }
 
     @Test

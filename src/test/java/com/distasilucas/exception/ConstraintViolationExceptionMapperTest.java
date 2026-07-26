@@ -20,7 +20,6 @@ import java.util.Set;
 import static com.distasilucas.constants.Constants.CONSTRAINT_VIOLATION_DETAIL;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 

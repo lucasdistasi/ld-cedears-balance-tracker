@@ -5,7 +5,6 @@ import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.producer.KafkaService;
 import com.distasilucas.service.external.CedearsServiceClient;
-import jakarta.ws.rs.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

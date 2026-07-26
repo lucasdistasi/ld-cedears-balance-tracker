@@ -17,8 +17,9 @@ public class InsightsResource implements InsightsResourceAPI {
     private final InsightsService insightsService;
 
     @Override
-    public Response retrieveAllCedearsInsights() {
-        var response = insightsService.retrieveAllCedearsInsights();
+    public Response retrieveAllCedearsInsights(String currency) {
+        var currencyEnum = EnumParser.parse(currency, Currency.class);
+        var response = insightsService.retrieveAllCedearsInsights(currencyEnum);
 
         return response.isEmpty() ? Response.noContent().build() : Response.ok(response).build();
     }
