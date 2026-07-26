@@ -348,8 +348,8 @@ class InsightsServiceTest {
     }
 
     @Test
-    void shouldSkipCedearWithNullPriceInTopCedears() {
-        // SPY has no price entry → skipped; only AAPL remains
+    void shouldDefaultToZeroCedearWithNullPriceInTopCedears() {
+        // SPY has no price entry → defaults to 0; both cedears are returned
         var spy = TestUtils.cedearEntity();
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
 
@@ -360,9 +360,11 @@ class InsightsServiceTest {
 
         var result = insightsService.retrieveTopCedears(Currency.ARS);
 
-        assertEquals(1, result.size());
-        assertEquals("AAPL", result.getFirst().ticker());
-        assertEquals(100.0, result.getFirst().percentage());
+        assertEquals(2, result.size());
+        assertEquals("AAPL", result.get(0).ticker());
+        assertEquals("SPY", result.get(1).ticker());
+        assertEquals(100.0, result.get(0).percentage());
+        assertEquals(0.0, result.get(1).percentage());
     }
 
     @Test
@@ -428,8 +430,8 @@ class InsightsServiceTest {
     }
 
     @Test
-    void shouldSkipCedearWithNullPriceInBrokerDistribution() {
-        // SPY has no price → skipped; only AAPL at IOL remains → 100%
+    void shouldDefaultToZeroCedearWithNullPriceInBrokerDistribution() {
+        // SPY has no price → defaults to 0; both brokers are returned
         var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
         var spy = TestUtils.cedearEntity();
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, iol);
@@ -440,9 +442,11 @@ class InsightsServiceTest {
 
         var result = insightsService.retrieveBrokerBalanceDistribution(Currency.ARS);
 
-        assertEquals(1, result.size());
-        assertEquals("IOL", result.getFirst().name());
-        assertEquals(100.0, result.getFirst().percentage());
+        assertEquals(2, result.size());
+        assertEquals("IOL", result.get(0).name());
+        assertEquals("Balanz", result.get(1).name());
+        assertEquals(100.0, result.get(0).percentage());
+        assertEquals(0.0, result.get(1).percentage());
     }
 
     @Test
@@ -540,7 +544,7 @@ class InsightsServiceTest {
     @Test
     @DisplayName("ONE_WEEK: should return empty when only one record found for historical balances")
     void shouldReturnEmptyWhenOnlyOneRecordFoundForHistoricalBalances() {
-        var ONE_RECORD = List.of(
+        var singleRecord = List.of(
                 new DateBalanceEntity(UUID.randomUUID(), new BigDecimal("1000"), new BigDecimal("10"), LocalDate.of(2026, Month.APRIL, 18))
         );
 
@@ -552,7 +556,7 @@ class InsightsServiceTest {
                 LocalDate.of(2026, Month.APRIL, 23),
                 LocalDate.of(2026, Month.APRIL, 24),
                 LocalDate.of(2026, Month.APRIL, 25)
-        ))).thenReturn(ONE_RECORD);
+        ))).thenReturn(singleRecord);
 
         var result = insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK);
 

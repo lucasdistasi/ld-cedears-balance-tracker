@@ -8,6 +8,6 @@ public record LastDayPercentageChange(
 ) {
 
     public LastDayPercentageChange(BigDecimal ars, BigDecimal usd) {
-        this(ars.doubleValue(), usd.doubleValue());
+        this(ars != null ? ars.doubleValue() : 0.0, usd != null ? usd.doubleValue() : 0.0);
     }
 }

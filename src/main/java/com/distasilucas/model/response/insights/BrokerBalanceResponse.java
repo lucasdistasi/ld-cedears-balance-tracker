@@ -8,6 +8,6 @@ public record BrokerBalanceResponse(
         double percentage
 ) {
     public BrokerBalanceResponse(String name, BigDecimal balance, BigDecimal percentage) {
-        this(name, balance.toPlainString(), percentage.doubleValue());
+        this(name, balance != null ? balance.toPlainString() : null, percentage != null ? percentage.doubleValue() : 0.0);
     }
 }
