@@ -537,14 +537,14 @@ public class InsightsService {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
-    private double calculatePercentage(BigDecimal cedearUSDBalance, BigDecimal totalUSDBalance) {
-        if (cedearUSDBalance == null || totalUSDBalance == null || totalUSDBalance.compareTo(BigDecimal.ZERO) == 0) {
+    private double calculatePercentage(BigDecimal cedearBalance, BigDecimal totalBalance) {
+        if (cedearBalance == null || totalBalance == null || totalBalance.compareTo(BigDecimal.ZERO) == 0) {
             return 0.0;
         }
 
-        return cedearUSDBalance
+        return cedearBalance
                 .multiply(new BigDecimal("100"))
-                .divide(totalUSDBalance, 2, RoundingMode.HALF_UP)
+                .divide(totalBalance, 2, RoundingMode.HALF_UP)
                 .doubleValue();
     }
 
