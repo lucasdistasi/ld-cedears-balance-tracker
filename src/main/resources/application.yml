@@ -78,7 +78,7 @@ mp:
     outgoing:
       transactions-out:
         connector: smallrye-kafka
-        topic: cedears-transactions-topic
+        topic: save-cedear-transaction
         value:
           serializer: io.quarkus.kafka.client.serialization.ObjectMapperSerializer
 
