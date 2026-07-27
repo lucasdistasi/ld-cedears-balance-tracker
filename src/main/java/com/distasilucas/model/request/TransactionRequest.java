@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
@@ -66,6 +67,18 @@ public record TransactionRequest(
     }
 
     public TransactionEvent toTransactionEvent(String brokerName) {
-        return new TransactionEvent(ticker, quantity, type, subtotal, taxes, brokerName, date);
+        var unitPrice = subtotal.divide(BigDecimal.valueOf(quantity), 6, RoundingMode.HALF_UP);
+
+        return new TransactionEvent(
+                UUID.randomUUID().toString(),
+                ticker,
+                quantity,
+                type,
+                unitPrice,
+                BigDecimal.ONE, // TODO: replace with actual CCL rate
+                taxes,
+                brokerName,
+                date
+        );
     }
 }
