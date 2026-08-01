@@ -49,7 +49,14 @@ class TransactionServiceTest {
 
     @BeforeEach
     void setUp() {
-        transactionService = new TransactionService(cedearServiceMock, brokerServiceMock, cacheServiceMock, cedearsServiceClientMock, outboxPublisherServiceMock);
+        transactionService = new TransactionService(
+                cedearServiceMock,
+                brokerServiceMock,
+                cacheServiceMock,
+                cedearsServiceClientMock,
+                outboxPublisherServiceMock,
+                "save-cedear-transaction-topic"
+        );
     }
 
     @Test

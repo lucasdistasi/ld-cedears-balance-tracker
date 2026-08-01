@@ -16,3 +16,6 @@ quarkus:
       strategy: drop-and-create
     log:
       sql: true
+
+app:
+  save-cedear-transaction: save-cedear-transaction-topic

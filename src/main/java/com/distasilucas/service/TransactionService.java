@@ -9,8 +9,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.core.Response;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.Optional;
 
@@ -20,7 +20,6 @@ import static com.distasilucas.model.TransactionType.SELL;
 
 @Slf4j
 @ApplicationScoped
-@RequiredArgsConstructor(onConstructor_ = {@Inject})
 public class TransactionService {
 
     private final CedearService cedearService;
@@ -28,6 +27,23 @@ public class TransactionService {
     private final CacheService cacheService;
     private final CedearsServiceClient cedearsServiceClient;
     private final OutboxPublisherService outboxPublisherService;
+    private final String transactionTopic;
+
+    @Inject
+    public TransactionService(CedearService cedearService,
+                              BrokerService brokerService,
+                              CacheService cacheService,
+                              CedearsServiceClient cedearsServiceClient,
+                              OutboxPublisherService outboxPublisherService,
+                              @ConfigProperty(name = "app.save-cedear-transaction") String transactionTopic
+    ) {
+        this.cedearService = cedearService;
+        this.brokerService = brokerService;
+        this.cacheService = cacheService;
+        this.cedearsServiceClient = cedearsServiceClient;
+        this.outboxPublisherService = outboxPublisherService;
+        this.transactionTopic = transactionTopic;
+    }
 
     @Transactional
     public void execute(TransactionRequest transactionRequest) {
@@ -46,10 +62,9 @@ public class TransactionService {
         }
 
         var transactionEvent = transactionRequest.toTransactionEvent(brokerEntity.getName());
-        String aggregateId = transactionRequest.ticker();
-        String topic = "save-cedear-transaction-topic";
+        var aggregateId = transactionRequest.ticker();
 
-        outboxPublisherService.publishOutboxEvent(aggregateId, topic, transactionEvent);
+        outboxPublisherService.publishOutboxEvent(aggregateId, transactionTopic, transactionEvent);
         cacheService.invalidateInsightsCachesOnTransaction(transactionRequest.ticker());
     }
 
