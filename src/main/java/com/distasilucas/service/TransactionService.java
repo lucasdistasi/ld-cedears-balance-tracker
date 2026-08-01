@@ -62,7 +62,7 @@ public class TransactionService {
         }
 
         var transactionEvent = transactionRequest.toTransactionEvent(brokerEntity.getName());
-        var aggregateId = transactionRequest.ticker();
+        var aggregateId = transactionRequest.ticker() + "_" + brokerEntity.getId();
 
         outboxPublisherService.publishOutboxEvent(aggregateId, transactionTopic, transactionEvent);
         cacheService.invalidateInsightsCachesOnTransaction(transactionRequest.ticker());

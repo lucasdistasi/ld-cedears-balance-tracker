@@ -2,6 +2,7 @@ package com.distasilucas.service;
 
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.TransactionEvent;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.service.external.CedearsServiceClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
@@ -21,8 +23,10 @@ import static com.distasilucas.model.TransactionType.BUY;
 import static com.distasilucas.model.TransactionType.SELL;
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,6 +49,8 @@ class TransactionServiceTest {
     @Mock
     private OutboxPublisherService outboxPublisherServiceMock;
 
+    private static final String TRANSACTION_TOPIC = "save-cedear-transaction-topic";
+
     private TransactionService transactionService;
 
     @BeforeEach
@@ -55,7 +61,7 @@ class TransactionServiceTest {
                 cacheServiceMock,
                 cedearsServiceClientMock,
                 outboxPublisherServiceMock,
-                "save-cedear-transaction-topic"
+                TRANSACTION_TOPIC
         );
     }
 
@@ -125,6 +131,7 @@ class TransactionServiceTest {
 
         verify(cedearServiceMock).deleteById(cedearEntity.getId());
         verify(cedearServiceMock, never()).updateQuantity(any());
+        verifyOutboxEventPublished(transactionRequest);
     }
 
     @Test
@@ -155,6 +162,7 @@ class TransactionServiceTest {
         assertEquals("SPY", updatedCedear.getTicker());
         assertEquals(10L, updatedCedear.getQuantity());
         assertEquals(brokerEntity.getId(), updatedCedear.getBroker().getId());
+        verifyOutboxEventPublished(transactionRequest);
     }
 
     @Test
@@ -186,6 +194,7 @@ class TransactionServiceTest {
         assertEquals("SPY", updatedCedear.getTicker());
         assertEquals(25L, updatedCedear.getQuantity());
         assertEquals(brokerEntity.getId(), updatedCedear.getBroker().getId());
+        verifyOutboxEventPublished(transactionRequest);
     }
 
     @Test
@@ -215,6 +224,26 @@ class TransactionServiceTest {
         assertEquals("SPY", savedCedear.getTicker());
         assertEquals(5L, savedCedear.getQuantity());
         assertEquals(brokerEntity.getId(), savedCedear.getBroker().getId());
+        verifyOutboxEventPublished(transactionRequest);
     }
 
+    private void verifyOutboxEventPublished(TransactionRequest request) {
+        var expectedAggregateId = request.ticker() + "_" + BROKER_ID;
+        var eventCaptor = ArgumentCaptor.forClass(TransactionEvent.class);
+
+        verify(outboxPublisherServiceMock).publishOutboxEvent(eq(expectedAggregateId), eq(TRANSACTION_TOPIC), eventCaptor.capture());
+
+        var event = eventCaptor.getValue();
+        var expectedUnitPrice = request.subtotal().divide(BigDecimal.valueOf(request.quantity()), 6, RoundingMode.HALF_UP);
+
+        assertNotNull(event.idempotencyKey());
+        assertEquals(request.ticker(), event.ticker());
+        assertEquals(request.quantity(), event.quantity());
+        assertEquals(request.type(), event.transactionType());
+        assertEquals(expectedUnitPrice, event.unitPrice());
+        assertEquals(BigDecimal.ONE, event.ccl());
+        assertEquals(request.taxes(), event.taxes());
+        assertEquals("Balanz", event.broker());
+        assertEquals(request.date(), event.date());
+    }
 }
