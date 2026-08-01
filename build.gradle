@@ -20,7 +20,6 @@ dependencies {
     compileOnly "org.projectlombok:lombok:$lombokVersion"
 
     implementation enforcedPlatform("${quarkusPlatformGroupId}:${quarkusPlatformArtifactId}:${quarkusVersion}")
-    implementation "io.quarkus:quarkus-rest"
     implementation "io.quarkus:quarkus-info"
     implementation "io.quarkus:quarkus-rest-client-jackson"
     implementation "io.quarkus:quarkus-flyway"
@@ -31,8 +30,6 @@ dependencies {
     implementation "io.quarkus:quarkus-hibernate-orm-panache"
     implementation "io.quarkus:quarkus-scheduler"
     implementation "io.quarkus:quarkus-jdbc-postgresql"
-    implementation "io.quarkus:quarkus-arc"
-    implementation "io.quarkus:quarkus-hibernate-orm"
     implementation "io.quarkus:quarkus-cache"
     implementation 'io.quarkus:quarkus-smallrye-openapi'
 
