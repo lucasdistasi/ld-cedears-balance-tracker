@@ -29,14 +29,10 @@ quarkus:
   smallrye-health:
     root-path: /q/health
 
+app:
+  save-cedear-transaction: ${SAVE_CEDEAR_TRANSACTION_TOPIC}
+
 scheduler:
   date-balance:
     every: ${SCHEDULER_DATE_BALANCE_EVERY:15m}
     delayed: ${SCHEDULER_DATE_BALANCE_DELAYED:10s}
-
-mp:
-  messaging:
-    connector:
-      smallrye-kafka:
-        bootstrap:
-          servers: ${KAFKA_SERVER}

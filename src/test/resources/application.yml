@@ -8,7 +8,7 @@ quarkus:
       enabled: false
     db-kind: h2
     jdbc:
-      url: jdbc:h2:mem:test;DB_CLOSE_DELAY=-1
+      url: jdbc:h2:mem:test;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS jsonb AS TEXT
     username: sa
     password: ""
   hibernate-orm:
@@ -16,3 +16,6 @@ quarkus:
       strategy: drop-and-create
     log:
       sql: true
+
+app:
+  save-cedear-transaction: save-cedear-transaction-topic

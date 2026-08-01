@@ -3,10 +3,8 @@ package com.distasilucas.service;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.repository.DateBalanceRepository;
-import com.distasilucas.resource.NoInfraProfile;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
-@TestProfile(NoInfraProfile.class)
 class DateBalanceServiceIT {
 
     @Inject
