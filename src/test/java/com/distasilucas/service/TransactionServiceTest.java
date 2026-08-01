@@ -3,7 +3,6 @@ package com.distasilucas.service;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.request.TransactionRequest;
-import com.distasilucas.producer.KafkaService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,19 +37,19 @@ class TransactionServiceTest {
     private BrokerService brokerServiceMock;
 
     @Mock
+    private CacheService cacheServiceMock;
+
+    @Mock
     private CedearsServiceClient cedearsServiceClientMock;
 
     @Mock
-    private KafkaService kafkaServiceMock;
-
-    @Mock
-    private CacheService cacheServiceMock;
+    private OutboxPublisherService outboxPublisherServiceMock;
 
     private TransactionService transactionService;
 
     @BeforeEach
     void setUp() {
-        transactionService = new TransactionService(cedearServiceMock, brokerServiceMock, cacheServiceMock, cedearsServiceClientMock, kafkaServiceMock);
+        transactionService = new TransactionService(cedearServiceMock, brokerServiceMock, cacheServiceMock, cedearsServiceClientMock, outboxPublisherServiceMock);
     }
 
     @Test

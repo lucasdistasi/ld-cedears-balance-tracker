@@ -25,7 +25,6 @@ dependencies {
     implementation "io.quarkus:quarkus-rest-client-jackson"
     implementation "io.quarkus:quarkus-flyway"
     implementation "io.quarkus:quarkus-hibernate-validator"
-    implementation "io.quarkus:quarkus-messaging-kafka"
     implementation "io.quarkus:quarkus-rest-jackson"
     implementation "io.quarkus:quarkus-jacoco"
     implementation "io.quarkus:quarkus-config-yaml"

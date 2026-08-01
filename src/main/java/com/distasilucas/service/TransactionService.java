@@ -4,12 +4,10 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.request.TransactionRequest;
-import com.distasilucas.producer.KafkaService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +27,7 @@ public class TransactionService {
     private final BrokerService brokerService;
     private final CacheService cacheService;
     private final CedearsServiceClient cedearsServiceClient;
-    private final KafkaService kafkaService;
+    private final OutboxPublisherService outboxPublisherService;
 
     @Transactional
     public void execute(TransactionRequest transactionRequest) {
@@ -48,7 +46,10 @@ public class TransactionService {
         }
 
         var transactionEvent = transactionRequest.toTransactionEvent(brokerEntity.getName());
-        kafkaService.sendEvent(transactionEvent);
+        String aggregateId = transactionRequest.ticker();
+        String topic = "save-cedear-transaction-topic";
+
+        outboxPublisherService.publishOutboxEvent(aggregateId, topic, transactionEvent);
         cacheService.invalidateInsightsCachesOnTransaction(transactionRequest.ticker());
     }
 

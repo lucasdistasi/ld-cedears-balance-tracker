@@ -1,7 +1,6 @@
 package com.distasilucas.resource;
 
 import com.distasilucas.entity.BrokerEntity;
-import com.distasilucas.producer.KafkaService;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
 import com.distasilucas.service.CacheService;
@@ -10,7 +9,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.TestProfile;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +26,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
-@TestProfile(NoInfraProfile.class)
 class TransactionResourceIT {
 
     @Inject
@@ -46,9 +43,6 @@ class TransactionResourceIT {
     @InjectMock
     CedearsServiceClient cedearsServiceClient;
 
-    @InjectMock
-    KafkaService kafkaService;
-
     private static final UUID BROKER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     @BeforeEach
@@ -57,9 +51,9 @@ class TransactionResourceIT {
             cedearRepository.deleteAll();
             brokerRepository.deleteAll();
         });
-        QuarkusTransaction.requiringNew().run(() ->
-                brokerRepository.persist(new BrokerEntity(BROKER_ID, "Test Broker")));
+        QuarkusTransaction.requiringNew().run(() -> brokerRepository.persist(new BrokerEntity(BROKER_ID, "Test Broker")));
         cacheService.invalidateAllBrokersCache();
+
         when(cedearsServiceClient.findByTicker(any())).thenReturn(cedear());
     }
 
