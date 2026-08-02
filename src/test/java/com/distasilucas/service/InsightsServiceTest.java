@@ -13,14 +13,13 @@ import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.external.LastDayChange;
 import com.distasilucas.model.external.Price;
 import com.distasilucas.model.response.BalanceSummaryResponse;
-import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerHolding;
 import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
-import com.distasilucas.model.response.insights.LastDayMoneyChange;
-import com.distasilucas.model.response.insights.LastDayPercentageChange;
+import com.distasilucas.model.response.insights.NetChange;
+import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.service.external.CedearsServiceClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -99,7 +98,7 @@ class InsightsServiceTest {
                 100,
                 new Balance("1000000.00", "660.00"),
                 new CurrentPrice("50000", "33"),
-                new LastDayPercentageChange(1.25, 0.75),
+                new PercentageChange(1.25, 0.75),
                 20L
         );
 
@@ -198,9 +197,9 @@ class InsightsServiceTest {
         when(dateBalanceServiceMock.findByDate(YESTERDAY)).thenReturn(Optional.empty());
 
         var expected = new BalanceSummaryResponse(
-                new TotalBalanceResponse(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
-                new LastDayPercentageChange(100.0, 100.0),
-                new LastDayMoneyChange(new BigDecimal("1000000.00"), new BigDecimal("660.00"))
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                new NetChange(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                new PercentageChange(100.0, 100.0)
         );
 
         assertEquals(expected, insightsService.retrieveBalanceSummary());
@@ -222,9 +221,9 @@ class InsightsServiceTest {
         when(dateBalanceServiceMock.findByDate(YESTERDAY)).thenReturn(Optional.of(prevBalance));
 
         var expected = new BalanceSummaryResponse(
-                new TotalBalanceResponse(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
-                new LastDayPercentageChange(25.0, 20.0),
-                new LastDayMoneyChange(new BigDecimal("200000.00"), new BigDecimal("110.00"))
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                new NetChange(new BigDecimal("200000.00"), new BigDecimal("110.00")),
+                new PercentageChange(25.0, 20.0)
         );
 
         assertEquals(expected, insightsService.retrieveBalanceSummary());
@@ -240,9 +239,9 @@ class InsightsServiceTest {
         when(dateBalanceServiceMock.findByDate(YESTERDAY)).thenReturn(Optional.empty());
 
         var expected = new BalanceSummaryResponse(
-                new TotalBalanceResponse(new BigDecimal("0.00"), new BigDecimal("0.00")),
-                new LastDayPercentageChange(0.0, 0.0),
-                new LastDayMoneyChange(new BigDecimal("0.00"), new BigDecimal("0.00"))
+                new Balance(new BigDecimal("0.00"), new BigDecimal("0.00")),
+                new NetChange(new BigDecimal("0.00"), new BigDecimal("0.00")),
+                new PercentageChange(0.0, 0.0)
         );
 
         assertEquals(expected, insightsService.retrieveBalanceSummary());
@@ -509,7 +508,7 @@ class InsightsServiceTest {
         var expectedCedearInfo = new CedearInfo(
                 "SPY",
                 new CurrentPrice("50000", "33"),
-                new LastDayPercentageChange(1.25, 0.75)
+                new PercentageChange(1.25, 0.75)
         );
         var expectedBalances = new Balance("1000000.00", "660.00");
         var expectedBrokerHolding = new BrokerHolding("Balanz", 20L, new Balance("1000000.00", "660.00"), 100.0);

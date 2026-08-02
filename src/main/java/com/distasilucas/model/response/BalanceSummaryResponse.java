@@ -1,22 +1,22 @@
 package com.distasilucas.model.response;
 
-import com.distasilucas.model.response.insights.LastDayMoneyChange;
-import com.distasilucas.model.response.insights.LastDayPercentageChange;
+import com.distasilucas.model.response.insights.Balance;
+import com.distasilucas.model.response.insights.NetChange;
+import com.distasilucas.model.response.insights.PercentageChange;
 
 import java.math.BigDecimal;
 
 public record BalanceSummaryResponse(
-        TotalBalanceResponse totalBalance,
-        LastDayPercentageChange lastDayChange,
-        LastDayMoneyChange lastDayMoneyChange
+        Balance balance,
+        NetChange netChange24h,
+        PercentageChange percentChange24h
 ) {
 
     public static BalanceSummaryResponse zero() {
         return new BalanceSummaryResponse(
-                new TotalBalanceResponse(BigDecimal.ZERO, BigDecimal.ZERO),
-                new LastDayPercentageChange(BigDecimal.ZERO, BigDecimal.ZERO),
-                new LastDayMoneyChange(BigDecimal.ZERO, BigDecimal.ZERO)
+                new Balance(BigDecimal.ZERO, BigDecimal.ZERO),
+                new NetChange(BigDecimal.ZERO, BigDecimal.ZERO),
+                new PercentageChange(BigDecimal.ZERO, BigDecimal.ZERO)
         );
     }
 }
-

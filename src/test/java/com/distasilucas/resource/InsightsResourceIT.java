@@ -151,17 +151,17 @@ class InsightsResourceIT {
 
         var expectedJson = """
                 {
-                  "totalBalance": {
+                  "balance": {
                     "ars": "1000000.00",
                     "usd": "660.00"
                   },
-                  "lastDayChange": {
+                  "netChange24h": {
+                    "ars": "1000000.00",
+                    "usd": "660.00"
+                  },
+                  "percentChange24h": {
                     "ars": 100.0,
                     "usd": 100.0
-                  },
-                  "lastDayMoneyChange": {
-                    "ars": "1000000.00",
-                    "usd": "660.00"
                   }
                 }
                 """;
@@ -182,17 +182,17 @@ class InsightsResourceIT {
         // no cedears in DB → service returns BalanceSummaryResponse.zero()
         var expectedJson = """
                 {
-                  "totalBalance": {
+                  "balance": {
                     "ars": "0",
                     "usd": "0"
                   },
-                  "lastDayChange": {
+                  "netChange24h": {
+                    "ars": "0",
+                    "usd": "0"
+                  },
+                  "percentChange24h": {
                     "ars": 0.0,
                     "usd": 0.0
-                  },
-                  "lastDayMoneyChange": {
-                    "ars": "0",
-                    "usd": "0"
                   }
                 }
                 """;

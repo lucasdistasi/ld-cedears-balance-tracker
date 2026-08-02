@@ -9,7 +9,6 @@ import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearPriceResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
-import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerHolding;
@@ -18,8 +17,8 @@ import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
-import com.distasilucas.model.response.insights.LastDayMoneyChange;
-import com.distasilucas.model.response.insights.LastDayPercentageChange;
+import com.distasilucas.model.response.insights.NetChange;
+import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
 import io.quarkus.cache.CacheResult;
@@ -178,17 +177,17 @@ public class InsightsService {
         var prevBalance = dateBalanceService.findByDate(yesterday);
         var prevArs = prevBalance.map(DateBalanceEntity::getBalance).orElse(BigDecimal.ZERO);
         var prevUsd = prevBalance.map(DateBalanceEntity::getUsdBalance).orElse(BigDecimal.ZERO);
-        var lastDayChange = new LastDayPercentageChange(
+        var percentChange24h = new PercentageChange(
                 calculateChange(totalArs, prevArs),
                 calculateChange(totalUsd, prevUsd)
         );
-        var lastDayMoneyChange = new LastDayMoneyChange(
+        var netChange24h = new NetChange(
                 totalArs.subtract(prevArs).setScale(2, RoundingMode.HALF_UP),
                 totalUsd.subtract(prevUsd).setScale(2, RoundingMode.HALF_UP)
         );
-        var totalBalanceResponse = new TotalBalanceResponse(totalArs, totalUsd);
+        var balance = new Balance(totalArs, totalUsd);
 
-        return new BalanceSummaryResponse(totalBalanceResponse, lastDayChange, lastDayMoneyChange);
+        return new BalanceSummaryResponse(balance, netChange24h, percentChange24h);
     }
 
     @CacheResult(cacheName = INSIGHTS_TOP_GAINER_CACHE)
@@ -376,7 +375,7 @@ public class InsightsService {
         var cedearDetails = new CedearInfo(
                 ticker,
                 new CurrentPrice(priceArs, priceUsd),
-                new LastDayPercentageChange(lastDayChangeArs, lastDayChangeUsd)
+                new PercentageChange(lastDayChangeArs, lastDayChangeUsd)
         );
 
         return new CedearDetailsResponse(cedearDetails, new Balance(totalArs, totalUsd), brokers);
@@ -521,7 +520,7 @@ public class InsightsService {
                 percentage,
                 new Balance(cedearArsBalance, cedearUsdBalance),
                 new CurrentPrice(ars, usd),
-                new LastDayPercentageChange(lastDayChangeArs, lastDayChangeUsd),
+                new PercentageChange(lastDayChangeArs, lastDayChangeUsd),
                 cedear.ratio()
         );
     }
