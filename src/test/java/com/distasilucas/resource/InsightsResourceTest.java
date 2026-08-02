@@ -6,7 +6,6 @@ import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
-import com.distasilucas.model.response.TotalBalanceResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerHolding;
@@ -15,8 +14,8 @@ import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
-import com.distasilucas.model.response.insights.LastDayMoneyChange;
-import com.distasilucas.model.response.insights.LastDayPercentageChange;
+import com.distasilucas.model.response.insights.NetChange;
+import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.InsightsService;
 import jakarta.ws.rs.core.Response;
@@ -58,7 +57,7 @@ class InsightsResourceTest {
                         100.0,
                         new Balance("1000000.00", "660.00"),
                         new CurrentPrice("50000", "33"),
-                        new LastDayPercentageChange(1.25, 0.75),
+                        new PercentageChange(1.25, 0.75),
                         20L
                 )
         );
@@ -93,7 +92,7 @@ class InsightsResourceTest {
                         90.41,
                         new Balance("1000000.00", "660.00"),
                         new CurrentPrice("50000", "33"),
-                        new LastDayPercentageChange(1.25, 0.75),
+                        new PercentageChange(1.25, 0.75),
                         20L
                 )
         );
@@ -130,9 +129,9 @@ class InsightsResourceTest {
     @Test
     void shouldReturnOkWithBalanceSummary() {
         var expectedResponse = new BalanceSummaryResponse(
-                new TotalBalanceResponse("1000000.00", "660.00"),
-                new LastDayPercentageChange(1.25, 0.75),
-                new LastDayMoneyChange("5000.00", "3.30")
+                new Balance("1000000.00", "660.00"),
+                new NetChange("5000.00", "3.30"),
+                new PercentageChange(1.25, 0.75)
         );
 
         when(insightsService.retrieveBalanceSummary()).thenReturn(expectedResponse);
@@ -282,7 +281,7 @@ class InsightsResourceTest {
     @Test
     void shouldReturnOkWithCedearDetails() {
         var expectedResponse = new CedearDetailsResponse(
-                new CedearInfo("SPY", new CurrentPrice("50000", "33"), new LastDayPercentageChange(1.25, 0.75)),
+                new CedearInfo("SPY", new CurrentPrice("50000", "33"), new PercentageChange(1.25, 0.75)),
                 new Balance("1000000.00", "660.00"),
                 List.of(new BrokerHolding("Balanz", 20L, new Balance("1000000.00", "660.00"), 100.0))
         );

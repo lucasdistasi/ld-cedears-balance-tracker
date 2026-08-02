@@ -122,17 +122,17 @@ public interface InsightsResourceAPI {
                             name = "Balance summary",
                             value = """
                                     {
-                                      "totalBalance": {
+                                      "balance": {
                                         "ars": "2290000.00",
                                         "usd": "1908.00"
                                       },
-                                      "lastDayChange": {
-                                        "ars": -1.15,
-                                        "usd": 2.01
-                                      },
-                                      "lastDayMoneyChange": {
+                                      "netChange24h": {
                                         "ars": "-26735.00",
                                         "usd": "37.75"
+                                      },
+                                      "percentChange24h": {
+                                        "ars": -1.15,
+                                        "usd": 2.01
                                       }
                                     }
                                     """
