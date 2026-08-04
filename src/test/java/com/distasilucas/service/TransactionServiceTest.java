@@ -177,23 +177,15 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
         var brokerEntity = TestUtils.brokerEntity();
-        var existingCedearEntity = TestUtils.cedearEntity();
-        var captor = ArgumentCaptor.forClass(CedearEntity.class);
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
-        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(existingCedearEntity));
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
 
         transactionService.execute(transactionRequest);
 
-        verify(cedearServiceMock).updateQuantity(captor.capture());
+        verify(cedearServiceMock).addQuantity("SPY", 5L, BROKER_ID);
         verify(cedearServiceMock, never()).save(any());
-
-        var updatedCedear = captor.getValue();
-        assertEquals(UUID.fromString("1733baaf-f676-48b1-b7a0-5f6597e1ba7e"), updatedCedear.getId());
-        assertEquals("SPY", updatedCedear.getTicker());
-        assertEquals(25L, updatedCedear.getQuantity());
-        assertEquals(brokerEntity.getId(), updatedCedear.getBroker().getId());
+        verify(cedearServiceMock, never()).updateQuantity(any());
         verifyOutboxEventPublished(transactionRequest);
     }
 
@@ -209,21 +201,15 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
         var brokerEntity = TestUtils.brokerEntity();
-        var captor = ArgumentCaptor.forClass(CedearEntity.class);
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
-        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.empty());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
 
         transactionService.execute(transactionRequest);
 
-        verify(cedearServiceMock).save(captor.capture());
+        verify(cedearServiceMock).addQuantity("SPY", 5L, BROKER_ID);
+        verify(cedearServiceMock, never()).save(any());
         verify(cedearServiceMock, never()).updateQuantity(any());
-
-        var savedCedear = captor.getValue();
-        assertEquals("SPY", savedCedear.getTicker());
-        assertEquals(5L, savedCedear.getQuantity());
-        assertEquals(brokerEntity.getId(), savedCedear.getBroker().getId());
         verifyOutboxEventPublished(transactionRequest);
     }
 

@@ -56,6 +56,13 @@ public class CedearService {
     }
 
     @Transactional
+    public void addQuantity(String ticker, Long quantity, UUID brokerId) {
+        log.info("Adding quantity {} for {} in broker {}", quantity, ticker, brokerId);
+
+        cedearRepository.upsertQuantity(ticker, quantity, brokerId);
+    }
+
+    @Transactional
     public void updateQuantity(CedearEntity cedearEntity) {
         var id = cedearEntity.getId();
         var newQuantity = cedearEntity.getQuantity();

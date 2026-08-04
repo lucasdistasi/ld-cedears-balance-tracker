@@ -23,6 +23,25 @@ public class CedearRepository implements PanacheRepositoryBase<CedearEntity, UUI
                 .firstResultOptional();
     }
 
+    /**
+     * Adds a holding atomically, creating the row when it does not exist.
+     * The unique ticker/broker key is the conflict target, so concurrent
+     * first-time buys are serialized by PostgreSQL rather than racing inserts.
+     */
+    public void upsertQuantity(String ticker, Long quantity, UUID brokerId) {
+        getEntityManager().createNativeQuery("""
+                INSERT INTO cedears (id, ticker, quantity, broker_id)
+                VALUES (:id, :ticker, :quantity, :brokerId)
+                ON CONFLICT (ticker, broker_id)
+                DO UPDATE SET quantity = cedears.quantity + EXCLUDED.quantity
+                """)
+                .setParameter("id", UUID.randomUUID())
+                .setParameter("ticker", ticker)
+                .setParameter("quantity", quantity)
+                .setParameter("brokerId", brokerId)
+                .executeUpdate();
+    }
+
     public void updateQuantity(UUID id, Long newQuantity) {
         var result = update("quantity = ?1 where id = ?2", newQuantity, id);
 

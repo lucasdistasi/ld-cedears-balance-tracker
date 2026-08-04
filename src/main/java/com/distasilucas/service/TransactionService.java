@@ -1,6 +1,5 @@
 package com.distasilucas.service;
 
-import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.request.TransactionRequest;
@@ -13,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static com.distasilucas.constants.Constants.NO_CEDEAR_HOLDINGS;
 import static com.distasilucas.model.TransactionType.BUY;
@@ -51,14 +51,14 @@ public class TransactionService {
 
         var brokerId = transactionRequest.brokerId();
         var brokerEntity = brokerService.findById(brokerId);
-        var optionalCedearEntity = cedearService.findByTickerAndBrokerId(transactionRequest.ticker(), brokerId);
 
         if (SELL.equals(transactionRequest.type())) {
+            var optionalCedearEntity = cedearService.findByTickerAndBrokerId(transactionRequest.ticker(), brokerId);
             sellCedear(optionalCedearEntity, transactionRequest);
         }
 
         if (BUY.equals(transactionRequest.type())) {
-            buyCedear(optionalCedearEntity, brokerEntity, transactionRequest);
+            buyCedear(brokerId, transactionRequest);
         }
 
         var transactionEvent = transactionRequest.toTransactionEvent(brokerEntity.getName());
@@ -92,21 +92,10 @@ public class TransactionService {
         }
     }
 
-    private void buyCedear(Optional<CedearEntity> optionalCedearEntity, BrokerEntity brokerEntity, TransactionRequest transactionRequest) {
+    private void buyCedear(UUID brokerId, TransactionRequest transactionRequest) {
         // TODO - perhaps retrieve all and validate ticker exists
-        var cedear = cedearsServiceClient.findByTicker(transactionRequest.ticker());
-
-        if (optionalCedearEntity.isPresent()) {
-            CedearEntity entity = optionalCedearEntity.get();
-            var newQuantity = entity.getQuantity() + transactionRequest.quantity();
-            entity.setQuantity(newQuantity);
-
-            cedearService.updateQuantity(entity);
-        } else {
-            var entity = new CedearEntity(cedear.ticker(), transactionRequest.quantity(), brokerEntity);
-
-            cedearService.save(entity);
-        }
+        cedearsServiceClient.findByTicker(transactionRequest.ticker());
+        cedearService.addQuantity(transactionRequest.ticker(), transactionRequest.quantity(), brokerId);
     }
 
     private boolean hasEnoughBalance(Long quantityOwned, Long quantityToSell) {
