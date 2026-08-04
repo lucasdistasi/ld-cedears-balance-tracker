@@ -114,16 +114,6 @@ class CedearServiceTest {
     }
 
     @Test
-    void shouldUpdateQuantityForCedearEntity() {
-        var entity = TestUtils.cedearEntity();
-        entity.setQuantity(25L);
-
-        cedearService.updateQuantity(entity);
-
-        verify(cedearRepositoryMock).updateQuantity(entity.getId(), 25L);
-    }
-
-    @Test
     void shouldDeleteCedearByIdWhenEntityExists() {
         when(cedearRepositoryMock.deleteById(CEDEAR_ID)).thenReturn(true);
 

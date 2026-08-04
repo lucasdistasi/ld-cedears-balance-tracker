@@ -63,15 +63,6 @@ public class CedearService {
     }
 
     @Transactional
-    public void updateQuantity(CedearEntity cedearEntity) {
-        var id = cedearEntity.getId();
-        var newQuantity = cedearEntity.getQuantity();
-        log.info("Updating quantity for {} to {} in {}", cedearEntity.getTicker(), newQuantity, cedearEntity.getBroker().getName());
-
-        cedearRepository.updateQuantity(id, newQuantity);
-    }
-
-    @Transactional
     public void deleteById(UUID id) {
         log.info("Deleting cedear with id {}", id);
         var result = cedearRepository.deleteById(id);

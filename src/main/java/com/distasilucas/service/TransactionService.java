@@ -87,8 +87,6 @@ public class TransactionService {
         } else {
             var remainingQuantity = quantityOwned - quantityToSell;
             cedearEntity.setQuantity(remainingQuantity);
-
-            cedearService.updateQuantity(cedearEntity);
         }
     }
 
