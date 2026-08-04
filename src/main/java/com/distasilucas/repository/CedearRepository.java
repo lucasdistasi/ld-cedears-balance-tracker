@@ -4,6 +4,7 @@ import com.distasilucas.entity.CedearEntity;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,7 @@ public class CedearRepository implements PanacheRepositoryBase<CedearEntity, UUI
 
     public Optional<CedearEntity> findByTickerAndBrokerId(String ticker, UUID brokerId) {
         return find("upper(ticker) = upper(?1) and broker.id = ?2", ticker, brokerId)
+                .withLock(LockModeType.PESSIMISTIC_WRITE)
                 .firstResultOptional();
     }
 
