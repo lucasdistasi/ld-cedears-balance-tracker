@@ -1,5 +1,7 @@
 package com.distasilucas.resource;
 
+import com.distasilucas.config.PostgresTestProfile;
+import com.distasilucas.config.PostgresTestResource;
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
@@ -8,7 +10,9 @@ import com.distasilucas.service.external.CedearsServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
+import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +30,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
+@TestProfile(PostgresTestProfile.class)
+@QuarkusTestResource(value = PostgresTestResource.class, restrictToAnnotatedClass = true)
 class TransactionResourceIT {
 
     @Inject

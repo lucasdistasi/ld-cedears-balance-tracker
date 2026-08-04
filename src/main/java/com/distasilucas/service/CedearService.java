@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -49,19 +50,10 @@ public class CedearService {
     }
 
     @Transactional
-    public void save(CedearEntity cedearEntity) {
-        log.info("Saving cedear {}", cedearEntity);
+    public void addQuantity(String ticker, Long quantity, UUID brokerId) {
+        log.info("Adding quantity {} for {} in broker {}", quantity, ticker, brokerId);
 
-        cedearRepository.persist(cedearEntity);
-    }
-
-    @Transactional
-    public void updateQuantity(CedearEntity cedearEntity) {
-        var id = cedearEntity.getId();
-        var newQuantity = cedearEntity.getQuantity();
-        log.info("Updating quantity for {} to {} in {}", cedearEntity.getTicker(), newQuantity, cedearEntity.getBroker().getName());
-
-        cedearRepository.updateQuantity(id, newQuantity);
+        cedearRepository.upsertQuantity(ticker.toUpperCase(Locale.ROOT), quantity, brokerId);
     }
 
     @Transactional

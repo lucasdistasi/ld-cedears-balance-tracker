@@ -1,6 +1,5 @@
 package com.distasilucas.service;
 
-import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.TransactionEvent;
 import com.distasilucas.model.request.TransactionRequest;
@@ -17,7 +16,6 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
-import java.util.UUID;
 
 import static com.distasilucas.model.TransactionType.BUY;
 import static com.distasilucas.model.TransactionType.SELL;
@@ -84,7 +82,6 @@ class TransactionServiceTest {
 
         assertEquals("No holdings for 'SPY' were found", exception.getMessage());
         assertEquals(404, exception.getStatusCode());
-        verify(cedearServiceMock, never()).updateQuantity(any());
         verify(cedearServiceMock, never()).deleteById(any());
     }
 
@@ -107,7 +104,6 @@ class TransactionServiceTest {
         var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
 
         assertEquals("Not enough balance", exception.getMessage());
-        verify(cedearServiceMock, never()).updateQuantity(any());
         verify(cedearServiceMock, never()).deleteById(any());
     }
 
@@ -130,12 +126,11 @@ class TransactionServiceTest {
         transactionService.execute(transactionRequest);
 
         verify(cedearServiceMock).deleteById(cedearEntity.getId());
-        verify(cedearServiceMock, never()).updateQuantity(any());
         verifyOutboxEventPublished(transactionRequest);
     }
 
     @Test
-    void shouldUpdateQuantityWhenSellingPartialQuantity() {
+    void shouldReduceManagedEntityQuantityWhenSellingPartially() {
         var transactionRequest = new TransactionRequest(
                 "SPY",
                 10L,
@@ -147,26 +142,20 @@ class TransactionServiceTest {
         );
         var brokerEntity = TestUtils.brokerEntity();
         var cedearEntity = TestUtils.cedearEntity();
-        var captor = ArgumentCaptor.forClass(CedearEntity.class);
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
         when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
 
+        assertEquals(20L, cedearEntity.getQuantity());
         transactionService.execute(transactionRequest);
 
-        verify(cedearServiceMock).updateQuantity(captor.capture());
-        verify(cedearServiceMock, never()).deleteById(any());
-
-        var updatedCedear = captor.getValue();
-        assertEquals(UUID.fromString("1733baaf-f676-48b1-b7a0-5f6597e1ba7e"), updatedCedear.getId());
-        assertEquals("SPY", updatedCedear.getTicker());
-        assertEquals(10L, updatedCedear.getQuantity());
-        assertEquals(brokerEntity.getId(), updatedCedear.getBroker().getId());
+        verify(cedearServiceMock).findByTickerAndBrokerId("SPY", BROKER_ID);
+        assertEquals(10L, cedearEntity.getQuantity());
         verifyOutboxEventPublished(transactionRequest);
     }
 
     @Test
-    void shouldUpdateQuantityWhenBuyingExistingCedear() {
+    void shouldAtomicallyAddQuantityWhenBuying() {
         var transactionRequest = new TransactionRequest(
                 "SPY",
                 5L,
@@ -177,53 +166,13 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
         var brokerEntity = TestUtils.brokerEntity();
-        var existingCedearEntity = TestUtils.cedearEntity();
-        var captor = ArgumentCaptor.forClass(CedearEntity.class);
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
-        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(existingCedearEntity));
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
 
         transactionService.execute(transactionRequest);
 
-        verify(cedearServiceMock).updateQuantity(captor.capture());
-        verify(cedearServiceMock, never()).save(any());
-
-        var updatedCedear = captor.getValue();
-        assertEquals(UUID.fromString("1733baaf-f676-48b1-b7a0-5f6597e1ba7e"), updatedCedear.getId());
-        assertEquals("SPY", updatedCedear.getTicker());
-        assertEquals(25L, updatedCedear.getQuantity());
-        assertEquals(brokerEntity.getId(), updatedCedear.getBroker().getId());
-        verifyOutboxEventPublished(transactionRequest);
-    }
-
-    @Test
-    void shouldSaveNewCedearWhenBuyingNonExistingCedear() {
-        var transactionRequest = new TransactionRequest(
-                "SPY",
-                5L,
-                BUY,
-                new BigDecimal("25000"),
-                Collections.emptyMap(),
-                BROKER_ID,
-                LocalDateTime.now()
-        );
-        var brokerEntity = TestUtils.brokerEntity();
-        var captor = ArgumentCaptor.forClass(CedearEntity.class);
-
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
-        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.empty());
-        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
-
-        transactionService.execute(transactionRequest);
-
-        verify(cedearServiceMock).save(captor.capture());
-        verify(cedearServiceMock, never()).updateQuantity(any());
-
-        var savedCedear = captor.getValue();
-        assertEquals("SPY", savedCedear.getTicker());
-        assertEquals(5L, savedCedear.getQuantity());
-        assertEquals(brokerEntity.getId(), savedCedear.getBroker().getId());
+        verify(cedearServiceMock).addQuantity("SPY", 5L, BROKER_ID);
         verifyOutboxEventPublished(transactionRequest);
     }
 

@@ -30,6 +30,17 @@ public class TestUtils {
         );
     }
 
+    public static CedearClientResponse aaplCedear() {
+        return new CedearClientResponse(
+                "AAPL",
+                new Price("158000", "131.60"),
+                new LastDayChange(new BigDecimal("0.85"), new BigDecimal("0.40")),
+                10L,
+                "RAVA",
+                LocalDateTime.of(2025, Month.SEPTEMBER, 26, 16, 0, 0)
+        );
+    }
+
     public static CedearEntity cedearEntity() {
         return new CedearEntity(
                 UUID.fromString("1733baaf-f676-48b1-b7a0-5f6597e1ba7e"),
