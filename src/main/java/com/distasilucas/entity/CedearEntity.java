@@ -7,6 +7,8 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
@@ -16,6 +18,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.util.Locale;
 import java.util.UUID;
 
 @Entity
@@ -52,5 +55,13 @@ public class CedearEntity extends PanacheEntityBase {
         this.ticker = ticker;
         this.quantity = quantity;
         this.broker = broker;
+    }
+
+    @PrePersist
+    @PreUpdate
+    void normalizeTicker() {
+        if (ticker != null) {
+            ticker = ticker.toUpperCase(Locale.ROOT);
+        }
     }
 }

@@ -9,10 +9,36 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.distasilucas.model.TransactionType.BUY;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TransactionRequestTest {
+
+    @Test
+    void shouldNormalizeTickerToUppercase() {
+        var brokerId = UUID.randomUUID();
+        var date = LocalDateTime.now();
+        var taxes = Map.of("commission", new BigDecimal("1.25"));
+        var request = new TransactionRequest(
+                "spy",
+                1L,
+                BUY,
+                BigDecimal.TEN,
+                taxes,
+                brokerId,
+                date
+        );
+
+        assertEquals("SPY", request.ticker());
+        assertEquals(1L, request.quantity());
+        assertEquals(BUY, request.type());
+        assertEquals(BigDecimal.TEN, request.subtotal());
+        assertEquals(taxes, request.taxes());
+        assertEquals(brokerId, request.brokerId());
+        assertEquals(date, request.date());
+    }
 
     @Test
     void shouldReturnTrueWhenTaxesIsNull() {
@@ -108,7 +134,7 @@ class TransactionRequestTest {
         return new TransactionRequest(
                 "TICKER",
                 1L,
-                com.distasilucas.model.TransactionType.BUY,
+                BUY,
                 BigDecimal.valueOf(10),
                 taxes,
                 UUID.randomUUID(),

@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -46,6 +47,12 @@ public record TransactionRequest(
         @PastOrPresent(message = "Date cannot be in the future")
         LocalDateTime date
 ) {
+
+    public TransactionRequest {
+        if (ticker != null) {
+            ticker = ticker.toUpperCase(Locale.ROOT);
+        }
+    }
 
     @AssertTrue(message = "All tax values must be positive")
     public boolean isTaxesValid() {
