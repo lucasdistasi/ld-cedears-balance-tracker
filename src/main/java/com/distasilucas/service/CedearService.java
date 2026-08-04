@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -59,7 +60,7 @@ public class CedearService {
     public void addQuantity(String ticker, Long quantity, UUID brokerId) {
         log.info("Adding quantity {} for {} in broker {}", quantity, ticker, brokerId);
 
-        cedearRepository.upsertQuantity(ticker, quantity, brokerId);
+        cedearRepository.upsertQuantity(ticker.toUpperCase(Locale.ROOT), quantity, brokerId);
     }
 
     @Transactional
