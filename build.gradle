@@ -7,6 +7,8 @@ plugins {
 ext {
     lombokVersion = "1.18.46"
     mockitoCoreVersion = "5.23.0"
+    testcontainersVersion = "2.0.5"
+    postgresVersion = "18"
 }
 
 repositories {
@@ -45,6 +47,8 @@ dependencies {
     testImplementation "org.mockito:mockito-core:$mockitoCoreVersion"
     testImplementation "io.quarkus:quarkus-junit-mockito"
     testImplementation 'io.quarkus:quarkus-jdbc-h2'
+    testImplementation "org.testcontainers:testcontainers-postgresql:$testcontainersVersion"
+    testImplementation "org.testcontainers:testcontainers-junit-jupiter:$testcontainersVersion"
 }
 
 group = "com.distasilucas"
@@ -58,6 +62,9 @@ java {
 
 test {
     systemProperty "java.util.logging.manager", "org.jboss.logmanager.LogManager"
+    systemProperty "postgres.test.image", "postgres:${postgresVersion}-alpine"
+    // NOTE: include() replaces Gradle's defaults, so unit test patterns must be repeated here.
+    include '**/*Test.class', '**/*Tests.class', '**/*TestCase.class', '**/*IT.class'
 }
 
 compileJava {
