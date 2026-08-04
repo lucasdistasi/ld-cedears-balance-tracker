@@ -105,15 +105,6 @@ class CedearServiceTest {
     }
 
     @Test
-    void shouldSaveCedearEntity() {
-        var entity = TestUtils.cedearEntity();
-
-        cedearService.save(entity);
-
-        verify(cedearRepositoryMock).persist(entity);
-    }
-
-    @Test
     void shouldDeleteCedearByIdWhenEntityExists() {
         when(cedearRepositoryMock.deleteById(CEDEAR_ID)).thenReturn(true);
 

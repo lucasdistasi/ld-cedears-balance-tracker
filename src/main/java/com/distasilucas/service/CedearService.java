@@ -50,13 +50,6 @@ public class CedearService {
     }
 
     @Transactional
-    public void save(CedearEntity cedearEntity) {
-        log.info("Saving cedear {}", cedearEntity);
-
-        cedearRepository.persist(cedearEntity);
-    }
-
-    @Transactional
     public void addQuantity(String ticker, Long quantity, UUID brokerId) {
         log.info("Adding quantity {} for {} in broker {}", quantity, ticker, brokerId);
 
