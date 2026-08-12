@@ -26,10 +26,16 @@ quarkus:
       url: ${CEDEAR_SERVICE_URL:http://ld-cedears-service:8080}
       connect-timeout: 5000
       read-timeout: 5000
+  redis:
+    hosts: redis://${REDIS_HOST}:${REDIS_PORT:6379}
   smallrye-health:
     root-path: /q/health
 
 app:
+  redis:
+    cache-invalidation:
+      enabled: ${REDIS_CACHE_INVALIDATION_ENABLED:true}
+      channel: ${REDIS_CACHE_INVALIDATION_CHANNEL}
   save-cedear-transaction: ${SAVE_CEDEAR_TRANSACTION_TOPIC}
 
 scheduler:

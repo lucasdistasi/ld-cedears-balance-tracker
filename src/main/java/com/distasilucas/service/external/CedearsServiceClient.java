@@ -18,6 +18,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import static com.distasilucas.constants.Constants.CEDEAR_CLIENT_TICKER_CACHE;
 import static com.distasilucas.constants.Constants.CEDEAR_NOT_FOUND;
 
 @Slf4j
@@ -31,7 +32,7 @@ public class CedearsServiceClient {
         this.cedearsServiceApiClient = cedearsServiceApiClient;
     }
 
-    @CacheResult(cacheName = "cedear-client-ticker-cache")
+    @CacheResult(cacheName = CEDEAR_CLIENT_TICKER_CACHE)
     public CedearClientResponse findByTicker(String ticker) {
         log.info("Hitting [ld-cedears-service] to retrieve cedear with ticker {}", ticker);
 

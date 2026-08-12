@@ -1,5 +1,6 @@
 package com.distasilucas.service;
 
+import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.request.TransactionRequest;
@@ -27,6 +28,7 @@ public class TransactionService {
     private final CacheService cacheService;
     private final CedearsServiceClient cedearsServiceClient;
     private final OutboxPublisherService outboxPublisherService;
+    private final CacheInvalidationEventPublisher cacheInvalidationEventPublisher;
     private final String transactionTopic;
 
     @Inject
@@ -35,6 +37,7 @@ public class TransactionService {
                               CacheService cacheService,
                               CedearsServiceClient cedearsServiceClient,
                               OutboxPublisherService outboxPublisherService,
+                              CacheInvalidationEventPublisher cacheInvalidationEventPublisher,
                               @ConfigProperty(name = "app.save-cedear-transaction") String transactionTopic
     ) {
         this.cedearService = cedearService;
@@ -42,6 +45,7 @@ public class TransactionService {
         this.cacheService = cacheService;
         this.cedearsServiceClient = cedearsServiceClient;
         this.outboxPublisherService = outboxPublisherService;
+        this.cacheInvalidationEventPublisher = cacheInvalidationEventPublisher;
         this.transactionTopic = transactionTopic;
     }
 
@@ -66,6 +70,15 @@ public class TransactionService {
 
         outboxPublisherService.publishOutboxEvent(aggregateId, transactionTopic, transactionEvent);
         cacheService.invalidateInsightsCachesOnTransaction(transactionRequest.ticker());
+
+        var invalidationEventType = BUY.equals(transactionRequest.type())
+                ? CacheEventConstants.CEDEAR_BOUGHT_EVENT
+                : CacheEventConstants.CEDEAR_SOLD_EVENT;
+        cacheInvalidationEventPublisher.fire(
+                CacheEventConstants.CEDEAR_AGGREGATE,
+                aggregateId,
+                invalidationEventType
+        );
     }
 
     private void sellCedear(Optional<CedearEntity> optionalCedearEntity, TransactionRequest transactionRequest) {
