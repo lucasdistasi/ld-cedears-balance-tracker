@@ -5,6 +5,7 @@ import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.model.event.CacheInvalidationEvent;
 import io.quarkus.redis.datasource.RedisDataSource;
 import io.quarkus.redis.datasource.pubsub.PubSubCommands;
+import io.quarkus.runtime.Startup;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -14,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.Set;
 
 @Slf4j
+@Startup
 @ApplicationScoped
 public class RedisCacheInvalidationListener {
 
