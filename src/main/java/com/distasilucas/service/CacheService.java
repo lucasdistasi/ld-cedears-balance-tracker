@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.UUID;
 
+import static com.distasilucas.constants.Constants.CEDEAR_CLIENT_TICKER_CACHE;
 import static com.distasilucas.constants.Constants.FIND_ALL_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.FIND_BROKER_BY_ID_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
@@ -68,6 +69,26 @@ public class CacheService {
     @CacheInvalidateAll(cacheName = INSIGHTS_HISTORICAL_BALANCE_CACHE)
     public void invalidateInsightsCachesOnDateBalanceUpdate() {
         log.info("Invalidating caches [{}] [{}] after date balance update", INSIGHTS_BALANCE_SUMMARY_CACHE, INSIGHTS_HISTORICAL_BALANCE_CACHE);
+    }
+
+    /**
+     * Invalidates every local cache that depends on the latest cedear prices
+     * coming from {@code ld-cedears-service}.
+     * <p>
+     * Triggered by a {@code CedearPriceUpdated} event received over the Redis
+     * pub/sub channel when {@code ld-cedears-service} refreshes prices. All
+     * insight caches that derive from price × quantity must be cleared, along
+     * with the REST-client ticker cache (which holds the previous price snapshot).
+     */
+    @CacheInvalidateAll(cacheName = CEDEAR_CLIENT_TICKER_CACHE)
+    @CacheInvalidateAll(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)
+    @CacheInvalidateAll(cacheName = INSIGHTS_BALANCE_SUMMARY_CACHE)
+    @CacheInvalidateAll(cacheName = INSIGHTS_TOP_GAINER_CACHE)
+    @CacheInvalidateAll(cacheName = INSIGHTS_TOP_CEDEARS_CACHE)
+    @CacheInvalidateAll(cacheName = INSIGHTS_BROKERS_CACHE)
+    @CacheInvalidateAll(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
+    public void invalidateCachesOnCedearPriceUpdate() {
+        log.info("Invalidating caches after cedear price update");
     }
 
     @CacheInvalidateAll(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)

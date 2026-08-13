@@ -1,5 +1,6 @@
 package com.distasilucas.service;
 
+import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.TransactionEvent;
 import com.distasilucas.model.request.TransactionRequest;
@@ -47,6 +48,9 @@ class TransactionServiceTest {
     @Mock
     private OutboxPublisherService outboxPublisherServiceMock;
 
+    @Mock
+    private CacheInvalidationEventPublisher cacheInvalidationEventPublisherMock;
+
     private static final String TRANSACTION_TOPIC = "save-cedear-transaction-topic";
 
     private TransactionService transactionService;
@@ -59,6 +63,7 @@ class TransactionServiceTest {
                 cacheServiceMock,
                 cedearsServiceClientMock,
                 outboxPublisherServiceMock,
+                cacheInvalidationEventPublisherMock,
                 TRANSACTION_TOPIC
         );
     }
@@ -127,6 +132,11 @@ class TransactionServiceTest {
 
         verify(cedearServiceMock).deleteById(cedearEntity.getId());
         verifyOutboxEventPublished(transactionRequest);
+        verify(cacheInvalidationEventPublisherMock).fire(
+                CacheEventConstants.CEDEAR_AGGREGATE,
+                "SPY_" + BROKER_ID,
+                CacheEventConstants.CEDEAR_SOLD_EVENT
+        );
     }
 
     @Test
@@ -152,6 +162,11 @@ class TransactionServiceTest {
         verify(cedearServiceMock).findByTickerAndBrokerId("SPY", BROKER_ID);
         assertEquals(10L, cedearEntity.getQuantity());
         verifyOutboxEventPublished(transactionRequest);
+        verify(cacheInvalidationEventPublisherMock).fire(
+                CacheEventConstants.CEDEAR_AGGREGATE,
+                "SPY_" + BROKER_ID,
+                CacheEventConstants.CEDEAR_SOLD_EVENT
+        );
     }
 
     @Test
@@ -174,6 +189,11 @@ class TransactionServiceTest {
 
         verify(cedearServiceMock).addQuantity("SPY", 5L, BROKER_ID);
         verifyOutboxEventPublished(transactionRequest);
+        verify(cacheInvalidationEventPublisherMock).fire(
+                CacheEventConstants.CEDEAR_AGGREGATE,
+                "SPY_" + BROKER_ID,
+                CacheEventConstants.CEDEAR_BOUGHT_EVENT
+        );
     }
 
     private void verifyOutboxEventPublished(TransactionRequest request) {
