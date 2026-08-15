@@ -76,6 +76,16 @@ public class BrokerService {
     @Transactional
     public void deleteById(UUID id) {
         log.info("Deleting broker with id {}", id);
+
+        if (brokerRepository.hasAssociatedCedears(id)) {
+            log.info("Broker with id {} has associated cedears and cannot be deleted", id);
+            throw new ApiException(
+                    "Cannot delete broker",
+                    "Broker has associated cedears",
+                    Response.Status.CONFLICT
+            );
+        }
+
         var result = brokerRepository.deleteById(id);
 
         if (result) {

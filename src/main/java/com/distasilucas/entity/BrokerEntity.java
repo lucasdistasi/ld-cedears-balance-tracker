@@ -32,7 +32,7 @@ public class BrokerEntity extends PanacheEntityBase {
     private String name;
 
     @ToString.Exclude
-    @OneToMany(mappedBy = "broker", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "broker", cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     private List<CedearEntity> cedears = new ArrayList<>();
 
     public BrokerEntity(UUID id, String name) {

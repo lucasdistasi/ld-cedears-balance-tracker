@@ -119,21 +119,39 @@ class BrokerServiceTest {
 
     @Test
     void shouldDeleteBroker() {
+        when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(false);
         when(brokerRepositoryMock.deleteById(BROKER_ID)).thenReturn(true);
 
         brokerService.deleteById(BROKER_ID);
 
+        verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
         verify(brokerRepositoryMock).deleteById(BROKER_ID);
         verify(cacheServiceMock).invalidateBrokerCaches(BROKER_ID);
     }
 
     @Test
     void shouldNotDeleteBrokerWhenNotFound() {
+        when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(false);
         when(brokerRepositoryMock.deleteById(BROKER_ID)).thenReturn(false);
 
         brokerService.deleteById(BROKER_ID);
 
+        verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
         verify(brokerRepositoryMock).deleteById(BROKER_ID);
+        verify(cacheServiceMock, never()).invalidateBrokerCaches(BROKER_ID);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenBrokerHasAssociatedCedears() {
+        when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(true);
+
+        var exception = assertThrows(ApiException.class, () -> brokerService.deleteById(BROKER_ID));
+
+        assertEquals(409, exception.getStatusCode());
+        assertEquals("Cannot delete broker", exception.getMessage());
+        assertEquals("Broker has associated cedears", exception.getDetail());
+        verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
+        verify(brokerRepositoryMock, never()).deleteById(BROKER_ID);
         verify(cacheServiceMock, never()).invalidateBrokerCaches(BROKER_ID);
     }
 }

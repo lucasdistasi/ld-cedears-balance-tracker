@@ -383,6 +383,26 @@ public interface BrokerResourceAPI {
             )
     )
     @APIResponse(
+            responseCode = "409",
+            description = "Broker has associated cedears and cannot be deleted",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Conflict",
+                            value = """
+                                    {
+                                      "title": "Conflict",
+                                      "status": 409,
+                                      "detail": "Broker has associated cedears",
+                                      "errors": ["Cannot delete broker"],
+                                      "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(

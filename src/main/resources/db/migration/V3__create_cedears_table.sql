@@ -7,5 +7,5 @@ CREATE TABLE cedears
     CONSTRAINT fk_cedears_broker
         FOREIGN KEY (broker_id)
             REFERENCES brokers (id)
-            ON DELETE CASCADE
+            ON DELETE RESTRICT
 );
