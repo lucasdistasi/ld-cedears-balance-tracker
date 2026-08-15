@@ -1,6 +1,8 @@
 package com.distasilucas.resource;
 
+import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.repository.BrokerRepository;
+import com.distasilucas.repository.CedearRepository;
 import com.distasilucas.service.CacheService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -21,6 +23,9 @@ class BrokerResourceIT {
     BrokerRepository brokerRepository;
 
     @Inject
+    CedearRepository cedearRepository;
+
+    @Inject
     CacheService cacheService;
 
     @Inject
@@ -28,7 +33,10 @@ class BrokerResourceIT {
 
     @BeforeEach
     void setUp() {
-        QuarkusTransaction.requiringNew().run(() -> brokerRepository.deleteAll());
+        QuarkusTransaction.requiringNew().run(() -> {
+            cedearRepository.deleteAll();
+            brokerRepository.deleteAll();
+        });
     }
 
     @Test
@@ -545,6 +553,52 @@ class BrokerResourceIT {
                 .response();
 
         assertEquals(400, deleteResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(deleteResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnConflictWhenDeletingBrokerWithAssociatedCedears() throws Exception {
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Balanz"
+                        }
+                        """)
+                .when()
+                .post("/v1/brokers")
+                .then()
+                .extract()
+                .response();
+
+        var id = objectMapper.readTree(postResponse.asString()).get("id").asText();
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = brokerRepository.findById(java.util.UUID.fromString(id));
+            cedearRepository.persist(new CedearEntity("SPY", 1L, broker));
+        });
+
+        var expectedJson = """
+                {
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Broker has associated cedears",
+                  "errors": [
+                    "Cannot delete broker"
+                  ],
+                  "instance": "http://localhost:8081/v1/brokers/%s"
+                }
+                """.formatted(id);
+
+        var deleteResponse = given()
+                .when()
+                .delete("/v1/brokers/" + id)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(201, postResponse.statusCode());
+        assertEquals(409, deleteResponse.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(deleteResponse.asString()));
     }
 }
