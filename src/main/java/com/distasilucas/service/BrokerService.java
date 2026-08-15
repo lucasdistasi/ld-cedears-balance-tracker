@@ -56,6 +56,15 @@ public class BrokerService {
     public BrokerEntity update(UUID id, BrokerRequest brokerRequest) {
         log.info("Updating broker with id {}", id);
 
+        if (brokerRepository.hasAssociatedCedears(id)) {
+            log.info("Broker with id {} has associated cedears and cannot be updated", id);
+            throw new ApiException(
+                    "Cannot update broker",
+                    "Broker has associated cedears",
+                    Response.Status.CONFLICT
+            );
+        }
+
         var brokerName = brokerRequest.name();
         validateNameDoesNotExists(brokerName);
 

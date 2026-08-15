@@ -306,21 +306,35 @@ public interface BrokerResourceAPI {
     )
     @APIResponse(
             responseCode = "409",
-            description = "Broker name already exists",
+            description = "Conflict — broker name already exists, or broker has associated cedears",
             content = @Content(
                     mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class),
-                    examples = @ExampleObject(
-                            name = "Conflict",
-                            value = """
-                                    {
-                                      "title": "Conflict",
-                                      "status": 409,
-                                      "errors": ["Broker with name Balanz already exists"],
-                                      "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
-                                    }
-                                    """
-                    )
+                    examples = {
+                            @ExampleObject(
+                                    name = "Name already exists",
+                                    value = """
+                                            {
+                                              "title": "Conflict",
+                                              "status": 409,
+                                              "errors": ["Broker with name Balanz already exists"],
+                                              "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                            }
+                                            """
+                            ),
+                            @ExampleObject(
+                                    name = "Has associated cedears",
+                                    value = """
+                                            {
+                                              "title": "Conflict",
+                                              "status": 409,
+                                              "detail": "Broker has associated cedears",
+                                              "errors": ["Cannot update broker"],
+                                              "instance": "http://localhost:8055/v1/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                            }
+                                            """
+                            )
+                    }
             )
     )
     @APIResponse(

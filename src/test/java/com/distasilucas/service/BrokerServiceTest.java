@@ -18,6 +18,7 @@ import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -83,12 +84,14 @@ class BrokerServiceTest {
         var brokerRequest = TestUtils.brokerRequest();
         var updatedEntity = TestUtils.brokerEntity();
 
+        when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(false);
         doNothing().when(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
         when(brokerRepositoryMock.update(BROKER_ID, brokerRequest)).thenReturn(updatedEntity);
 
         var result = brokerService.update(BROKER_ID, brokerRequest);
 
         assertEquals(updatedEntity, result);
+        verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
         verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
         verify(brokerRepositoryMock).update(BROKER_ID, brokerRequest);
         verify(cacheServiceMock).invalidateBrokerCaches(BROKER_ID);
@@ -152,6 +155,23 @@ class BrokerServiceTest {
         assertEquals("Broker has associated cedears", exception.getDetail());
         verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
         verify(brokerRepositoryMock, never()).deleteById(BROKER_ID);
+        verify(cacheServiceMock, never()).invalidateBrokerCaches(BROKER_ID);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenUpdatingBrokerWithAssociatedCedears() {
+        var brokerRequest = TestUtils.brokerRequest();
+
+        when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(true);
+
+        var exception = assertThrows(ApiException.class, () -> brokerService.update(BROKER_ID, brokerRequest));
+
+        assertEquals(409, exception.getStatusCode());
+        assertEquals("Cannot update broker", exception.getMessage());
+        assertEquals("Broker has associated cedears", exception.getDetail());
+        verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
+        verify(brokerRepositoryMock, never()).validateNameDoesNotExists(any());
+        verify(brokerRepositoryMock, never()).update(BROKER_ID, brokerRequest);
         verify(cacheServiceMock, never()).invalidateBrokerCaches(BROKER_ID);
     }
 }

@@ -601,4 +601,56 @@ class BrokerResourceIT {
         assertEquals(409, deleteResponse.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(deleteResponse.asString()));
     }
+
+    @Test
+    void shouldReturnConflictWhenUpdatingBrokerWithAssociatedCedears() throws Exception {
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Balanz"
+                        }
+                        """)
+                .when()
+                .post("/v1/brokers")
+                .then()
+                .extract()
+                .response();
+
+        var id = objectMapper.readTree(postResponse.asString()).get("id").asText();
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = brokerRepository.findById(java.util.UUID.fromString(id));
+            cedearRepository.persist(new CedearEntity("SPY", 1L, broker));
+        });
+
+        var expectedJson = """
+                {
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Broker has associated cedears",
+                  "errors": [
+                    "Cannot update broker"
+                  ],
+                  "instance": "http://localhost:8081/v1/brokers/%s"
+                }
+                """.formatted(id);
+
+        var putResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "IOL"
+                        }
+                        """)
+                .when()
+                .put("/v1/brokers/" + id)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(201, postResponse.statusCode());
+        assertEquals(409, putResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
+    }
 }
