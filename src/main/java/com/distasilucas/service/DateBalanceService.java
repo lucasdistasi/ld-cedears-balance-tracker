@@ -1,5 +1,6 @@
 package com.distasilucas.service;
 
+import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.repository.DateBalanceRepository;
@@ -21,8 +22,9 @@ import java.util.Optional;
 @RequiredArgsConstructor(onConstructor_ = {@Inject})
 public class DateBalanceService {
 
-    private final DateBalanceRepository dateBalanceRepository;
     private final Clock clock;
+    private final DateBalanceRepository dateBalanceRepository;
+    private final CacheInvalidationEventPublisher cacheInvalidationEventPublisher;
 
     @Transactional
     public void upsert(BigDecimal arsTotalBalance, BigDecimal usdTotalBalance) {
@@ -32,6 +34,7 @@ public class DateBalanceService {
         log.info("Saving/Updating DateBalanceEntity for date {}", now);
 
         dateBalanceRepository.saveOrUpdate(dateBalanceEntity);
+        cacheInvalidationEventPublisher.fire(CacheEventConstants.DAILY_BALANCE_UPDATED_EVENT);
     }
 
     public Optional<DateBalanceEntity> findByDate(LocalDate date) {

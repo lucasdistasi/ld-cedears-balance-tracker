@@ -14,4 +14,5 @@ public final class CacheEventConstants {
     // Redis Publisher
     public static final String CEDEAR_BOUGHT_EVENT = "CedearBought";
     public static final String CEDEAR_SOLD_EVENT = "CedearSold";
+    public static final String DAILY_BALANCE_UPDATED_EVENT = "DailyBalanceUpdated";
 }

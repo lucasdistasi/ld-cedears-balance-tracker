@@ -1,5 +1,6 @@
 package com.distasilucas.service;
 
+import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.repository.DateBalanceRepository;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
@@ -35,6 +36,9 @@ class DateBalanceServiceTest {
     @Mock
     private PanacheQuery<DateBalanceEntity> panacheQueryMock;
 
+    @Mock
+    private CacheInvalidationEventPublisher cacheInvalidationEventPublisherMock;
+
     private DateBalanceService dateBalanceService;
     private Clock fixedClock;
 
@@ -43,7 +47,7 @@ class DateBalanceServiceTest {
         var zone = ZoneId.of("UTC");
         var fixedInstant = Instant.parse("2025-10-01T00:00:00Z");
         fixedClock = Clock.fixed(fixedInstant, zone);
-        dateBalanceService = new DateBalanceService(dateBalanceRepositoryMock, fixedClock);
+        dateBalanceService = new DateBalanceService(fixedClock, dateBalanceRepositoryMock, cacheInvalidationEventPublisherMock);
     }
 
     @Test
@@ -62,6 +66,8 @@ class DateBalanceServiceTest {
         assertEquals(arsBalance, savedEntity.getBalance());
         assertEquals(usdBalance, savedEntity.getUsdBalance());
         assertEquals(today, savedEntity.getDate());
+        verify(dateBalanceRepositoryMock).saveOrUpdate(savedEntity);
+        verify(cacheInvalidationEventPublisherMock).fire(CacheEventConstants.DAILY_BALANCE_UPDATED_EVENT);
     }
 
     @Test
