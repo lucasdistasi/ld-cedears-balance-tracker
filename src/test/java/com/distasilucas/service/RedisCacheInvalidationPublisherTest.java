@@ -46,12 +46,7 @@ class RedisCacheInvalidationPublisherTest {
 
     @Test
     void shouldPublishEventToConfiguredChannel() {
-        var event = CacheInvalidationEvent.of(
-                CacheEventConstants.CEDEAR_PRICE_UPDATED_EVENT,
-                CacheEventConstants.CEDEAR_AGGREGATE,
-                "",
-                "ld-cedears-service"
-        );
+        var event = CacheInvalidationEvent.of(CacheEventConstants.CEDEAR_PRICE_UPDATED_EVENT, "ld-cedears-service");
 
         publisher.onCacheInvalidationEvent(event);
 
@@ -67,12 +62,7 @@ class RedisCacheInvalidationPublisherTest {
         var disabledPublisher = new RedisCacheInvalidationPublisher(redisDataSourceMock, propertiesMock);
         disabledPublisher.init();
 
-        var event = CacheInvalidationEvent.of(
-                CacheEventConstants.CEDEAR_PRICE_UPDATED_EVENT,
-                CacheEventConstants.CEDEAR_AGGREGATE,
-                "",
-                "ld-cedears-service"
-        );
+        var event = CacheInvalidationEvent.of(CacheEventConstants.CEDEAR_PRICE_UPDATED_EVENT, "ld-cedears-service");
 
         disabledPublisher.onCacheInvalidationEvent(event);
 

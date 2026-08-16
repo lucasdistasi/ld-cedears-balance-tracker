@@ -29,15 +29,13 @@ class CacheInvalidationEventPublisherTest {
 
     @Test
     void shouldFireCedearBoughtEventWithCorrectPayload() {
-        publisher.fire(CacheEventConstants.CEDEAR_AGGREGATE, "SPY_uuid", CacheEventConstants.CEDEAR_BOUGHT_EVENT);
+        publisher.fire(CacheEventConstants.CEDEAR_BOUGHT_EVENT);
 
         var captor = ArgumentCaptor.forClass(CacheInvalidationEvent.class);
         verify(eventMock).fire(captor.capture());
 
         var event = captor.getValue();
         assertEquals(CacheEventConstants.CEDEAR_BOUGHT_EVENT, event.eventType());
-        assertEquals(CacheEventConstants.CEDEAR_AGGREGATE, event.aggregateType());
-        assertEquals("SPY_uuid", event.aggregateId());
         assertEquals("ld-cedears-balance-tracker", event.source());
         assertNotNull(event.eventId());
         assertNotNull(event.occurredAt());
@@ -45,15 +43,13 @@ class CacheInvalidationEventPublisherTest {
 
     @Test
     void shouldFireCedearSoldEventWithCorrectPayload() {
-        publisher.fire(CacheEventConstants.CEDEAR_AGGREGATE, "SPY_uuid", CacheEventConstants.CEDEAR_SOLD_EVENT);
+        publisher.fire(CacheEventConstants.CEDEAR_SOLD_EVENT);
 
         var captor = ArgumentCaptor.forClass(CacheInvalidationEvent.class);
         verify(eventMock).fire(captor.capture());
 
         var event = captor.getValue();
         assertEquals(CacheEventConstants.CEDEAR_SOLD_EVENT, event.eventType());
-        assertEquals(CacheEventConstants.CEDEAR_AGGREGATE, event.aggregateType());
-        assertEquals("SPY_uuid", event.aggregateId());
         assertEquals("ld-cedears-balance-tracker", event.source());
         assertNotNull(event.eventId());
         assertNotNull(event.occurredAt());

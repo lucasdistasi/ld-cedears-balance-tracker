@@ -70,12 +70,10 @@ class RedisCacheInvalidationListenerTest {
     }
 
     @Test
-    void shouldInvalidateCachesOnCedearPriceUpdated() {
+    void shouldInvalidateCachesOnCedearPriceUpdatedFromCedearsService() {
         var event = CacheInvalidationEvent.of(
                 CacheEventConstants.CEDEAR_PRICE_UPDATED_EVENT,
-                CacheEventConstants.CEDEAR_AGGREGATE,
-                "",
-                "ld-cedears-service"
+                CacheEventConstants.CEDEARS_SERVICE_SOURCE
         );
 
         listener.handleEvent(event);
@@ -84,12 +82,22 @@ class RedisCacheInvalidationListenerTest {
     }
 
     @Test
+    void shouldIgnoreCedearPriceUpdatedFromDifferentSource() {
+        var event = CacheInvalidationEvent.of(
+                CacheEventConstants.CEDEAR_PRICE_UPDATED_EVENT,
+                "ld-cedears-balance-tracker"
+        );
+
+        listener.handleEvent(event);
+
+        verify(cacheServiceMock, never()).invalidateCachesOnCedearPriceUpdate();
+    }
+
+    @Test
     void shouldIgnoreUnknownEvent() {
         var event = new CacheInvalidationEvent(
                 "UnknownEvent",
-                "UnknownAggregate",
-                UUID.randomUUID().toString(),
-                "test",
+                "ld-cedears-service",
                 UUID.randomUUID(),
                 Instant.now()
         );
@@ -110,8 +118,6 @@ class RedisCacheInvalidationListenerTest {
     void shouldIgnoreCedearBoughtEvent() {
         var event = CacheInvalidationEvent.of(
                 CacheEventConstants.CEDEAR_BOUGHT_EVENT,
-                CacheEventConstants.CEDEAR_AGGREGATE,
-                "SPY_uuid",
                 "ld-cedears-balance-tracker"
         );
 

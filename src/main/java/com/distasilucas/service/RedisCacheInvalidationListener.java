@@ -66,7 +66,7 @@ public class RedisCacheInvalidationListener {
 
         log.info("Received cache invalidation event: {}", event);
 
-        if (CacheEventConstants.CEDEAR_AGGREGATE.equals(event.aggregateType()) && PRICE_EVENTS.contains(event.eventType())) {
+        if (PRICE_EVENTS.contains(event.eventType()) && CacheEventConstants.CEDEARS_SERVICE_SOURCE.equals(event.source())) {
             cacheService.invalidateCachesOnCedearPriceUpdate();
         }
     }

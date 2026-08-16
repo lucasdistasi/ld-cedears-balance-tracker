@@ -23,8 +23,8 @@ public class CacheInvalidationEventPublisher {
         this.applicationName = applicationName;
     }
 
-    public void fire(String aggregateType, String aggregateId, String eventType) {
-        var invalidationEvent = CacheInvalidationEvent.of(eventType, aggregateType, aggregateId, applicationName);
+    public void fire(String eventType) {
+        var invalidationEvent = CacheInvalidationEvent.of(eventType, applicationName);
         log.info("Firing cache invalidation event: {}", invalidationEvent);
         eventPublisher.fire(invalidationEvent);
     }
