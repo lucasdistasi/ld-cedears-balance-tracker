@@ -74,11 +74,7 @@ public class TransactionService {
         var invalidationEventType = BUY.equals(transactionRequest.type())
                 ? CacheEventConstants.CEDEAR_BOUGHT_EVENT
                 : CacheEventConstants.CEDEAR_SOLD_EVENT;
-        cacheInvalidationEventPublisher.fire(
-                CacheEventConstants.CEDEAR_AGGREGATE,
-                aggregateId,
-                invalidationEventType
-        );
+        cacheInvalidationEventPublisher.fire(invalidationEventType);
     }
 
     private void sellCedear(Optional<CedearEntity> optionalCedearEntity, TransactionRequest transactionRequest) {
