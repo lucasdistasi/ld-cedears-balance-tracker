@@ -226,7 +226,7 @@ public class InsightsService {
             var balance = priceValue
                     .multiply(BigDecimal.valueOf(cedear.getQuantity()))
                     .setScale(2, RoundingMode.HALF_UP);
-            balances.put(cedear.getTicker(), balance);
+            balances.merge(cedear.getTicker(), balance, BigDecimal::add);
             total = total.add(balance);
         }
 
