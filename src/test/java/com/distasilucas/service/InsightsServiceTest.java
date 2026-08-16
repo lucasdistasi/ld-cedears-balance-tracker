@@ -20,6 +20,7 @@ import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.NetChange;
 import com.distasilucas.model.response.insights.PercentageChange;
+import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -134,9 +135,9 @@ class InsightsServiceTest {
         var result = insightsService.retrieveAllCedearsInsights(Currency.USD);
 
         assertEquals(2, result.size());
-        assertEquals("SPY", result.get(0).ticker());
+        assertEquals("SPY", result.getFirst().ticker());
         assertEquals("AAPL", result.get(1).ticker());
-        assertEquals(90.41, result.get(0).percentage());
+        assertEquals(90.41, result.getFirst().percentage());
         assertEquals(9.59, result.get(1).percentage());
     }
 
@@ -307,13 +308,13 @@ class InsightsServiceTest {
         var result = insightsService.retrieveTopCedears(Currency.ARS);
 
         assertEquals(3, result.size());
-        assertEquals("SPY", result.get(0).ticker());
+        assertEquals("SPY", result.getFirst().ticker());
         assertEquals("QQQ", result.get(1).ticker());
         assertEquals("AAPL", result.get(2).ticker());
-        assertEquals("1000000.00", result.get(0).balance());
+        assertEquals("1000000.00", result.getFirst().balance());
         assertEquals("400000.00", result.get(1).balance());
         assertEquals("100000.00", result.get(2).balance());
-        assertEquals(66.67, result.get(0).percentage());
+        assertEquals(66.67, result.getFirst().percentage());
         assertEquals(26.67, result.get(1).percentage());
         assertEquals(6.67, result.get(2).percentage());
     }
@@ -338,7 +339,7 @@ class InsightsServiceTest {
         var result = insightsService.retrieveTopCedears(Currency.USD);
 
         assertEquals(3, result.size());
-        assertEquals("SPY", result.get(0).ticker());
+        assertEquals("SPY", result.getFirst().ticker());
         assertEquals("AAPL", result.get(1).ticker());
         assertEquals("QQQ", result.get(2).ticker());
     }
@@ -367,7 +368,7 @@ class InsightsServiceTest {
         var result = insightsService.retrieveTopCedears(Currency.ARS);
 
         assertEquals(11, result.size());
-        assertEquals("A", result.get(0).ticker());
+        assertEquals("A", result.getFirst().ticker());
         assertEquals("J", result.get(9).ticker());
         assertEquals("Others", result.get(10).ticker());
         assertEquals("1000.00", result.get(10).balance());
@@ -388,10 +389,98 @@ class InsightsServiceTest {
         var result = insightsService.retrieveTopCedears(Currency.ARS);
 
         assertEquals(2, result.size());
-        assertEquals("AAPL", result.get(0).ticker());
+        assertEquals("AAPL", result.getFirst().ticker());
         assertEquals("SPY", result.get(1).ticker());
-        assertEquals(100.0, result.get(0).percentage());
+        assertEquals(100.0, result.getFirst().percentage());
         assertEquals(0.0, result.get(1).percentage());
+    }
+
+    @Test
+    void shouldAggregateBalanceWhenSameTickerHeldAtMultipleBrokersForTopCedears() {
+        // SPY at Balanz qty=20 + SPY at IOL qty=10, ars=50000 each
+        // -> SPY balance = 30 * 50000 = 1500000.00 (100% of total)
+        var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
+        var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+        var spyBalanz = new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz);
+        var spyIol = new CedearEntity(UUID.randomUUID(), "SPY", 10L, iol);
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spyBalanz, spyIol));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection()))
+                .thenReturn(Map.of("SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33"))));
+
+        var result = insightsService.retrieveTopCedears(Currency.ARS);
+
+        assertEquals(1, result.size());
+        assertEquals("SPY", result.getFirst().ticker());
+        assertEquals("1500000.00", result.getFirst().balance());
+        assertEquals(100.0, result.getFirst().percentage());
+    }
+
+    @Test
+    void shouldAggregateUsdBalanceWhenSameTickerHeldAtMultipleBrokersForTopCedears() {
+        // SPY at Balanz qty=20 + SPY at IOL qty=10, usd=33 each
+        // -> SPY balance = 30 * 33 = 990.00 (100% of total)
+        var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
+        var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+        var spyBalanz = new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz);
+        var spyIol = new CedearEntity(UUID.randomUUID(), "SPY", 10L, iol);
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spyBalanz, spyIol));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection()))
+                .thenReturn(Map.of("SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33"))));
+
+        var result = insightsService.retrieveTopCedears(Currency.USD);
+
+        assertEquals(1, result.size());
+        assertEquals("SPY", result.getFirst().ticker());
+        assertEquals("990.00", result.getFirst().balance());
+        assertEquals(100.0, result.getFirst().percentage());
+    }
+
+    @Test
+    void shouldAggregateAcrossManyBrokersAndKeepPercentagesConsistentForTopCedears() {
+        // Balanz: SPY qty=20 ars=50000 -> 1000000.00
+        // IOL:    SPY qty=10 ars=50000 ->  500000.00   (SPY total = 1500000, 60%)
+        // Balanz: AAPL qty=10 ars=20000 -> 200000.00   (16%)
+        // IOL:    AAPL qty=5  ars=20000 -> 100000.00   (AAPL total = 300000, 12%)
+        // Balanz: TSLA qty=5  ars=100000 -> 500000.00  (20%)
+        // -> Total = 2300000.00 ; top order: SPY (60), TSLA (20), AAPL (12); Others=8%
+        // Wait: total here is 100%, only 3 tickers, no Others bucket.
+        var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
+        var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+        var spyBalanz = new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz);
+        var spyIol = new CedearEntity(UUID.randomUUID(), "SPY", 10L, iol);
+        var aaplBalanz = new CedearEntity(UUID.randomUUID(), "AAPL", 10L, balanz);
+        var aaplIol = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, iol);
+        var tsla = new CedearEntity(UUID.randomUUID(), "TSLA", 5L, balanz);
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spyBalanz, spyIol, aaplBalanz, aaplIol, tsla));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection()))
+                .thenReturn(
+                        Map.of(
+                                "SPY", new CedearPriceResponse(new BigDecimal("50000"), new BigDecimal("33")),
+                                "AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("14")),
+                                "TSLA", new CedearPriceResponse(new BigDecimal("100000"), new BigDecimal("65"))
+                        )
+                );
+
+        var result = insightsService.retrieveTopCedears(Currency.ARS);
+
+        assertEquals(3, result.size());
+        assertEquals("SPY", result.getFirst().ticker());
+        assertEquals("1500000.00", result.getFirst().balance());
+        assertEquals(65.22, result.getFirst().percentage());
+
+        assertEquals("TSLA", result.get(1).ticker());
+        assertEquals("500000.00", result.get(1).balance());
+        assertEquals(21.74, result.get(1).percentage());
+
+        assertEquals("AAPL", result.get(2).ticker());
+        assertEquals("300000.00", result.get(2).balance());
+        assertEquals(13.04, result.get(2).percentage());
+
+        var sumPercentages = result.stream().mapToDouble(TopCedearResponse::percentage).sum();
+        assertEquals(100.0, Math.round(sumPercentages * 100.0) / 100.0);
     }
 
     @Test
@@ -421,11 +510,11 @@ class InsightsServiceTest {
         var result = insightsService.retrieveBrokerBalanceDistribution(Currency.ARS);
 
         assertEquals(2, result.size());
-        assertEquals("Balanz", result.get(0).name());
+        assertEquals("Balanz", result.getFirst().name());
         assertEquals("IOL", result.get(1).name());
-        assertEquals("1000000.00", result.get(0).balance());
+        assertEquals("1000000.00", result.getFirst().balance());
         assertEquals("500000.00", result.get(1).balance());
-        assertEquals(66.67, result.get(0).percentage());
+        assertEquals(66.67, result.getFirst().percentage());
         assertEquals(33.33, result.get(1).percentage());
     }
 
@@ -448,11 +537,11 @@ class InsightsServiceTest {
         var result = insightsService.retrieveBrokerBalanceDistribution(Currency.USD);
 
         assertEquals(2, result.size());
-        assertEquals("Balanz", result.get(0).name());
+        assertEquals("Balanz", result.getFirst().name());
         assertEquals("IOL", result.get(1).name());
-        assertEquals("660.00", result.get(0).balance());
+        assertEquals("660.00", result.getFirst().balance());
         assertEquals("180.00", result.get(1).balance());
-        assertEquals(78.57, result.get(0).percentage());
+        assertEquals(78.57, result.getFirst().percentage());
         assertEquals(21.43, result.get(1).percentage());
     }
 
@@ -470,9 +559,9 @@ class InsightsServiceTest {
         var result = insightsService.retrieveBrokerBalanceDistribution(Currency.ARS);
 
         assertEquals(2, result.size());
-        assertEquals("IOL", result.get(0).name());
+        assertEquals("IOL", result.getFirst().name());
         assertEquals("Balanz", result.get(1).name());
-        assertEquals(100.0, result.get(0).percentage());
+        assertEquals(100.0, result.getFirst().percentage());
         assertEquals(0.0, result.get(1).percentage());
     }
 
@@ -618,7 +707,7 @@ class InsightsServiceTest {
 
         // entries sorted ASC (oldest first)
         assertEquals(3, balances.balances().size());
-        assertEquals("2026-04-18", balances.balances().get(0).date());
+        assertEquals("2026-04-18", balances.balances().getFirst().date());
         assertEquals("2026-04-22", balances.balances().get(1).date());
         assertEquals("2026-04-25", balances.balances().get(2).date());
 
@@ -654,7 +743,7 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-04-24", balances.balances().get(0).date());
+        assertEquals("2026-04-24", balances.balances().getFirst().date());
         assertEquals("2026-04-25", balances.balances().get(1).date());
         assertEquals("1100.00", balances.balances().get(1).balance().ars());
         assertEquals("11.00", balances.balances().get(1).balance().usd());
@@ -684,7 +773,7 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-04-22", balances.balances().get(0).date());
+        assertEquals("2026-04-22", balances.balances().getFirst().date());
         assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (1080 - 900) / 900 * 100 = 20.00
         assertEquals(20.0, balances.change().arsChange());
@@ -720,7 +809,7 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-03-26", balances.balances().get(0).date());
+        assertEquals("2026-03-26", balances.balances().getFirst().date());
         assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (1000 - 800) / 800 * 100 = 25.00
         assertEquals(25.0, balances.change().arsChange());
@@ -758,7 +847,7 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2026-01-25", balances.balances().get(0).date());
+        assertEquals("2026-01-25", balances.balances().getFirst().date());
         assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (1000 - 500) / 500 * 100 = 100.00
         assertEquals(100.0, balances.change().arsChange());
@@ -799,7 +888,7 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2025-10-27", balances.balances().get(0).date());
+        assertEquals("2025-10-27", balances.balances().getFirst().date());
         assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (600 - 400) / 400 * 100 = 50.00
         assertEquals(50.0, balances.change().arsChange());
@@ -845,7 +934,7 @@ class InsightsServiceTest {
         var balances = result.get();
 
         assertEquals(2, balances.balances().size());
-        assertEquals("2025-04-25", balances.balances().get(0).date());
+        assertEquals("2025-04-25", balances.balances().getFirst().date());
         assertEquals("2026-04-25", balances.balances().get(1).date());
         // arsChange = (1000 - 200) / 200 * 100 = 400.00
         assertEquals(400.0, balances.change().arsChange());
@@ -976,7 +1065,7 @@ class InsightsServiceTest {
 
         // ASC order: oldest first
         assertEquals(today.toString(), balances.balances().get(1).date());
-        assertEquals(from.toString(), balances.balances().get(0).date());
+        assertEquals(from.toString(), balances.balances().getFirst().date());
         assertEquals("1200.00", balances.balances().get(1).balance().ars());
         assertEquals("12.00", balances.balances().get(1).balance().usd());
 
