@@ -41,6 +41,7 @@ public interface TransactionResourceAPI {
                                         "IVA": 50.00,
                                         "commission": 15.00
                                       },
+                                      "ccl": 1550.00,
                                       "brokerId": "d290f1ee-6c54-4b01-90e6-d701748f0851",
                                       "date": "2024-01-15T10:30:00"
                                     }

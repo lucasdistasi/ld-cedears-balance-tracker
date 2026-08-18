@@ -27,6 +27,7 @@ class TransactionRequestTest {
                 BUY,
                 BigDecimal.TEN,
                 taxes,
+                new BigDecimal("1550.00"),
                 brokerId,
                 date
         );
@@ -36,6 +37,7 @@ class TransactionRequestTest {
         assertEquals(BUY, request.type());
         assertEquals(BigDecimal.TEN, request.subtotal());
         assertEquals(taxes, request.taxes());
+        assertEquals(new BigDecimal("1550.00"), request.ccl());
         assertEquals(brokerId, request.brokerId());
         assertEquals(date, request.date());
     }
@@ -137,6 +139,7 @@ class TransactionRequestTest {
                 BUY,
                 BigDecimal.valueOf(10),
                 taxes,
+                new BigDecimal("1550.00"),
                 UUID.randomUUID(),
                 LocalDateTime.now()
         );

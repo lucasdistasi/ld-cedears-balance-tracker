@@ -76,6 +76,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 1.25
                   },
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2026-01-01T10:00:00"
                 }
@@ -102,6 +103,7 @@ class TransactionResourceIT {
                   "type": "BUY",
                   "subtotal": 100.00,
                   "taxes": null,
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -127,6 +129,7 @@ class TransactionResourceIT {
                   "quantity": 10,
                   "type": "BUY",
                   "subtotal": 100.00,
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -152,6 +155,7 @@ class TransactionResourceIT {
                   "quantity": 10,
                   "type": "BUY",
                   "subtotal": 100.00,
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -191,6 +195,7 @@ class TransactionResourceIT {
                   "quantity": 10,
                   "type": "BUY",
                   "subtotal": 100.00,
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -228,6 +233,7 @@ class TransactionResourceIT {
                   "quantity": 10,
                   "type": "BUY",
                   "subtotal": 100.00,
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -268,6 +274,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 1.25
                   },
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -306,6 +313,7 @@ class TransactionResourceIT {
                   "quantity": %d,
                   "type": "BUY",
                   "subtotal": 100.00,
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -343,6 +351,7 @@ class TransactionResourceIT {
                   "quantity": 9999999999999,
                   "type": "BUY",
                   "subtotal": 100.00,
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -417,6 +426,7 @@ class TransactionResourceIT {
                   "quantity": 10,
                   "type": "BUY",
                   "subtotal": 99999999999999.99,
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -457,6 +467,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 9999999999999.99
                   },
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -497,6 +508,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 1.25
                   },
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -577,6 +589,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 1.25
                   },
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -618,6 +631,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 1.25
                   },
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -661,6 +675,7 @@ class TransactionResourceIT {
                     "okTax": 1.25,
                     "badTax": %.2f
                   },
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "2020-01-01T10:00:00"
                 }
@@ -701,6 +716,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 1.25
                   },
+                  "ccl": 1550.00,
                   "brokerId": null,
                   "date": "2020-01-01T10:00:00"
                 }
@@ -741,6 +757,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 1.25
                   },
+                  "ccl": 1550.00,
                   "date": "2020-01-01T10:00:00"
                 }
                 """;
@@ -820,6 +837,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 1.25
                   },
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": null
                 }
@@ -861,6 +879,7 @@ class TransactionResourceIT {
                   "taxes": {
                     "tax": 1.25
                   },
+                  "ccl": 1550.00,
                   "brokerId": "00000000-0000-0000-0000-000000000001",
                   "date": "futureDate"
                 }
@@ -910,6 +929,7 @@ class TransactionResourceIT {
                   "detail": "Validation failed for request body, request parameters or path variables",
                   "errors": [
                     "Broker ID cannot be null",
+                    "CCL cannot be null",
                     "Date cannot be in the future",
                     "Quantity must be a positive number",
                     "Subtotal must be at least 0.01",

@@ -139,6 +139,7 @@ class TransactionConcurrencyIT {
                 type,
                 BigDecimal.TEN,
                 null,
+                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );

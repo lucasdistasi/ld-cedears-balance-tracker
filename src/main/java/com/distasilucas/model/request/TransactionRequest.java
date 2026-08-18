@@ -40,6 +40,11 @@ public record TransactionRequest(
 
         Map<String, BigDecimal> taxes,
 
+        @NotNull(message = "CCL cannot be null")
+        @DecimalMin(value = "1.00", message = "CCL must be greater than 1.00")
+        @Digits(integer = 8, fraction = 4, message = "CCL must have at most {integer} integer digits and {fraction} fraction digits")
+        BigDecimal ccl,
+
         @NotNull(message = "Broker ID cannot be null")
         UUID brokerId,
 
@@ -82,7 +87,7 @@ public record TransactionRequest(
                 quantity,
                 type,
                 unitPrice,
-                BigDecimal.ONE, // TODO: replace with actual CCL rate
+                ccl,
                 taxes,
                 brokerName,
                 date

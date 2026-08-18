@@ -76,6 +76,7 @@ class TransactionServiceTest {
                 SELL,
                 new BigDecimal("50000"),
                 Collections.emptyMap(),
+                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -98,6 +99,7 @@ class TransactionServiceTest {
                 SELL,
                 new BigDecimal("50000"),
                 Collections.emptyMap(),
+                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -120,6 +122,7 @@ class TransactionServiceTest {
                 SELL,
                 new BigDecimal("50000"),
                 Collections.emptyMap(),
+                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -143,6 +146,7 @@ class TransactionServiceTest {
                 SELL,
                 new BigDecimal("50000"),
                 Collections.emptyMap(),
+                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -169,6 +173,7 @@ class TransactionServiceTest {
                 BUY,
                 new BigDecimal("25000"),
                 Collections.emptyMap(),
+                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -198,7 +203,7 @@ class TransactionServiceTest {
         assertEquals(request.quantity(), event.quantity());
         assertEquals(request.type(), event.transactionType());
         assertEquals(expectedUnitPrice, event.unitPrice());
-        assertEquals(BigDecimal.ONE, event.ccl());
+        assertEquals(request.ccl(), event.ccl());
         assertEquals(request.taxes(), event.taxes());
         assertEquals("Balanz", event.broker());
         assertEquals(request.date(), event.date());
