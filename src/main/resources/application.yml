@@ -7,6 +7,9 @@ quarkus:
       cedear-client-ticker-cache:
         expire-after-write: 10m
         maximum-size: 100
+      ccl-mid-price-cache:
+        expire-after-write: 20m
+        maximum-size: 100
       find-broker-by-id-cache:
         maximum-size: 100
       find-all-brokers-cache:

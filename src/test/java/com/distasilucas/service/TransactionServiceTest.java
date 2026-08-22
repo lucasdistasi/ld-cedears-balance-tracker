@@ -12,8 +12,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import jakarta.ws.rs.core.Response;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
@@ -25,13 +28,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TransactionServiceTest {
+
+    private static final BigDecimal CCL_VALUE = new BigDecimal("1450.00");
 
     @Mock
     private CedearService cedearServiceMock;
@@ -76,7 +83,6 @@ class TransactionServiceTest {
                 SELL,
                 new BigDecimal("50000"),
                 Collections.emptyMap(),
-                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -89,6 +95,8 @@ class TransactionServiceTest {
         assertEquals("No holdings for 'SPY' were found", exception.getMessage());
         assertEquals(404, exception.getStatusCode());
         verify(cedearServiceMock, never()).deleteById(any());
+        verify(cedearsServiceClientMock, never()).findByTicker(anyString());
+        verify(cedearsServiceClientMock, never()).findCclMidPriceByDate(any());
     }
 
     @Test
@@ -99,7 +107,6 @@ class TransactionServiceTest {
                 SELL,
                 new BigDecimal("50000"),
                 Collections.emptyMap(),
-                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -112,6 +119,8 @@ class TransactionServiceTest {
 
         assertEquals("Not enough balance", exception.getMessage());
         verify(cedearServiceMock, never()).deleteById(any());
+        verify(cedearsServiceClientMock, never()).findByTicker(anyString());
+        verify(cedearsServiceClientMock, never()).findCclMidPriceByDate(any());
     }
 
     @Test
@@ -122,7 +131,6 @@ class TransactionServiceTest {
                 SELL,
                 new BigDecimal("50000"),
                 Collections.emptyMap(),
-                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -130,11 +138,13 @@ class TransactionServiceTest {
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
         when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
 
         transactionService.execute(transactionRequest);
 
         verify(cedearServiceMock).deleteById(cedearEntity.getId());
-        verifyOutboxEventPublished(transactionRequest);
+        verifyOutboxEventPublished(transactionRequest, CCL_VALUE);
         verify(cacheInvalidationEventPublisherMock).fire(CacheEventConstants.CEDEAR_SOLD_EVENT);
     }
 
@@ -146,7 +156,6 @@ class TransactionServiceTest {
                 SELL,
                 new BigDecimal("50000"),
                 Collections.emptyMap(),
-                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -155,13 +164,17 @@ class TransactionServiceTest {
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
         when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
 
         assertEquals(20L, cedearEntity.getQuantity());
         transactionService.execute(transactionRequest);
 
         verify(cedearServiceMock).findByTickerAndBrokerId("SPY", BROKER_ID);
+        verify(cedearsServiceClientMock).findByTicker("SPY");
+        verify(cedearsServiceClientMock).findCclMidPriceByDate(any(LocalDate.class));
         assertEquals(10L, cedearEntity.getQuantity());
-        verifyOutboxEventPublished(transactionRequest);
+        verifyOutboxEventPublished(transactionRequest, CCL_VALUE);
         verify(cacheInvalidationEventPublisherMock).fire(CacheEventConstants.CEDEAR_SOLD_EVENT);
     }
 
@@ -173,7 +186,6 @@ class TransactionServiceTest {
                 BUY,
                 new BigDecimal("25000"),
                 Collections.emptyMap(),
-                new BigDecimal("1550.00"),
                 BROKER_ID,
                 LocalDateTime.now()
         );
@@ -181,15 +193,149 @@ class TransactionServiceTest {
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
 
         transactionService.execute(transactionRequest);
 
         verify(cedearServiceMock).addQuantity("SPY", 5L, BROKER_ID);
-        verifyOutboxEventPublished(transactionRequest);
+        verifyOutboxEventPublished(transactionRequest, CCL_VALUE);
         verify(cacheInvalidationEventPublisherMock).fire(CacheEventConstants.CEDEAR_BOUGHT_EVENT);
     }
 
-    private void verifyOutboxEventPublished(TransactionRequest request) {
+    @Test
+    void shouldThrowApiExceptionWhenCclIsNull() {
+        var transactionRequest = new TransactionRequest(
+                "SPY",
+                5L,
+                BUY,
+                new BigDecimal("25000"),
+                Collections.emptyMap(),
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(null);
+
+        var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
+
+        assertEquals(502, exception.getStatusCode());
+        assertNotNull(exception.getMessage());
+        verify(outboxPublisherServiceMock, never()).publishOutboxEvent(anyString(), anyString(), any(TransactionEvent.class));
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenCclIsZero() {
+        var transactionRequest = new TransactionRequest(
+                "SPY",
+                5L,
+                BUY,
+                new BigDecimal("25000"),
+                Collections.emptyMap(),
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(BigDecimal.ZERO);
+
+        var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
+
+        assertEquals(502, exception.getStatusCode());
+        verify(outboxPublisherServiceMock, never()).publishOutboxEvent(anyString(), anyString(), any(TransactionEvent.class));
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenCclIsNegative() {
+        var transactionRequest = new TransactionRequest(
+                "SPY",
+                5L,
+                BUY,
+                new BigDecimal("25000"),
+                Collections.emptyMap(),
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(new BigDecimal("-1"));
+
+        var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
+
+        assertEquals(502, exception.getStatusCode());
+        verify(outboxPublisherServiceMock, never()).publishOutboxEvent(anyString(), anyString(), any(TransactionEvent.class));
+    }
+
+    @Test
+    void shouldPropagateExceptionFromCedearServiceClientFindByTicker() {
+        var transactionRequest = new TransactionRequest(
+                "SPY",
+                5L,
+                BUY,
+                new BigDecimal("25000"),
+                Collections.emptyMap(),
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearsServiceClientMock.findByTicker("SPY"))
+                .thenThrow(new ApiException("Cedear not found", Response.Status.NOT_FOUND));
+        lenient().when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
+
+        assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
+        verify(outboxPublisherServiceMock, never()).publishOutboxEvent(anyString(), anyString(), any(TransactionEvent.class));
+    }
+
+    @Test
+    void shouldPropagateExceptionFromCclServiceClientFindCclMidPriceByDate() {
+        var transactionRequest = new TransactionRequest(
+                "SPY",
+                5L,
+                BUY,
+                new BigDecimal("25000"),
+                Collections.emptyMap(),
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        lenient().when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class)))
+                .thenThrow(new ApiException("CCL upstream failed", Response.Status.BAD_GATEWAY));
+
+        assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
+        verify(outboxPublisherServiceMock, never()).publishOutboxEvent(anyString(), anyString(), any(TransactionEvent.class));
+    }
+
+    @Test
+    void shouldValidateTickerOnSellByCallingCedearsServiceClient() {
+        var transactionRequest = new TransactionRequest(
+                "SPY",
+                20L,
+                SELL,
+                new BigDecimal("50000"),
+                Collections.emptyMap(),
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+        var cedearEntity = TestUtils.cedearEntity();
+
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
+
+        transactionService.execute(transactionRequest);
+
+        verify(cedearsServiceClientMock).findByTicker("SPY");
+        verify(cedearsServiceClientMock).findCclMidPriceByDate(any(LocalDate.class));
+    }
+
+    private void verifyOutboxEventPublished(TransactionRequest request, BigDecimal expectedCcl) {
         var expectedAggregateId = request.ticker() + "_" + BROKER_ID;
         var eventCaptor = ArgumentCaptor.forClass(TransactionEvent.class);
 
@@ -203,7 +349,7 @@ class TransactionServiceTest {
         assertEquals(request.quantity(), event.quantity());
         assertEquals(request.type(), event.transactionType());
         assertEquals(expectedUnitPrice, event.unitPrice());
-        assertEquals(request.ccl(), event.ccl());
+        assertEquals(expectedCcl, event.ccl());
         assertEquals(request.taxes(), event.taxes());
         assertEquals("Balanz", event.broker());
         assertEquals(request.date(), event.date());

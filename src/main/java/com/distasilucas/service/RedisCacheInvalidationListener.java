@@ -19,7 +19,10 @@ import java.util.Set;
 @ApplicationScoped
 public class RedisCacheInvalidationListener {
 
-    private static final Set<String> PRICE_EVENTS = Set.of(CacheEventConstants.CEDEAR_PRICE_UPDATED_EVENT);
+    private static final Set<String> PRICE_EVENTS = Set.of(
+            CacheEventConstants.CEDEAR_PRICE_UPDATED_EVENT,
+            CacheEventConstants.CCL_PRICE_UPDATED_EVENT
+    );
 
     private final RedisDataSource redisDataSource;
     private final CacheService cacheService;
@@ -66,7 +69,13 @@ public class RedisCacheInvalidationListener {
 
         log.info("Received cache invalidation event: {}", event);
 
-        if (PRICE_EVENTS.contains(event.eventType()) && CacheEventConstants.CEDEARS_SERVICE_SOURCE.equals(event.source())) {
+        if (!PRICE_EVENTS.contains(event.eventType()) || !CacheEventConstants.CEDEARS_SERVICE_SOURCE.equals(event.source())) {
+            return;
+        }
+
+        if (CacheEventConstants.CCL_PRICE_UPDATED_EVENT.equals(event.eventType())) {
+            cacheService.invalidateCachesOnCclPriceUpdate();
+        } else {
             cacheService.invalidateCachesOnCedearPriceUpdate();
         }
     }

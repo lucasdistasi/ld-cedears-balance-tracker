@@ -40,11 +40,6 @@ public record TransactionRequest(
 
         Map<String, BigDecimal> taxes,
 
-        @NotNull(message = "CCL cannot be null")
-        @DecimalMin(value = "1.00", message = "CCL must be greater than 1.00")
-        @Digits(integer = 8, fraction = 4, message = "CCL must have at most {integer} integer digits and {fraction} fraction digits")
-        BigDecimal ccl,
-
         @NotNull(message = "Broker ID cannot be null")
         UUID brokerId,
 
@@ -78,7 +73,7 @@ public record TransactionRequest(
         });
     }
 
-    public TransactionEvent toTransactionEvent(String brokerName) {
+    public TransactionEvent toTransactionEvent(String brokerName, BigDecimal ccl) {
         var unitPrice = subtotal.divide(BigDecimal.valueOf(quantity), 6, RoundingMode.HALF_UP);
 
         return new TransactionEvent(

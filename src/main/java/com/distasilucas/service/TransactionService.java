@@ -3,6 +3,7 @@ package com.distasilucas.service;
 import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -12,8 +13,13 @@ import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ForkJoinPool;
 
 import static com.distasilucas.constants.Constants.NO_CEDEAR_HOLDINGS;
 import static com.distasilucas.model.TransactionType.BUY;
@@ -55,9 +61,11 @@ public class TransactionService {
 
         var brokerId = transactionRequest.brokerId();
         var brokerEntity = brokerService.findById(brokerId);
+        var ticker = transactionRequest.ticker();
+        var transactionDate = transactionRequest.date().toLocalDate();
 
         if (SELL.equals(transactionRequest.type())) {
-            var optionalCedearEntity = cedearService.findByTickerAndBrokerId(transactionRequest.ticker(), brokerId);
+            var optionalCedearEntity = cedearService.findByTickerAndBrokerId(ticker, brokerId);
             sellCedear(optionalCedearEntity, transactionRequest);
         }
 
@@ -65,11 +73,34 @@ public class TransactionService {
             buyCedear(brokerId, transactionRequest);
         }
 
-        var transactionEvent = transactionRequest.toTransactionEvent(brokerEntity.getName());
-        var aggregateId = transactionRequest.ticker() + "_" + brokerEntity.getId();
+        CedearClientResponse cedear;
+        BigDecimal ccl;
+        try {
+            cedear = fetchCedearAsync(ticker).join();
+            ccl = fetchCclAsync(transactionDate).join();
+        } catch (CompletionException ex) {
+            Throwable cause = ex.getCause();
+
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+
+            throw new ApiException("Failed to resolve transaction data", Response.Status.BAD_GATEWAY, ex);
+        }
+
+        if (cedear == null) {
+            throw new ApiException(String.format("Cedear '%s' not found", ticker), Response.Status.NOT_FOUND);
+        }
+
+        if (ccl == null || ccl.signum() <= 0) {
+            throw new ApiException("CCL price not available for date " + transactionDate, Response.Status.BAD_GATEWAY);
+        }
+
+        var transactionEvent = transactionRequest.toTransactionEvent(brokerEntity.getName(), ccl);
+        var aggregateId = ticker + "_" + brokerEntity.getId();
 
         outboxPublisherService.publishOutboxEvent(aggregateId, transactionTopic, transactionEvent);
-        cacheService.invalidateInsightsCachesOnTransaction(transactionRequest.ticker());
+        cacheService.invalidateInsightsCachesOnTransaction(ticker);
 
         var invalidationEventType = BUY.equals(transactionRequest.type())
                 ? CacheEventConstants.CEDEAR_BOUGHT_EVENT
@@ -100,8 +131,6 @@ public class TransactionService {
     }
 
     private void buyCedear(UUID brokerId, TransactionRequest transactionRequest) {
-        // TODO - perhaps retrieve all and validate ticker exists
-        cedearsServiceClient.findByTicker(transactionRequest.ticker());
         cedearService.addQuantity(transactionRequest.ticker(), transactionRequest.quantity(), brokerId);
     }
 
@@ -111,5 +140,19 @@ public class TransactionService {
 
     private boolean isSellingAll(Long quantityOwned, Long quantityToSell) {
         return quantityOwned.equals(quantityToSell);
+    }
+
+    private CompletableFuture<CedearClientResponse> fetchCedearAsync(String ticker) {
+        return CompletableFuture.supplyAsync(
+                () -> cedearsServiceClient.findByTicker(ticker),
+                ForkJoinPool.commonPool()
+        );
+    }
+
+    private CompletableFuture<BigDecimal> fetchCclAsync(LocalDate date) {
+        return CompletableFuture.supplyAsync(
+                () -> cedearsServiceClient.findCclMidPriceByDate(date),
+                ForkJoinPool.commonPool()
+        );
     }
 }

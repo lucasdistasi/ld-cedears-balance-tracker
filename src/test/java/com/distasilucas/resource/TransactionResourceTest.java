@@ -39,7 +39,6 @@ class TransactionResourceTest {
                 BUY,
                 new BigDecimal("100.00"),
                 Map.of("tax", new BigDecimal("1.00")),
-                new BigDecimal("1550.00"),
                 UUID.randomUUID(),
                 LocalDateTime.of(2026, Month.MARCH, 16, 13, 30)
         );

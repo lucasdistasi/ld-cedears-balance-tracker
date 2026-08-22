@@ -14,10 +14,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.resteasy.reactive.ClientWebApplicationException;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import static com.distasilucas.constants.Constants.CCL_MID_PRICE_CACHE;
 import static com.distasilucas.constants.Constants.CEDEAR_CLIENT_TICKER_CACHE;
 import static com.distasilucas.constants.Constants.CEDEAR_NOT_FOUND;
 
@@ -111,6 +115,38 @@ public class CedearsServiceClient {
             throw new ApiException("Unable to retrieve cedear prices", Response.Status.BAD_GATEWAY, ex);
         } catch (Exception ex) {
             throw new ApiException("Unable to retrieve cedear prices", Response.Status.INTERNAL_SERVER_ERROR, ex);
+        }
+    }
+
+    @CacheResult(cacheName = CCL_MID_PRICE_CACHE)
+    public BigDecimal findCclMidPriceByDate(LocalDate date) {
+        var formattedDate = date.format(DateTimeFormatter.ISO_LOCAL_DATE);
+        log.info("Hitting [ld-cedears-service] to retrieve CCL mid price for date {}", formattedDate);
+
+        try {
+            var ccl = cedearsServiceApiClient.retrieveCclMidPrice(formattedDate);
+
+            if (ccl == null || ccl.signum() <= 0) {
+                var message = String.format("CCL price not available for date %s", formattedDate);
+                throw new ApiException(message, Response.Status.BAD_GATEWAY);
+            }
+
+            return ccl;
+        } catch (ApiException ex) {
+            throw ex;
+        } catch (ClientWebApplicationException ex) {
+            var statusCode = ex.getResponse().getStatus();
+            var status = Response.Status.fromStatusCode(statusCode);
+            var resolvedStatus = resolveStatus(status);
+            var message = statusCode == 404
+                    ? "CCL price not found for date " + formattedDate
+                    : "Unable to retrieve CCL price";
+
+            throw new ApiException(message, resolvedStatus, ex);
+        } catch (ProcessingException ex) {
+            throw new ApiException("Unable to retrieve CCL price", Response.Status.BAD_GATEWAY, ex);
+        } catch (Exception ex) {
+            throw new ApiException("Unable to retrieve CCL price", Response.Status.INTERNAL_SERVER_ERROR, ex);
         }
     }
 

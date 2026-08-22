@@ -14,6 +14,7 @@ public class Constants {
     public static final String FIND_ALL_BROKERS_CACHE = "find-all-brokers-cache";
 
     public static final String CEDEAR_CLIENT_TICKER_CACHE = "cedear-client-ticker-cache";
+    public static final String CCL_MID_PRICE_CACHE = "ccl-mid-price-cache";
 
     public static final String INSIGHTS_ALL_CEDEARS_CACHE = "insights-all-cedears-cache";
     public static final String INSIGHTS_BALANCE_SUMMARY_CACHE = "insights-balance-summary-cache";
