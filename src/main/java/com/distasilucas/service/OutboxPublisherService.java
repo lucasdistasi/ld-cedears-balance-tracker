@@ -25,7 +25,7 @@ public class OutboxPublisherService {
 
     @Transactional(Transactional.TxType.MANDATORY)
     public void publishOutboxEvent(String aggregateId, String topicName, TransactionEvent transactionEvent) {
-        log.info("Publishing outbox event in topic {}", topicName);
+        log.debug("Publishing outbox event in topic {}", topicName);
 
         try {
             String payloadJson = objectMapper.writeValueAsString(transactionEvent);
@@ -35,7 +35,7 @@ public class OutboxPublisherService {
             OutboxEntity outboxEvent = new OutboxEntity(topicName, aggregateId, eventType, payloadJson, LocalDateTime.now(clock));
 
             outboxEventRepository.persist(outboxEvent);
-            log.info("Persisted outbox event: {}", outboxEvent);
+            log.debug("Persisted outbox event: {}", outboxEvent);
         } catch (Exception e) {
             log.error("Failed to serialize or save OutboxEvent", e);
             throw new RuntimeException("Could not publish outbox event", e);

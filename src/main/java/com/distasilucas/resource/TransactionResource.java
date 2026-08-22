@@ -17,7 +17,7 @@ public class TransactionResource implements TransactionResourceAPI {
 
     @Override
     public Response saveTransaction(@Valid TransactionRequest transactionRequest) {
-        log.info("Request received for transaction: {}", transactionRequest);
+        log.debug("Request received for transaction: {}", transactionRequest);
 
         transactionService.execute(transactionRequest);
 

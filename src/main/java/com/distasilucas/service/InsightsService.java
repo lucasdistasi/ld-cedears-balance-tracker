@@ -81,7 +81,7 @@ public class InsightsService {
 
     @CacheResult(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)
     public List<CedearsInsightsResponse> retrieveAllCedearsInsights(Currency currency) {
-        log.info("Retrieving all cedears insights by {}", currency);
+        log.debug("Retrieving all cedears insights by {}", currency);
 
         var cedears = cedearService.findAll();
 
@@ -150,7 +150,7 @@ public class InsightsService {
 
     @CacheResult(cacheName = INSIGHTS_BALANCE_SUMMARY_CACHE)
     public BalanceSummaryResponse retrieveBalanceSummary() {
-        log.info("Retrieving balance summary");
+        log.debug("Retrieving balance summary");
 
         var cedears = cedearService.findAll();
 
@@ -192,7 +192,7 @@ public class InsightsService {
 
     @CacheResult(cacheName = INSIGHTS_TOP_GAINER_CACHE)
     public Optional<CedearTopGainerResponse> findTop24hGainer() {
-        log.info("Retrieving top 24h gainer for owned cedears");
+        log.debug("Retrieving top 24h gainer for owned cedears");
 
         var cedears = cedearService.findAll();
 
@@ -209,7 +209,7 @@ public class InsightsService {
 
     @CacheResult(cacheName = INSIGHTS_TOP_CEDEARS_CACHE)
     public List<TopCedearResponse> retrieveTopCedears(Currency currency) {
-        log.info("Retrieving top cedears by {} balance", currency);
+        log.debug("Retrieving top cedears by {} balance", currency);
 
         var cedears = cedearService.findAll();
 
@@ -269,7 +269,7 @@ public class InsightsService {
 
     @CacheResult(cacheName = INSIGHTS_BROKERS_CACHE)
     public List<BrokerBalanceResponse> retrieveBrokerBalanceDistribution(Currency currency) {
-        log.info("Retrieving broker balance distribution by {}", currency);
+        log.debug("Retrieving broker balance distribution by {}", currency);
 
         var cedears = cedearService.findAll();
 
@@ -309,7 +309,7 @@ public class InsightsService {
 
     @CacheResult(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
     public CedearDetailsResponse retrieveCedearDetails(String ticker) {
-        log.info("Retrieving cedear details for ticker {}", ticker);
+        log.debug("Retrieving cedear details for ticker {}", ticker);
 
         var cedears = cedearService.findAllByTicker(ticker);
 
@@ -383,7 +383,7 @@ public class InsightsService {
 
     @CacheResult(cacheName = INSIGHTS_HISTORICAL_BALANCE_CACHE)
     public Optional<HistoricalBalanceResponse> retrieveHistoricalBalances(DateRange dateRange) {
-        log.info("Retrieving historical balances for range {}", dateRange);
+        log.debug("Retrieving historical balances for range {}", dateRange);
 
         LocalDate from;
         LocalDate to;
@@ -393,7 +393,7 @@ public class InsightsService {
             var latest = dateBalanceService.findLatestDate();
 
             if (earliest.isEmpty() || latest.isEmpty() || earliest.get().isEqual(latest.get())) {
-                log.info("Not enough data for ALL range. Skipping results");
+                log.debug("Not enough data for ALL range. Skipping results");
                 return Optional.empty();
             }
 
@@ -408,7 +408,7 @@ public class InsightsService {
         var records = dateBalanceService.findByDates(sampleDates);
 
         if (records.size() < 2) {
-            log.info("Less than 2 records found for range {}. Skipping results", dateRange);
+            log.debug("Less than 2 records found for range {}. Skipping results", dateRange);
             return Optional.empty();
         }
 

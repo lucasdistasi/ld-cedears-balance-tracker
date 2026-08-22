@@ -22,7 +22,7 @@ public class CedearService {
     private final CedearRepository cedearRepository;
 
     public CedearEntity findById(UUID id) {
-        log.info("Retrieving cedear by id {}", id);
+        log.debug("Retrieving cedear by id {}", id);
 
         return cedearRepository.findByIdOptional(id)
                 .orElseThrow(() -> {
@@ -32,19 +32,19 @@ public class CedearService {
     }
 
     public Optional<CedearEntity> findByTickerAndBrokerId(String ticker, UUID brokerId) {
-        log.info("Retrieving cedear by ticker {} and broker id {}", ticker, brokerId);
+        log.debug("Retrieving cedear by ticker {} and broker id {}", ticker, brokerId);
 
         return cedearRepository.findByTickerAndBrokerId(ticker, brokerId);
     }
 
     public List<CedearEntity> findAllByTicker(String ticker) {
-        log.info("Retrieving all cedears for ticker {}", ticker);
+        log.debug("Retrieving all cedears for ticker {}", ticker);
 
         return cedearRepository.findAllByTicker(ticker);
     }
 
     public List<CedearEntity> findAll() {
-        log.info("Retrieving all cedears");
+        log.debug("Retrieving all cedears");
 
         return cedearRepository.listAll();
     }

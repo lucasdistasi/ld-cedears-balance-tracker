@@ -1,5 +1,9 @@
 quarkus:
   log:
+    level: ${LOGGING_LEVEL_ROOT:INFO}
+    category:
+      "com.distasilucas":
+        level: ${LOGGING_LEVEL_APP:INFO}
     console:
       json:
         enabled: ${JSON_LOG_ENABLED:true}

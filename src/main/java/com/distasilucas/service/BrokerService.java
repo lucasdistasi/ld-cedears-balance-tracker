@@ -29,7 +29,7 @@ public class BrokerService {
 
     @CacheResult(cacheName = FIND_BROKER_BY_ID_CACHE)
     public BrokerEntity findById(UUID id) {
-        log.info("Retrieving broker by id {}", id);
+        log.debug("Retrieving broker by id {}", id);
 
         return brokerRepository.findByIdOptional(id)
                 .orElseThrow(() -> {
@@ -77,7 +77,7 @@ public class BrokerService {
 
     @CacheResult(cacheName = FIND_ALL_BROKERS_CACHE)
     public List<BrokerEntity> findAll() {
-        log.info("Retrieving all brokers");
+        log.debug("Retrieving all brokers");
 
         return brokerRepository.listAll();
     }
@@ -106,7 +106,7 @@ public class BrokerService {
     }
 
     private void validateNameDoesNotExists(String name) {
-        log.info("Validating if name {} already exists", name);
+        log.debug("Validating if name {} already exists", name);
 
         brokerRepository.validateNameDoesNotExists(name);
     }

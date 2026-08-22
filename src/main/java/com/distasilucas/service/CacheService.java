@@ -27,12 +27,12 @@ public class CacheService {
     @CacheInvalidate(cacheName = FIND_ALL_BROKERS_CACHE)
     @CacheInvalidateAll(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
     public void invalidateBrokerCaches(UUID id) {
-        log.info("Invalidating caches [{}] [{}] for Broker with id [{}]", FIND_BROKER_BY_ID_CACHE, FIND_ALL_BROKERS_CACHE, id);
+        log.debug("Invalidating caches [{}] [{}] for Broker with id [{}]", FIND_BROKER_BY_ID_CACHE, FIND_ALL_BROKERS_CACHE, id);
     }
 
     @CacheInvalidate(cacheName = FIND_ALL_BROKERS_CACHE)
     public void invalidateAllBrokersCache() {
-        log.info("Invalidating cache [{}]", FIND_ALL_BROKERS_CACHE);
+        log.debug("Invalidating cache [{}]", FIND_ALL_BROKERS_CACHE);
     }
 
     /**
@@ -56,7 +56,7 @@ public class CacheService {
     @CacheInvalidateAll(cacheName = INSIGHTS_BROKERS_CACHE)
     @CacheInvalidate(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
     public void invalidateInsightsCachesOnTransaction(String ticker) {
-        log.info("Invalidating insights caches after transaction for ticker [{}]", ticker);
+        log.debug("Invalidating insights caches after transaction for ticker [{}]", ticker);
     }
 
     /**
@@ -69,7 +69,7 @@ public class CacheService {
     @CacheInvalidateAll(cacheName = INSIGHTS_BALANCE_SUMMARY_CACHE)
     @CacheInvalidateAll(cacheName = INSIGHTS_HISTORICAL_BALANCE_CACHE)
     public void invalidateInsightsCachesOnDateBalanceUpdate() {
-        log.info("Invalidating caches [{}] [{}] after date balance update", INSIGHTS_BALANCE_SUMMARY_CACHE, INSIGHTS_HISTORICAL_BALANCE_CACHE);
+        log.debug("Invalidating caches [{}] [{}] after date balance update", INSIGHTS_BALANCE_SUMMARY_CACHE, INSIGHTS_HISTORICAL_BALANCE_CACHE);
     }
 
     /**
@@ -89,7 +89,7 @@ public class CacheService {
     @CacheInvalidateAll(cacheName = INSIGHTS_BROKERS_CACHE)
     @CacheInvalidateAll(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
     public void invalidateCachesOnCedearPriceUpdate() {
-        log.info("Invalidating caches after cedear price update");
+        log.debug("Invalidating caches after cedear price update");
     }
 
     /**
@@ -102,7 +102,7 @@ public class CacheService {
      */
     @CacheInvalidateAll(cacheName = CCL_MID_PRICE_CACHE)
     public void invalidateCachesOnCclPriceUpdate() {
-        log.info("Invalidating cache [{}] after CCL price update", CCL_MID_PRICE_CACHE);
+        log.debug("Invalidating cache [{}] after CCL price update", CCL_MID_PRICE_CACHE);
     }
 
     @CacheInvalidateAll(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)
@@ -113,6 +113,6 @@ public class CacheService {
     @CacheInvalidateAll(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
     @CacheInvalidateAll(cacheName = INSIGHTS_HISTORICAL_BALANCE_CACHE)
     public void invalidateAllInsightsCaches() {
-        log.info("Invalidating all insight caches");
+        log.debug("Invalidating all insight caches");
     }
 }

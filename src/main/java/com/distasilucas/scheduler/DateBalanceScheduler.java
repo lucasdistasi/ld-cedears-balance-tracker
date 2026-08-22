@@ -47,7 +47,7 @@ public class DateBalanceScheduler {
             dateBalanceService.upsert(arsTotalBalance, usdTotalBalance);
             cacheService.invalidateInsightsCachesOnDateBalanceUpdate();
         } else {
-            log.info("No cedears found");
+            log.debug("No cedears found");
 
             dateBalanceService.upsert(BigDecimal.ZERO, BigDecimal.ZERO);
         }
