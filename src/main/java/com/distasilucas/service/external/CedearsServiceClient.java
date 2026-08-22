@@ -38,7 +38,7 @@ public class CedearsServiceClient {
 
     @CacheResult(cacheName = CEDEAR_CLIENT_TICKER_CACHE)
     public CedearClientResponse findByTicker(String ticker) {
-        log.info("Hitting [ld-cedears-service] to retrieve cedear with ticker {}", ticker);
+        log.debug("Hitting [ld-cedears-service] to retrieve cedear with ticker {}", ticker);
 
         try {
             return cedearsServiceApiClient.findByTicker(ticker);
@@ -57,7 +57,7 @@ public class CedearsServiceClient {
     }
 
     public List<CedearClientResponse> findAllByTickers(Collection<String> tickers) {
-        log.info("Hitting [ld-cedears-service] to retrieve cedears with tickers {}", tickers);
+        log.debug("Hitting [ld-cedears-service] to retrieve cedears with tickers {}", tickers);
 
         try {
             return cedearsServiceApiClient.findAllByTicker(tickers);
@@ -75,7 +75,7 @@ public class CedearsServiceClient {
     }
 
     public CedearTopGainerResponse findTop24hGainer(List<String> tickers) {
-        log.info("Hitting [ld-cedears-service] to retrieve top 24h gainer for tickers {}", tickers);
+        log.debug("Hitting [ld-cedears-service] to retrieve top 24h gainer for tickers {}", tickers);
 
         try {
             return cedearsServiceApiClient.findTop24hGainer(tickers);
@@ -93,7 +93,7 @@ public class CedearsServiceClient {
     }
 
     public Map<String, CedearPriceResponse> retrieveCedearPrices(Collection<String> tickers) {
-        log.info("Hitting [ld-cedears-service] to retrieve cedear prices for tickers {}", tickers);
+        log.debug("Hitting [ld-cedears-service] to retrieve cedear prices for tickers {}", tickers);
 
         try {
             var prices = cedearsServiceApiClient.retrieveCedearPrices(tickers);
@@ -121,7 +121,7 @@ public class CedearsServiceClient {
     @CacheResult(cacheName = CCL_MID_PRICE_CACHE)
     public BigDecimal findCclMidPriceByDate(LocalDate date) {
         var formattedDate = date.format(DateTimeFormatter.ISO_LOCAL_DATE);
-        log.info("Hitting [ld-cedears-service] to retrieve CCL mid price for date {}", formattedDate);
+        log.debug("Hitting [ld-cedears-service] to retrieve CCL mid price for date {}", formattedDate);
 
         try {
             var ccl = cedearsServiceApiClient.retrieveCclMidPrice(formattedDate);

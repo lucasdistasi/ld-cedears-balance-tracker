@@ -38,7 +38,7 @@ public class DateBalanceService {
     }
 
     public Optional<DateBalanceEntity> findByDate(LocalDate date) {
-        log.info("Searching Optional<DateBalanceEntity> for date {}", date);
+        log.debug("Searching Optional<DateBalanceEntity> for date {}", date);
 
         return dateBalanceRepository.find("date = ?1", date).firstResultOptional();
     }
@@ -56,13 +56,13 @@ public class DateBalanceService {
     }
 
     public Optional<LocalDate> findEarliestDate() {
-        log.info("Searching for earliest DateBalanceEntity date");
+        log.debug("Searching for earliest DateBalanceEntity date");
 
         return dateBalanceRepository.findEarliestDate();
     }
 
     public Optional<LocalDate> findLatestDate() {
-        log.info("Searching for latest DateBalanceEntity date");
+        log.debug("Searching for latest DateBalanceEntity date");
 
         return dateBalanceRepository.findLatestDate();
     }

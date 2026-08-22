@@ -25,7 +25,7 @@ public class CacheInvalidationEventPublisher {
 
     public void fire(String eventType) {
         var invalidationEvent = CacheInvalidationEvent.of(eventType, applicationName);
-        log.info("Firing cache invalidation event: {}", invalidationEvent);
+        log.debug("Firing cache invalidation event: {}", invalidationEvent);
         eventPublisher.fire(invalidationEvent);
     }
 }

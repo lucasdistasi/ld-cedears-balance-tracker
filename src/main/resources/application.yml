@@ -48,6 +48,11 @@ quarkus:
       strategy: none
   http:
     port: 8055
+  log:
+    level: INFO
+    category:
+      "com.distasilucas":
+        level: INFO
   micrometer:
     export:
       prometheus:

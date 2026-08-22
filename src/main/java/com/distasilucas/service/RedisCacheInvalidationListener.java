@@ -67,7 +67,7 @@ public class RedisCacheInvalidationListener {
             return;
         }
 
-        log.info("Received cache invalidation event: {}", event);
+        log.debug("Received cache invalidation event: {}", event);
 
         if (!PRICE_EVENTS.contains(event.eventType()) || !CacheEventConstants.CEDEARS_SERVICE_SOURCE.equals(event.source())) {
             return;
