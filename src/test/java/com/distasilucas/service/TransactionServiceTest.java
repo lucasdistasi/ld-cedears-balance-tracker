@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
+import java.util.UUID;
 
 import static com.distasilucas.model.TransactionType.BUY;
 import static com.distasilucas.model.TransactionType.SELL;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -88,6 +90,8 @@ class TransactionServiceTest {
         );
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
         when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
@@ -95,8 +99,7 @@ class TransactionServiceTest {
         assertEquals("No holdings for 'SPY' were found", exception.getMessage());
         assertEquals(404, exception.getStatusCode());
         verify(cedearServiceMock, never()).deleteById(any());
-        verify(cedearsServiceClientMock, never()).findByTicker(anyString());
-        verify(cedearsServiceClientMock, never()).findCclMidPriceByDate(any());
+        verify(cedearServiceMock, never()).addQuantity(anyString(), anyLong(), any(UUID.class));
     }
 
     @Test
@@ -113,14 +116,15 @@ class TransactionServiceTest {
         var cedearEntity = TestUtils.cedearEntity();
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
         when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
 
         var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
 
         assertEquals("Not enough balance", exception.getMessage());
         verify(cedearServiceMock, never()).deleteById(any());
-        verify(cedearsServiceClientMock, never()).findByTicker(anyString());
-        verify(cedearsServiceClientMock, never()).findCclMidPriceByDate(any());
+        verify(cedearServiceMock, never()).addQuantity(anyString(), anyLong(), any(UUID.class));
     }
 
     @Test
@@ -333,6 +337,58 @@ class TransactionServiceTest {
 
         verify(cedearsServiceClientMock).findByTicker("SPY");
         verify(cedearsServiceClientMock).findCclMidPriceByDate(any(LocalDate.class));
+    }
+
+    @Test
+    void shouldFailWithoutAnyDbMutationWhenBuyingNonExistentTicker() {
+        var transactionRequest = new TransactionRequest(
+                "INVALID",
+                5L,
+                BUY,
+                new BigDecimal("25000"),
+                Collections.emptyMap(),
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearsServiceClientMock.findByTicker("INVALID")).thenReturn(null);
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
+
+        var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
+
+        assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getStatusCode());
+        assertEquals("Cedear 'INVALID' not found", exception.getMessage());
+        verify(cedearServiceMock, never()).addQuantity(anyString(), anyLong(), any(UUID.class));
+        verify(cedearServiceMock, never()).deleteById(any());
+        verify(cedearServiceMock, never()).findByTickerAndBrokerId(anyString(), any(UUID.class));
+        verify(outboxPublisherServiceMock, never()).publishOutboxEvent(anyString(), anyString(), any(TransactionEvent.class));
+    }
+
+    @Test
+    void shouldFailWithoutAnyDbMutationWhenSellingNonExistentTicker() {
+        var transactionRequest = new TransactionRequest(
+                "INVALID",
+                5L,
+                SELL,
+                new BigDecimal("25000"),
+                Collections.emptyMap(),
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearsServiceClientMock.findByTicker("INVALID")).thenReturn(null);
+        when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
+
+        var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
+
+        assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getStatusCode());
+        assertEquals("Cedear 'INVALID' not found", exception.getMessage());
+        verify(cedearServiceMock, never()).addQuantity(anyString(), anyLong(), any(UUID.class));
+        verify(cedearServiceMock, never()).deleteById(any());
+        verify(cedearServiceMock, never()).findByTickerAndBrokerId(anyString(), any(UUID.class));
+        verify(outboxPublisherServiceMock, never()).publishOutboxEvent(anyString(), anyString(), any(TransactionEvent.class));
     }
 
     private void verifyOutboxEventPublished(TransactionRequest request, BigDecimal expectedCcl) {
