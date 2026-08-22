@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -362,5 +363,128 @@ class CedearsServiceClientTest {
         assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), exception.getStatusCode());
         assertInstanceOf(RuntimeException.class, exception.getCause());
         verify(cedearsServiceApiClientMock).retrieveCedearPrices(tickers);
+    }
+
+    @Test
+    void shouldReturnCclMidPriceForDate() {
+        var date = LocalDate.of(2026, 8, 22);
+        var ccl = new BigDecimal("1450.00");
+
+        when(cedearsServiceApiClientMock.retrieveCclMidPrice("2026-08-22")).thenReturn(ccl);
+
+        var result = cedearsServiceClient.findCclMidPriceByDate(date);
+
+        assertEquals(ccl, result);
+        verify(cedearsServiceApiClientMock).retrieveCclMidPrice("2026-08-22");
+    }
+
+    @Test
+    void shouldThrowBadGatewayWhenCclMidPriceIsNull() {
+        var date = LocalDate.of(2026, 8, 22);
+
+        when(cedearsServiceApiClientMock.retrieveCclMidPrice("2026-08-22")).thenReturn(null);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findCclMidPriceByDate(date));
+
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertEquals("CCL price not available for date 2026-08-22", exception.getMessage());
+        verify(cedearsServiceApiClientMock).retrieveCclMidPrice("2026-08-22");
+    }
+
+    @Test
+    void shouldThrowBadGatewayWhenCclMidPriceIsZero() {
+        var date = LocalDate.of(2026, 8, 22);
+
+        when(cedearsServiceApiClientMock.retrieveCclMidPrice("2026-08-22")).thenReturn(BigDecimal.ZERO);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findCclMidPriceByDate(date));
+
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertEquals("CCL price not available for date 2026-08-22", exception.getMessage());
+        verify(cedearsServiceApiClientMock).retrieveCclMidPrice("2026-08-22");
+    }
+
+    @Test
+    void shouldThrowBadGatewayWhenCclMidPriceIsNegative() {
+        var date = LocalDate.of(2026, 8, 22);
+
+        when(cedearsServiceApiClientMock.retrieveCclMidPrice("2026-08-22")).thenReturn(new BigDecimal("-1"));
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findCclMidPriceByDate(date));
+
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertEquals("CCL price not available for date 2026-08-22", exception.getMessage());
+        verify(cedearsServiceApiClientMock).retrieveCclMidPrice("2026-08-22");
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenCclMidPriceNotFound() {
+        var date = LocalDate.of(2026, 8, 22);
+        var clientException = new ClientWebApplicationException(Response.status(404).build());
+
+        when(cedearsServiceApiClientMock.retrieveCclMidPrice("2026-08-22")).thenThrow(clientException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findCclMidPriceByDate(date));
+
+        assertEquals(Response.Status.NOT_FOUND.getStatusCode(), exception.getStatusCode());
+        assertEquals("CCL price not found for date 2026-08-22", exception.getMessage());
+        verify(cedearsServiceApiClientMock).retrieveCclMidPrice("2026-08-22");
+    }
+
+    @Test
+    void shouldPropagateClientErrorFromCclMidPriceRequest() {
+        var date = LocalDate.of(2026, 8, 22);
+        var clientException = new ClientWebApplicationException(Response.status(400).build());
+
+        when(cedearsServiceApiClientMock.retrieveCclMidPrice("2026-08-22")).thenThrow(clientException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findCclMidPriceByDate(date));
+
+        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
+        assertEquals("Unable to retrieve CCL price", exception.getMessage());
+        verify(cedearsServiceApiClientMock).retrieveCclMidPrice("2026-08-22");
+    }
+
+    @Test
+    void shouldThrowBadGatewayWhenCclMidPriceDownstreamServerError() {
+        var date = LocalDate.of(2026, 8, 22);
+        var clientException = new ClientWebApplicationException(Response.status(500).build());
+
+        when(cedearsServiceApiClientMock.retrieveCclMidPrice("2026-08-22")).thenThrow(clientException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findCclMidPriceByDate(date));
+
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertEquals("Unable to retrieve CCL price", exception.getMessage());
+        verify(cedearsServiceApiClientMock).retrieveCclMidPrice("2026-08-22");
+    }
+
+    @Test
+    void shouldThrowBadGatewayWhenCclMidPriceProcessingException() {
+        var date = LocalDate.of(2026, 8, 22);
+        var processingException = new ProcessingException("Connection refused");
+
+        when(cedearsServiceApiClientMock.retrieveCclMidPrice("2026-08-22")).thenThrow(processingException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findCclMidPriceByDate(date));
+
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertEquals("Unable to retrieve CCL price", exception.getMessage());
+        assertInstanceOf(ProcessingException.class, exception.getCause());
+        verify(cedearsServiceApiClientMock).retrieveCclMidPrice("2026-08-22");
+    }
+
+    @Test
+    void shouldThrowInternalServerErrorWhenCclMidPriceGenericException() {
+        var date = LocalDate.of(2026, 8, 22);
+        var genericException = new RuntimeException("Something went wrong");
+
+        when(cedearsServiceApiClientMock.retrieveCclMidPrice("2026-08-22")).thenThrow(genericException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findCclMidPriceByDate(date));
+
+        assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), exception.getStatusCode());
+        assertEquals("Unable to retrieve CCL price", exception.getMessage());
+        verify(cedearsServiceApiClientMock).retrieveCclMidPrice("2026-08-22");
     }
 }

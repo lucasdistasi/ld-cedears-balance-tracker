@@ -10,6 +10,7 @@ public final class CacheEventConstants {
 
     // Redis Listener
     public static final String CEDEAR_PRICE_UPDATED_EVENT = "CedearPriceUpdated";
+    public static final String CCL_PRICE_UPDATED_EVENT = "CclPriceUpdated";
 
     // Redis Publisher
     public static final String CEDEAR_BOUGHT_EVENT = "CedearBought";

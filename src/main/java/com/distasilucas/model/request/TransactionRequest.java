@@ -73,7 +73,7 @@ public record TransactionRequest(
         });
     }
 
-    public TransactionEvent toTransactionEvent(String brokerName) {
+    public TransactionEvent toTransactionEvent(String brokerName, BigDecimal ccl) {
         var unitPrice = subtotal.divide(BigDecimal.valueOf(quantity), 6, RoundingMode.HALF_UP);
 
         return new TransactionEvent(
@@ -82,7 +82,7 @@ public record TransactionRequest(
                 quantity,
                 type,
                 unitPrice,
-                BigDecimal.ONE, // TODO: replace with actual CCL rate
+                ccl,
                 taxes,
                 brokerName,
                 date

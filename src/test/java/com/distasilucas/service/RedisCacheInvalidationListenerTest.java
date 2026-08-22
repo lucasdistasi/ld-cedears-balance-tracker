@@ -125,4 +125,30 @@ class RedisCacheInvalidationListenerTest {
 
         verify(cacheServiceMock, never()).invalidateCachesOnCedearPriceUpdate();
     }
+
+    @Test
+    void shouldInvalidateCclCacheOnCclPriceUpdatedFromCedearsService() {
+        var event = CacheInvalidationEvent.of(
+                CacheEventConstants.CCL_PRICE_UPDATED_EVENT,
+                CacheEventConstants.CEDEARS_SERVICE_SOURCE
+        );
+
+        listener.handleEvent(event);
+
+        verify(cacheServiceMock).invalidateCachesOnCclPriceUpdate();
+        verify(cacheServiceMock, never()).invalidateCachesOnCedearPriceUpdate();
+    }
+
+    @Test
+    void shouldIgnoreCclPriceUpdatedFromDifferentSource() {
+        var event = CacheInvalidationEvent.of(
+                CacheEventConstants.CCL_PRICE_UPDATED_EVENT,
+                "ld-cedears-balance-tracker"
+        );
+
+        listener.handleEvent(event);
+
+        verify(cacheServiceMock, never()).invalidateCachesOnCclPriceUpdate();
+        verify(cacheServiceMock, never()).invalidateCachesOnCedearPriceUpdate();
+    }
 }

@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -61,6 +63,7 @@ class TransactionResourceIT {
         cacheService.invalidateAllBrokersCache();
 
         when(cedearsServiceClient.findByTicker(any())).thenReturn(cedear());
+        when(cedearsServiceClient.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(new BigDecimal("1450.00"));
     }
 
     private static final String TRANSACTIONS_PATH = "/v1/transactions";

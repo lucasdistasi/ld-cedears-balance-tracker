@@ -1,10 +1,13 @@
 package com.distasilucas.service;
 
 import com.distasilucas.constants.CacheEventConstants;
+import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.service.external.CedearsServiceClient;
+import com.distasilucas.model.TransactionContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -12,8 +15,13 @@ import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ForkJoinPool;
 
 import static com.distasilucas.constants.Constants.NO_CEDEAR_HOLDINGS;
 import static com.distasilucas.model.TransactionType.BUY;
@@ -50,28 +58,71 @@ public class TransactionService {
     }
 
     @Transactional
-    public void execute(TransactionRequest transactionRequest) {
-        log.info("Transaction received: {}", transactionRequest);
+    public void execute(TransactionRequest request) {
+        log.info("Transaction received: {}", request);
+        var context = resolveTransactionContext(request);
+        applyTransactionChanges(context);
+        publishTransaction(context);
+    }
 
-        var brokerId = transactionRequest.brokerId();
-        var brokerEntity = brokerService.findById(brokerId);
+    private TransactionContext resolveTransactionContext(TransactionRequest request) {
+        var broker = brokerService.findById(request.brokerId());
+        var ticker = request.ticker();
+        var transactionDate = request.date().toLocalDate();
 
-        if (SELL.equals(transactionRequest.type())) {
-            var optionalCedearEntity = cedearService.findByTickerAndBrokerId(transactionRequest.ticker(), brokerId);
-            sellCedear(optionalCedearEntity, transactionRequest);
+        CedearClientResponse cedear;
+        BigDecimal ccl;
+        try {
+            cedear = fetchCedearAsync(ticker).join();
+            ccl = fetchCclAsync(transactionDate).join();
+        } catch (CompletionException ex) {
+            Throwable cause = ex.getCause();
+
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+
+            throw new ApiException("Failed to resolve transaction data", Response.Status.BAD_GATEWAY, ex);
         }
 
-        if (BUY.equals(transactionRequest.type())) {
-            buyCedear(brokerId, transactionRequest);
+        if (cedear == null) {
+            throw new ApiException(String.format("Cedear '%s' not found", ticker), Response.Status.NOT_FOUND);
         }
 
-        var transactionEvent = transactionRequest.toTransactionEvent(brokerEntity.getName());
-        var aggregateId = transactionRequest.ticker() + "_" + brokerEntity.getId();
+        if (ccl == null || ccl.signum() <= 0) {
+            throw new ApiException("CCL price not available for date " + transactionDate, Response.Status.BAD_GATEWAY);
+        }
+
+        return new TransactionContext(request, broker, cedear, ccl);
+    }
+
+    private void applyTransactionChanges(TransactionContext context) {
+        var request = context.request();
+
+        if (SELL.equals(request.type())) {
+            var optionalCedearEntity = cedearService.findByTickerAndBrokerId(request.ticker(), request.brokerId());
+            sellCedear(optionalCedearEntity, request);
+            return;
+        }
+
+        if (BUY.equals(request.type())) {
+            buyCedear(request.brokerId(), request);
+        }
+    }
+
+    private void publishTransaction(TransactionContext context) {
+        var request = context.request();
+        var broker = context.broker();
+        var ccl = context.ccl();
+        var ticker = request.ticker();
+        var aggregateId = ticker + "_" + broker.getId();
+
+        var transactionEvent = request.toTransactionEvent(broker.getName(), ccl);
 
         outboxPublisherService.publishOutboxEvent(aggregateId, transactionTopic, transactionEvent);
-        cacheService.invalidateInsightsCachesOnTransaction(transactionRequest.ticker());
+        cacheService.invalidateInsightsCachesOnTransaction(ticker);
 
-        var invalidationEventType = BUY.equals(transactionRequest.type())
+        var invalidationEventType = BUY.equals(request.type())
                 ? CacheEventConstants.CEDEAR_BOUGHT_EVENT
                 : CacheEventConstants.CEDEAR_SOLD_EVENT;
         cacheInvalidationEventPublisher.fire(invalidationEventType);
@@ -100,8 +151,6 @@ public class TransactionService {
     }
 
     private void buyCedear(UUID brokerId, TransactionRequest transactionRequest) {
-        // TODO - perhaps retrieve all and validate ticker exists
-        cedearsServiceClient.findByTicker(transactionRequest.ticker());
         cedearService.addQuantity(transactionRequest.ticker(), transactionRequest.quantity(), brokerId);
     }
 
@@ -111,5 +160,19 @@ public class TransactionService {
 
     private boolean isSellingAll(Long quantityOwned, Long quantityToSell) {
         return quantityOwned.equals(quantityToSell);
+    }
+
+    private CompletableFuture<CedearClientResponse> fetchCedearAsync(String ticker) {
+        return CompletableFuture.supplyAsync(
+                () -> cedearsServiceClient.findByTicker(ticker),
+                ForkJoinPool.commonPool()
+        );
+    }
+
+    private CompletableFuture<BigDecimal> fetchCclAsync(LocalDate date) {
+        return CompletableFuture.supplyAsync(
+                () -> cedearsServiceClient.findCclMidPriceByDate(date),
+                ForkJoinPool.commonPool()
+        );
     }
 }

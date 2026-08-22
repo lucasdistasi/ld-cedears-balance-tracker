@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.UUID;
 
 import static com.distasilucas.constants.Constants.CEDEAR_CLIENT_TICKER_CACHE;
+import static com.distasilucas.constants.Constants.CCL_MID_PRICE_CACHE;
 import static com.distasilucas.constants.Constants.FIND_ALL_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.FIND_BROKER_BY_ID_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
@@ -89,6 +90,19 @@ public class CacheService {
     @CacheInvalidateAll(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
     public void invalidateCachesOnCedearPriceUpdate() {
         log.info("Invalidating caches after cedear price update");
+    }
+
+    /**
+     * Invalidates the local CCL mid price cache.
+     * <p>
+     * Triggered by a {@code CclPriceUpdated} event received over the Redis
+     * pub/sub channel when {@code ld-cedears-service} refreshes its CCL
+     * historical prices. The 20-minute TTL acts as a safety net; the pub/sub
+     * event is the primary invalidation path.
+     */
+    @CacheInvalidateAll(cacheName = CCL_MID_PRICE_CACHE)
+    public void invalidateCachesOnCclPriceUpdate() {
+        log.info("Invalidating cache [{}] after CCL price update", CCL_MID_PRICE_CACHE);
     }
 
     @CacheInvalidateAll(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)
