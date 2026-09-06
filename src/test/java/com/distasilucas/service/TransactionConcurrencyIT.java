@@ -43,6 +43,7 @@ class TransactionConcurrencyIT {
 
     private static final UUID BROKER_ID = UUID.randomUUID();
     private static final int CONCURRENT_TRANSACTIONS = 2;
+    private static final int PARTIAL_SELL_RACE_TRANSACTIONS = 5;
 
     @Inject
     TransactionService transactionService;
@@ -87,6 +88,91 @@ class TransactionConcurrencyIT {
 
     @Test
     @Timeout(15)
+    void shouldNotProduceNegativeQuantityOnPartialSellRace() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            cedearRepository.deleteAll();
+            var broker = brokerRepository.findById(BROKER_ID);
+            cedearRepository.persist(new CedearEntity("SPY", 10L, broker));
+        });
+
+        var raceRequest = new TransactionRequest(
+                "SPY",
+                3L,
+                TransactionType.SELL,
+                BigDecimal.TEN,
+                null,
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        var outcomes = runWithConcurrency(PARTIAL_SELL_RACE_TRANSACTIONS, () -> execute(raceRequest));
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            var cedears = cedearRepository.find("ticker = ?1 and broker.id = ?2", "SPY", BROKER_ID).list();
+
+            assertEquals(1, cedears.size(), "Row should remain because there is still 1 unit left");
+            assertEquals(1L, cedears.getFirst().getQuantity(),
+                    "Final quantity must never go below the requested amount and must reflect exactly the successful subtractions");
+        });
+
+        var successes = count(outcomes, Outcome.SUCCESS);
+        var failures = count(outcomes, Outcome.API_EXCEPTION);
+
+        assertEquals(PARTIAL_SELL_RACE_TRANSACTIONS, outcomes.size(), "All transactions must complete");
+        assertEquals(3, successes, "With initial quantity=10 and 5 sales of 3 units, exactly 3 should succeed (10 -> 7 -> 4 -> 1)");
+        assertEquals(PARTIAL_SELL_RACE_TRANSACTIONS - 3, failures, "The remaining 2 attempts must fail with 'Not enough balance'");
+    }
+
+    @Test
+    @Timeout(15)
+    void shouldAdvanceVersionOnEveryNativeMutation() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            cedearRepository.deleteAll();
+            var broker = brokerRepository.findById(BROKER_ID);
+            cedearRepository.persist(new CedearEntity("SPY", 5L, broker));
+        });
+
+        var initialVersion = QuarkusTransaction.requiringNew().call(() -> {
+            var row = cedearRepository.find("ticker = ?1 and broker.id = ?2", "SPY", BROKER_ID).firstResult();
+
+            return row.getVersion();
+        });
+
+        execute(transactionRequest("SPY", TransactionType.BUY));
+
+        var versionAfterBuy = QuarkusTransaction.requiringNew().call(() -> {
+            var row = cedearRepository.find("ticker = ?1 and broker.id = ?2", "SPY", BROKER_ID).firstResult();
+
+            return row.getVersion();
+        });
+
+        assertEquals(initialVersion + 1L, versionAfterBuy,
+                "BUY on an existing row (native UPSERT DO UPDATE branch) must bump version by 1");
+
+        var sellRequest = new TransactionRequest(
+                "SPY",
+                2L,
+                TransactionType.SELL,
+                BigDecimal.TEN,
+                null,
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        execute(sellRequest);
+
+        var versionAfterSell = QuarkusTransaction.requiringNew().call(() -> {
+            var row = cedearRepository.find("ticker = ?1 and broker.id = ?2", "SPY", BROKER_ID).firstResult();
+
+            return row.getVersion();
+        });
+
+        assertEquals(versionAfterBuy + 1L, versionAfterSell,
+                "SELL (native UPDATE in subtractQuantityIfEnough) must bump version by 1");
+    }
+
+    @Test
+    @Timeout(15)
     void shouldMergeConcurrentFirstTimeBuys() {
         var request = transactionRequest("AAPL", TransactionType.BUY);
 
@@ -102,11 +188,15 @@ class TransactionConcurrencyIT {
     }
 
     private List<Outcome> runConcurrently(Callable<Outcome> task) {
-        var ready = new CountDownLatch(CONCURRENT_TRANSACTIONS);
+        return runWithConcurrency(CONCURRENT_TRANSACTIONS, task);
+    }
+
+    private List<Outcome> runWithConcurrency(int parallelism, Callable<Outcome> task) {
+        var ready = new CountDownLatch(parallelism);
         var start = new CountDownLatch(1);
 
-        try (var executor = Executors.newFixedThreadPool(CONCURRENT_TRANSACTIONS)) {
-            var futures = IntStream.range(0, CONCURRENT_TRANSACTIONS)
+        try (var executor = Executors.newFixedThreadPool(parallelism)) {
+            var futures = IntStream.range(0, parallelism)
                     .mapToObj(_ -> executor.submit(() -> {
                         ready.countDown();
                         await(start);

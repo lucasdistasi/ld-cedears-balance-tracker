@@ -11,6 +11,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -51,7 +52,18 @@ public class CedearEntity extends PanacheEntityBase {
     @JoinColumn(name = "broker_id", nullable = false)
     private BrokerEntity broker;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
     public CedearEntity(String ticker, Long quantity, BrokerEntity broker) {
+        this.ticker = ticker;
+        this.quantity = quantity;
+        this.broker = broker;
+    }
+
+    public CedearEntity(UUID id, String ticker, Long quantity, BrokerEntity broker) {
+        this.id = id;
         this.ticker = ticker;
         this.quantity = quantity;
         this.broker = broker;
