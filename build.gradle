@@ -10,6 +10,7 @@ ext {
     testcontainersVersion = "2.0.5"
     postgresVersion = "18"
     loggingManagerVersion = "3.4.2"
+    javacrumbsShedlockVersion = "7.9.0"
 }
 
 repositories {
@@ -36,6 +37,8 @@ dependencies {
     implementation "io.quarkus:quarkus-cache"
     implementation "io.quarkus:quarkus-redis-client"
     implementation 'io.quarkus:quarkus-smallrye-openapi'
+    implementation "net.javacrumbs.shedlock:shedlock-cdi:$javacrumbsShedlockVersion"
+    implementation "net.javacrumbs.shedlock:shedlock-provider-jdbc-template:$javacrumbsShedlockVersion"
 
     // Observability
     implementation "io.quarkus:quarkus-smallrye-health"
