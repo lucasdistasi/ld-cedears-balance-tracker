@@ -91,3 +91,7 @@ scheduler:
   date-balance:
     every: "15m"
     delayed: "10s"
+
+shedlock:
+  defaults:
+    lock-at-most-for: PT10M

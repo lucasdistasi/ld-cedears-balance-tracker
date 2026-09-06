@@ -12,6 +12,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.cdi.SchedulerLock;
 
 import java.math.BigDecimal;
 import java.util.stream.Collectors;
@@ -27,6 +28,7 @@ public class DateBalanceScheduler {
     private final CedearsServiceClient cedearsServiceClient;
     private final CacheService cacheService;
 
+    @SchedulerLock(name = "date-balance-scheduler", lockAtMostFor = "10m")
     @Scheduled(every = "${scheduler.date-balance.every}", delayed = "${scheduler.date-balance.delayed}")
     public void run() {
         log.info("Running cron to upsert date balance");

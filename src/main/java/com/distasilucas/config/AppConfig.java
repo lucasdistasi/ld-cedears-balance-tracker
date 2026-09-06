@@ -2,29 +2,31 @@ package com.distasilucas.config;
 
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.Tag;
-import io.micrometer.core.instrument.distribution.DistributionStatisticConfig;
 import io.micrometer.core.instrument.config.MeterFilter;
+import io.micrometer.core.instrument.distribution.DistributionStatisticConfig;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
-import jakarta.inject.Singleton;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.springframework.jdbc.core.JdbcTemplate;
 
+import javax.sql.DataSource;
 import java.time.Clock;
 import java.time.ZoneId;
 
-@Singleton
+@ApplicationScoped
 public class AppConfig {
 
     @ConfigProperty(name = "app.timezone", defaultValue = "UTC")
     String clockZone;
 
     @Produces
-    @Singleton
     public Clock clock() {
         return Clock.system(ZoneId.of(clockZone));
     }
 
     @Produces
-    @Singleton
     public MeterFilter applicationTag() {
         return new MeterFilter() {
             @Override
@@ -35,7 +37,6 @@ public class AppConfig {
     }
 
     @Produces
-    @Singleton
     public MeterFilter percentileHistogramConfig() {
         return new MeterFilter() {
             @Override
@@ -49,5 +50,15 @@ public class AppConfig {
                 return config;
             }
         };
+    }
+
+    @Produces
+    public LockProvider lockProvider(DataSource dataSource) {
+        return new JdbcTemplateLockProvider(
+                JdbcTemplateLockProvider.Configuration.builder()
+                        .withJdbcTemplate(new JdbcTemplate(dataSource))
+                        .usingDbTime()
+                        .build()
+        );
     }
 }
