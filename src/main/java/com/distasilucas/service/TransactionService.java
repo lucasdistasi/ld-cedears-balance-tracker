@@ -1,13 +1,11 @@
 package com.distasilucas.service;
 
 import com.distasilucas.constants.CacheEventConstants;
-import com.distasilucas.entity.BrokerEntity;
-import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.TransactionContext;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.service.external.CedearsServiceClient;
-import com.distasilucas.model.TransactionContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -17,7 +15,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -100,8 +97,7 @@ public class TransactionService {
         var request = context.request();
 
         if (SELL.equals(request.type())) {
-            var optionalCedearEntity = cedearService.findByTickerAndBrokerId(request.ticker(), request.brokerId());
-            sellCedear(optionalCedearEntity, request);
+            sellCedear(request);
             return;
         }
 
@@ -128,38 +124,35 @@ public class TransactionService {
         cacheInvalidationEventPublisher.fire(invalidationEventType);
     }
 
-    private void sellCedear(Optional<CedearEntity> optionalCedearEntity, TransactionRequest transactionRequest) {
-        if (optionalCedearEntity.isEmpty()) {
-            var message = String.format(NO_CEDEAR_HOLDINGS, transactionRequest.ticker());
-            throw new ApiException(message, Response.Status.NOT_FOUND);
-        }
+    private void sellCedear(TransactionRequest request) {
+        var ticker = request.ticker();
+        var brokerId = request.brokerId();
+        var quantityToSell = request.quantity();
+        var affected = cedearService.subtractQuantityIfEnough(ticker, quantityToSell, brokerId);
 
-        CedearEntity cedearEntity = optionalCedearEntity.get();
-        var quantityOwned = cedearEntity.getQuantity();
-        var quantityToSell = transactionRequest.quantity();
+        if (affected == 0) {
+            var exists = cedearService.findByTickerAndBrokerId(ticker, brokerId).isPresent();
 
-        if (!hasEnoughBalance(quantityOwned, quantityToSell)) {
+            if (!exists) {
+                throw new ApiException(
+                        String.format(NO_CEDEAR_HOLDINGS, ticker),
+                        Response.Status.NOT_FOUND
+                );
+            }
+
             throw new ApiException("Not enough balance", Response.Status.BAD_REQUEST);
         }
 
-        if (isSellingAll(quantityOwned, quantityToSell)) {
-            cedearService.deleteById(cedearEntity.getId());
-        } else {
-            var remainingQuantity = quantityOwned - quantityToSell;
-            cedearEntity.setQuantity(remainingQuantity);
-        }
+        var maybeZero = cedearService.findByTickerAndBrokerId(ticker, brokerId);
+        maybeZero.ifPresent(holding -> {
+            if (holding.getQuantity() == 0L) {
+                cedearService.deleteById(holding.getId());
+            }
+        });
     }
 
     private void buyCedear(UUID brokerId, TransactionRequest transactionRequest) {
         cedearService.addQuantity(transactionRequest.ticker(), transactionRequest.quantity(), brokerId);
-    }
-
-    private boolean hasEnoughBalance(Long quantityOwned, Long quantityToSell) {
-        return quantityOwned >= quantityToSell;
-    }
-
-    private boolean isSellingAll(Long quantityOwned, Long quantityToSell) {
-        return quantityOwned.equals(quantityToSell);
     }
 
     private CompletableFuture<CedearClientResponse> fetchCedearAsync(String ticker) {

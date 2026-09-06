@@ -1,6 +1,7 @@
 package com.distasilucas.service;
 
 import com.distasilucas.constants.CacheEventConstants;
+import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.TransactionEvent;
 import com.distasilucas.model.request.TransactionRequest;
@@ -92,6 +93,7 @@ class TransactionServiceTest {
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
+        when(cedearServiceMock.subtractQuantityIfEnough("SPY", 1L, BROKER_ID)).thenReturn(0);
         when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
@@ -118,11 +120,13 @@ class TransactionServiceTest {
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
+        when(cedearServiceMock.subtractQuantityIfEnough("SPY", 21L, BROKER_ID)).thenReturn(0);
         when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
 
         var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
 
         assertEquals("Not enough balance", exception.getMessage());
+        assertEquals(400, exception.getStatusCode());
         verify(cedearServiceMock, never()).deleteById(any());
         verify(cedearServiceMock, never()).addQuantity(anyString(), anyLong(), any(UUID.class));
     }
@@ -139,11 +143,19 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
         var cedearEntity = TestUtils.cedearEntity();
+        var emptyEntity = new CedearEntity(
+                cedearEntity.getId(),
+                cedearEntity.getTicker(),
+                0L,
+                cedearEntity.getBroker()
+        );
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
-        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
+        when(cedearServiceMock.subtractQuantityIfEnough("SPY", 20L, BROKER_ID)).thenReturn(1);
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID))
+                .thenReturn(Optional.of(emptyEntity));
 
         transactionService.execute(transactionRequest);
 
@@ -153,7 +165,7 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldReduceManagedEntityQuantityWhenSellingPartially() {
+    void shouldNotDeleteCedearWhenSellingPartially() {
         var transactionRequest = new TransactionRequest(
                 "SPY",
                 10L,
@@ -163,21 +175,24 @@ class TransactionServiceTest {
                 BROKER_ID,
                 LocalDateTime.now()
         );
-        var brokerEntity = TestUtils.brokerEntity();
-        var cedearEntity = TestUtils.cedearEntity();
+        var remainingEntity = new CedearEntity(
+                TestUtils.CEDEAR_ID,
+                "SPY",
+                10L,
+                TestUtils.brokerEntity()
+        );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
-        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
+        when(cedearServiceMock.subtractQuantityIfEnough("SPY", 10L, BROKER_ID)).thenReturn(1);
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID))
+                .thenReturn(Optional.of(remainingEntity));
 
-        assertEquals(20L, cedearEntity.getQuantity());
         transactionService.execute(transactionRequest);
 
-        verify(cedearServiceMock).findByTickerAndBrokerId("SPY", BROKER_ID);
-        verify(cedearsServiceClientMock).findByTicker("SPY");
-        verify(cedearsServiceClientMock).findCclMidPriceByDate(any(LocalDate.class));
-        assertEquals(10L, cedearEntity.getQuantity());
+        verify(cedearServiceMock).subtractQuantityIfEnough("SPY", 10L, BROKER_ID);
+        verify(cedearServiceMock, never()).deleteById(any());
         verifyOutboxEventPublished(transactionRequest, CCL_VALUE);
         verify(cacheInvalidationEventPublisherMock).fire(CacheEventConstants.CEDEAR_SOLD_EVENT);
     }
@@ -326,12 +341,18 @@ class TransactionServiceTest {
                 BROKER_ID,
                 LocalDateTime.now()
         );
-        var cedearEntity = TestUtils.cedearEntity();
+        var emptyEntity = new CedearEntity(
+                TestUtils.CEDEAR_ID,
+                "SPY",
+                0L,
+                TestUtils.brokerEntity()
+        );
 
         when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
-        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(cedearEntity));
+        when(cedearServiceMock.subtractQuantityIfEnough("SPY", 20L, BROKER_ID)).thenReturn(1);
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(cedearsServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
+        when(cedearServiceMock.findByTickerAndBrokerId("SPY", BROKER_ID)).thenReturn(Optional.of(emptyEntity));
 
         transactionService.execute(transactionRequest);
 

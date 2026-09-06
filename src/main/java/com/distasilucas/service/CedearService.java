@@ -56,6 +56,17 @@ public class CedearService {
         cedearRepository.upsertQuantity(ticker.toUpperCase(Locale.ROOT), quantity, brokerId);
     }
 
+    /**
+     * Atomically decrements a holding's quantity if it has enough units.
+     * Returns the number of rows affected (1 = success, 0 = no such holding or insufficient balance).
+     */
+    @Transactional
+    public int subtractQuantityIfEnough(String ticker, Long quantity, UUID brokerId) {
+        log.debug("Subtracting {} units from {} in broker {}", quantity, ticker, brokerId);
+
+        return cedearRepository.subtractQuantityIfEnough(ticker.toUpperCase(Locale.ROOT), quantity, brokerId);
+    }
+
     @Transactional
     public void deleteById(UUID id) {
         log.info("Deleting cedear with id {}", id);

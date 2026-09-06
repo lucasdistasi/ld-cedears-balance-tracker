@@ -14,20 +14,35 @@ import java.util.UUID;
 @ApplicationScoped
 public class DateBalanceRepository implements PanacheRepositoryBase<DateBalanceEntity, UUID> {
 
+    /**
+     * Atomically inserts a {@code dates_balance} row for the entity's date, or updates the
+     * existing one via PostgreSQL's {@code ON CONFLICT (date) DO UPDATE}. Safe under concurrent
+     * writes for the same date.
+     * <p>
+     * This write is issued as native SQL, so it bypasses the Hibernate first-level cache
+     * (persistence context). Any {@code DateBalanceEntity} already loaded in the same transaction
+     * or session is NOT refreshed by this upsert, and a subsequent read may return that stale
+     * in-memory instance. Do not read back the row after this call, nor mutate and flush an
+     * already-loaded entity in the same transaction, if you expect to see these new values.
+     */
     public void saveOrUpdate(DateBalanceEntity entity) {
-        var optionalDateBalance = find("date", entity.getDate()).firstResultOptional();
+        var query = """
+                INSERT INTO dates_balance (id, balance, usd_balance, date)
+                VALUES (:id, :balance, :usdBalance, :date)
+                ON CONFLICT (date) DO UPDATE
+                SET balance = EXCLUDED.balance,
+                    usd_balance = EXCLUDED.usd_balance
+                """;
 
-        if (optionalDateBalance.isPresent()) {
-            var dateBalance = optionalDateBalance.get();
-            entity.setId(dateBalance.getId());
-            getEntityManager().merge(entity);
+        getEntityManager()
+                .createNativeQuery(query)
+                .setParameter("id", entity.getId())
+                .setParameter("balance", entity.getBalance())
+                .setParameter("usdBalance", entity.getUsdBalance())
+                .setParameter("date", entity.getDate())
+                .executeUpdate();
 
-            log.debug("Updated DateBalanceEntity. Before {} | After {}", dateBalance, entity);
-        } else {
-            persist(entity);
-
-            log.debug("Saved DateBalanceEntity {}", entity);
-        }
+        log.debug("Upserted DateBalanceEntity {}", entity);
     }
 
     public List<DateBalanceEntity> findByDates(List<LocalDate> dates) {
