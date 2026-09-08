@@ -1,5 +1,6 @@
 package com.distasilucas.service;
 
+import com.distasilucas.AbstractRedisIntegrationTest;
 import com.distasilucas.config.PostgresTestProfile;
 import com.distasilucas.config.PostgresTestResource;
 import com.distasilucas.entity.DateBalanceEntity;
@@ -34,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @QuarkusTest
 @TestProfile(PostgresTestProfile.class)
 @QuarkusTestResource(value = PostgresTestResource.class, restrictToAnnotatedClass = true)
-class DateBalanceServiceIT {
+class DateBalanceServiceIT extends AbstractRedisIntegrationTest {
 
     @Inject
     DateBalanceService dateBalanceService;

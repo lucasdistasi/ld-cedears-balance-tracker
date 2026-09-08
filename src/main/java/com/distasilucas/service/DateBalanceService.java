@@ -1,10 +1,11 @@
 package com.distasilucas.service;
 
-import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.event.CacheInvalidationTriggerEvent;
 import com.distasilucas.repository.DateBalanceRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.core.Response;
@@ -24,7 +25,7 @@ public class DateBalanceService {
 
     private final Clock clock;
     private final DateBalanceRepository dateBalanceRepository;
-    private final CacheInvalidationEventPublisher cacheInvalidationEventPublisher;
+    private final Event<CacheInvalidationTriggerEvent> cacheInvalidationEvent;
 
     @Transactional
     public void upsert(BigDecimal arsTotalBalance, BigDecimal usdTotalBalance) {
@@ -34,7 +35,7 @@ public class DateBalanceService {
         log.info("Saving/Updating DateBalanceEntity for date {}", now);
 
         dateBalanceRepository.saveOrUpdate(dateBalanceEntity);
-        cacheInvalidationEventPublisher.fire(CacheEventConstants.DAILY_BALANCE_UPDATED_EVENT);
+        cacheInvalidationEvent.fire(CacheInvalidationTriggerEvent.dateBalanceUpdated());
     }
 
     public Optional<DateBalanceEntity> findByDate(LocalDate date) {

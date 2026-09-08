@@ -1,6 +1,7 @@
 package com.distasilucas.entity;
 
 import com.distasilucas.model.response.BrokerResponse;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -31,6 +32,7 @@ public class BrokerEntity extends PanacheEntityBase {
     @Column(nullable = false, unique = true, length = 32)
     private String name;
 
+    @JsonIgnore
     @ToString.Exclude
     @OneToMany(mappedBy = "broker", cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     private List<CedearEntity> cedears = new ArrayList<>();

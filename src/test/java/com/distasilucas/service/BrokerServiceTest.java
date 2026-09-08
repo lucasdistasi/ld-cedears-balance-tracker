@@ -2,7 +2,10 @@ package com.distasilucas.service;
 
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.event.CacheInvalidationTrigger;
+import com.distasilucas.model.event.CacheInvalidationTriggerEvent;
 import com.distasilucas.repository.BrokerRepository;
+import jakarta.enterprise.event.Event;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,9 +16,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,13 +36,13 @@ class BrokerServiceTest {
     private BrokerRepository brokerRepositoryMock;
 
     @Mock
-    private CacheService cacheServiceMock;
+    private Event<CacheInvalidationTriggerEvent> cacheInvalidationEventMock;
 
     private BrokerService brokerService;
 
     @BeforeEach
     void setup() {
-        brokerService = new BrokerService(cacheServiceMock, brokerRepositoryMock);
+        brokerService = new BrokerService(brokerRepositoryMock, cacheInvalidationEventMock);
     }
 
     @Test
@@ -66,17 +71,23 @@ class BrokerServiceTest {
     @Test
     void shouldSaveBrokerSuccessfully() {
         var brokerRequest = TestUtils.brokerRequest();
-        var captor = ArgumentCaptor.forClass(BrokerEntity.class);
+        var brokerEntityCaptor = ArgumentCaptor.forClass(BrokerEntity.class);
+        var cacheEventCaptor = ArgumentCaptor.forClass(CacheInvalidationTriggerEvent.class);
 
         doNothing().when(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
-        doNothing().when(brokerRepositoryMock).persist(captor.capture());
+        doNothing().when(brokerRepositoryMock).persist(brokerEntityCaptor.capture());
 
         var result = brokerService.save(brokerRequest);
 
-        assertEquals(captor.getValue(), result);
+        assertEquals(brokerEntityCaptor.getValue(), result);
         verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
-        verify(brokerRepositoryMock).persist(captor.getValue());
-        verify(cacheServiceMock).invalidateAllBrokersCache();
+        verify(brokerRepositoryMock).persist(brokerEntityCaptor.getValue());
+        verify(cacheInvalidationEventMock).fire(cacheEventCaptor.capture());
+
+        var event = cacheEventCaptor.getValue();
+        assertEquals(CacheInvalidationTrigger.BROKER_SAVED, event.trigger());
+        assertNull(event.brokerId());
+        assertNull(null, event.ticker());
     }
 
     @Test
@@ -94,7 +105,7 @@ class BrokerServiceTest {
         verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
         verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
         verify(brokerRepositoryMock).update(BROKER_ID, brokerRequest);
-        verify(cacheServiceMock).invalidateBrokerCaches(BROKER_ID);
+        verifyBrokerMutatedEvent(BROKER_ID, CacheInvalidationTrigger.BROKER_MUTATED);
     }
 
     @Test
@@ -129,7 +140,7 @@ class BrokerServiceTest {
 
         verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
         verify(brokerRepositoryMock).deleteById(BROKER_ID);
-        verify(cacheServiceMock).invalidateBrokerCaches(BROKER_ID);
+        verifyBrokerMutatedEvent(BROKER_ID, CacheInvalidationTrigger.BROKER_MUTATED);
     }
 
     @Test
@@ -141,7 +152,7 @@ class BrokerServiceTest {
 
         verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
         verify(brokerRepositoryMock).deleteById(BROKER_ID);
-        verify(cacheServiceMock, never()).invalidateBrokerCaches(BROKER_ID);
+        verify(cacheInvalidationEventMock, never()).fire(any());
     }
 
     @Test
@@ -155,7 +166,7 @@ class BrokerServiceTest {
         assertEquals("Broker has associated cedears", exception.getDetail());
         verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
         verify(brokerRepositoryMock, never()).deleteById(BROKER_ID);
-        verify(cacheServiceMock, never()).invalidateBrokerCaches(BROKER_ID);
+        verify(cacheInvalidationEventMock, never()).fire(any());
     }
 
     @Test
@@ -172,6 +183,16 @@ class BrokerServiceTest {
         verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
         verify(brokerRepositoryMock, never()).validateNameDoesNotExists(any());
         verify(brokerRepositoryMock, never()).update(BROKER_ID, brokerRequest);
-        verify(cacheServiceMock, never()).invalidateBrokerCaches(BROKER_ID);
+        verify(cacheInvalidationEventMock, never()).fire(any());
+    }
+
+    private void verifyBrokerMutatedEvent(UUID expectedBrokerId, CacheInvalidationTrigger expectedTrigger) {
+        var captor = ArgumentCaptor.forClass(CacheInvalidationTriggerEvent.class);
+        verify(cacheInvalidationEventMock).fire(captor.capture());
+
+        var event = captor.getValue();
+        assertEquals(expectedTrigger, event.trigger());
+        assertEquals(expectedBrokerId, event.brokerId());
+        assertNull(null, event.ticker());
     }
 }

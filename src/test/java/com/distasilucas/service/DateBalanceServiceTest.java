@@ -1,9 +1,11 @@
 package com.distasilucas.service;
 
-import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.entity.DateBalanceEntity;
+import com.distasilucas.model.event.CacheInvalidationTrigger;
+import com.distasilucas.model.event.CacheInvalidationTriggerEvent;
 import com.distasilucas.repository.DateBalanceRepository;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
+import jakarta.enterprise.event.Event;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +24,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
@@ -37,7 +40,7 @@ class DateBalanceServiceTest {
     private PanacheQuery<DateBalanceEntity> panacheQueryMock;
 
     @Mock
-    private CacheInvalidationEventPublisher cacheInvalidationEventPublisherMock;
+    private Event<CacheInvalidationTriggerEvent> cacheInvalidationEventMock;
 
     private DateBalanceService dateBalanceService;
     private Clock fixedClock;
@@ -47,7 +50,7 @@ class DateBalanceServiceTest {
         var zone = ZoneId.of("UTC");
         var fixedInstant = Instant.parse("2025-10-01T00:00:00Z");
         fixedClock = Clock.fixed(fixedInstant, zone);
-        dateBalanceService = new DateBalanceService(fixedClock, dateBalanceRepositoryMock, cacheInvalidationEventPublisherMock);
+        dateBalanceService = new DateBalanceService(fixedClock, dateBalanceRepositoryMock, cacheInvalidationEventMock);
     }
 
     @Test
@@ -55,19 +58,26 @@ class DateBalanceServiceTest {
         var arsBalance = new BigDecimal("1234.5678");
         var usdBalance = new BigDecimal("987.6543");
         var today = LocalDate.now(fixedClock);
-        var captor = ArgumentCaptor.forClass(DateBalanceEntity.class);
+        var dateBalanceEntityCaptor = ArgumentCaptor.forClass(DateBalanceEntity.class);
 
-        doNothing().when(dateBalanceRepositoryMock).saveOrUpdate(captor.capture());
+        doNothing().when(dateBalanceRepositoryMock).saveOrUpdate(dateBalanceEntityCaptor.capture());
 
         dateBalanceService.upsert(arsBalance, usdBalance);
-        var savedEntity = captor.getValue();
+        var savedEntity = dateBalanceEntityCaptor.getValue();
 
         assertNotNull(savedEntity);
         assertEquals(arsBalance, savedEntity.getBalance());
         assertEquals(usdBalance, savedEntity.getUsdBalance());
         assertEquals(today, savedEntity.getDate());
         verify(dateBalanceRepositoryMock).saveOrUpdate(savedEntity);
-        verify(cacheInvalidationEventPublisherMock).fire(CacheEventConstants.DAILY_BALANCE_UPDATED_EVENT);
+
+        var cacheInvalidationEventCaptor = ArgumentCaptor.forClass(CacheInvalidationTriggerEvent.class);
+        verify(cacheInvalidationEventMock).fire(cacheInvalidationEventCaptor.capture());
+
+        var event = cacheInvalidationEventCaptor.getValue();
+        assertEquals(CacheInvalidationTrigger.DATE_BALANCE_UPDATED, event.trigger());
+        assertNull(event.brokerId());
+        assertNull(null, event.ticker());
     }
 
     @Test

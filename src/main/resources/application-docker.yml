@@ -37,9 +37,7 @@ quarkus:
 
 app:
   redis:
-    cache-invalidation:
-      enabled: ${REDIS_CACHE_INVALIDATION_ENABLED:true}
-      channel: ${REDIS_CACHE_INVALIDATION_CHANNEL}
+    enabled: ${REDIS_ENABLED:true}
   save-cedear-transaction: ${SAVE_CEDEAR_TRANSACTION_TOPIC}
 
 scheduler:

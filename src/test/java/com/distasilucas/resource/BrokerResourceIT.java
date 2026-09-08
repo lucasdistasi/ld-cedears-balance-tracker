@@ -1,9 +1,9 @@
 package com.distasilucas.resource;
 
+import com.distasilucas.AbstractRedisIntegrationTest;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
-import com.distasilucas.service.CacheService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -17,16 +17,13 @@ import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @QuarkusTest
-class BrokerResourceIT {
+class BrokerResourceIT extends AbstractRedisIntegrationTest {
 
     @Inject
     BrokerRepository brokerRepository;
 
     @Inject
     CedearRepository cedearRepository;
-
-    @Inject
-    CacheService cacheService;
 
     @Inject
     ObjectMapper objectMapper;

@@ -3,37 +3,30 @@ quarkus:
     name: ld-cedears-balance-tracker
     version: 1.0.0
   cache:
-    caffeine:
+    redis:
+      invalidation-scan-size: 100
       cedear-client-ticker-cache:
         expire-after-write: 10m
-        maximum-size: 100
       ccl-mid-price-cache:
         expire-after-write: 20m
-        maximum-size: 100
       find-broker-by-id-cache:
-        maximum-size: 100
+        expire-after-write: 48h
       find-all-brokers-cache:
+        expire-after-write: 48h
       insights-all-cedears-cache:
         expire-after-write: 10m
-        maximum-size: 1
       insights-balance-summary-cache:
         expire-after-write: 10m
-        maximum-size: 1
       insights-top-gainer-cache:
         expire-after-write: 10m
-        maximum-size: 1
       insights-top-cedears-cache:
         expire-after-write: 10m
-        maximum-size: 2
       insights-cedear-details-cache:
         expire-after-write: 10m
-        maximum-size: 100
       insights-brokers-cache:
         expire-after-write: 10m
-        maximum-size: 2
       insights-historical-balance-cache:
         expire-after-write: 15m
-        maximum-size: 7
   datasource:
     db-kind: postgresql
     username: ${POSTGRES_USER:postgres}
@@ -81,9 +74,7 @@ quarkus:
 
 app:
   redis:
-    cache-invalidation:
-      enabled: false
-      channel: cache-invalidation.v1
+    enabled: false
   timezone: ${APP_TIMEZONE:UTC}
   save-cedear-transaction: ${SAVE_CEDEAR_TRANSACTION_TOPIC:save-cedear-transaction-topic}
 

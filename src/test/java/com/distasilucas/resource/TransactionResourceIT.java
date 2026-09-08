@@ -1,13 +1,14 @@
 package com.distasilucas.resource;
 
+import com.distasilucas.AbstractRedisIntegrationTest;
 import com.distasilucas.config.PostgresTestProfile;
 import com.distasilucas.config.PostgresTestResource;
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
-import com.distasilucas.service.CacheService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.cache.CacheManager;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -34,7 +35,7 @@ import static org.mockito.Mockito.when;
 @QuarkusTest
 @TestProfile(PostgresTestProfile.class)
 @QuarkusTestResource(value = PostgresTestResource.class, restrictToAnnotatedClass = true)
-class TransactionResourceIT {
+class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
     @Inject
     BrokerRepository brokerRepository;
@@ -43,7 +44,7 @@ class TransactionResourceIT {
     CedearRepository cedearRepository;
 
     @Inject
-    CacheService cacheService;
+    CacheManager cacheManager;
 
     @Inject
     ObjectMapper objectMapper;
@@ -60,7 +61,7 @@ class TransactionResourceIT {
             brokerRepository.deleteAll();
         });
         QuarkusTransaction.requiringNew().run(() -> brokerRepository.persist(new BrokerEntity(BROKER_ID, "Test Broker")));
-        cacheService.invalidateAllBrokersCache();
+        cacheManager.getCache("find-all-brokers-cache").orElseThrow().invalidateAll();
 
         when(cedearsServiceClient.findByTicker(any())).thenReturn(cedear());
         when(cedearsServiceClient.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(new BigDecimal("1450.00"));

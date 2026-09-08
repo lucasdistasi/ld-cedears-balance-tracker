@@ -23,6 +23,5 @@ quarkus:
 
 app:
   redis:
-    cache-invalidation:
-      enabled: false
+    enabled: true
   save-cedear-transaction: save-cedear-transaction-topic

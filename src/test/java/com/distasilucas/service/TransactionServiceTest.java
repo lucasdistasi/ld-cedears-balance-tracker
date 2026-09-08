@@ -1,19 +1,20 @@
 package com.distasilucas.service;
 
-import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.TransactionEvent;
+import com.distasilucas.model.event.CacheInvalidationTrigger;
+import com.distasilucas.model.event.CacheInvalidationTriggerEvent;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.service.external.CedearsServiceClient;
+import jakarta.enterprise.event.Event;
+import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import jakarta.ws.rs.core.Response;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -28,6 +29,7 @@ import static com.distasilucas.model.TransactionType.SELL;
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -50,16 +52,13 @@ class TransactionServiceTest {
     private BrokerService brokerServiceMock;
 
     @Mock
-    private CacheService cacheServiceMock;
-
-    @Mock
     private CedearsServiceClient cedearsServiceClientMock;
 
     @Mock
     private OutboxPublisherService outboxPublisherServiceMock;
 
     @Mock
-    private CacheInvalidationEventPublisher cacheInvalidationEventPublisherMock;
+    private Event<CacheInvalidationTriggerEvent> cacheInvalidationEventMock;
 
     private static final String TRANSACTION_TOPIC = "save-cedear-transaction-topic";
 
@@ -70,10 +69,9 @@ class TransactionServiceTest {
         transactionService = new TransactionService(
                 cedearServiceMock,
                 brokerServiceMock,
-                cacheServiceMock,
                 cedearsServiceClientMock,
                 outboxPublisherServiceMock,
-                cacheInvalidationEventPublisherMock,
+                cacheInvalidationEventMock,
                 TRANSACTION_TOPIC
         );
     }
@@ -161,7 +159,7 @@ class TransactionServiceTest {
 
         verify(cedearServiceMock).deleteById(cedearEntity.getId());
         verifyOutboxEventPublished(transactionRequest, CCL_VALUE);
-        verify(cacheInvalidationEventPublisherMock).fire(CacheEventConstants.CEDEAR_SOLD_EVENT);
+        verifyCedearCacheEventFired("SPY", CacheInvalidationTrigger.CEDEAR_SOLD);
     }
 
     @Test
@@ -194,7 +192,7 @@ class TransactionServiceTest {
         verify(cedearServiceMock).subtractQuantityIfEnough("SPY", 10L, BROKER_ID);
         verify(cedearServiceMock, never()).deleteById(any());
         verifyOutboxEventPublished(transactionRequest, CCL_VALUE);
-        verify(cacheInvalidationEventPublisherMock).fire(CacheEventConstants.CEDEAR_SOLD_EVENT);
+        verifyCedearCacheEventFired("SPY", CacheInvalidationTrigger.CEDEAR_SOLD);
     }
 
     @Test
@@ -218,7 +216,7 @@ class TransactionServiceTest {
 
         verify(cedearServiceMock).addQuantity("SPY", 5L, BROKER_ID);
         verifyOutboxEventPublished(transactionRequest, CCL_VALUE);
-        verify(cacheInvalidationEventPublisherMock).fire(CacheEventConstants.CEDEAR_BOUGHT_EVENT);
+        verifyCedearCacheEventFired("SPY", CacheInvalidationTrigger.CEDEAR_BOUGHT);
     }
 
     @Test
@@ -430,5 +428,15 @@ class TransactionServiceTest {
         assertEquals(request.taxes(), event.taxes());
         assertEquals("Balanz", event.broker());
         assertEquals(request.date(), event.date());
+    }
+
+    private void verifyCedearCacheEventFired(String expectedTicker, CacheInvalidationTrigger expectedTrigger) {
+        var eventCaptor = ArgumentCaptor.forClass(CacheInvalidationTriggerEvent.class);
+        verify(cacheInvalidationEventMock).fire(eventCaptor.capture());
+
+        var captured = eventCaptor.getValue();
+        assertEquals(expectedTrigger, captured.trigger());
+        assertEquals(expectedTicker, captured.ticker());
+        assertNull(captured.brokerId());
     }
 }

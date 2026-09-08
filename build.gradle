@@ -35,6 +35,7 @@ dependencies {
     implementation "io.quarkus:quarkus-scheduler"
     implementation "io.quarkus:quarkus-jdbc-postgresql"
     implementation "io.quarkus:quarkus-cache"
+    implementation "io.quarkus:quarkus-redis-cache"
     implementation "io.quarkus:quarkus-redis-client"
     implementation 'io.quarkus:quarkus-smallrye-openapi'
     implementation "net.javacrumbs.shedlock:shedlock-cdi:$javacrumbsShedlockVersion"

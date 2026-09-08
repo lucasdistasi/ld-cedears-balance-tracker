@@ -1,12 +1,13 @@
 package com.distasilucas.service;
 
-import com.distasilucas.constants.CacheEventConstants;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.TransactionContext;
+import com.distasilucas.model.event.CacheInvalidationTriggerEvent;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.core.Response;
@@ -30,27 +31,24 @@ public class TransactionService {
 
     private final CedearService cedearService;
     private final BrokerService brokerService;
-    private final CacheService cacheService;
     private final CedearsServiceClient cedearsServiceClient;
     private final OutboxPublisherService outboxPublisherService;
-    private final CacheInvalidationEventPublisher cacheInvalidationEventPublisher;
+    private final Event<CacheInvalidationTriggerEvent> cacheInvalidationEvent;
     private final String transactionTopic;
 
     @Inject
     public TransactionService(CedearService cedearService,
                               BrokerService brokerService,
-                              CacheService cacheService,
                               CedearsServiceClient cedearsServiceClient,
                               OutboxPublisherService outboxPublisherService,
-                              CacheInvalidationEventPublisher cacheInvalidationEventPublisher,
+                              Event<CacheInvalidationTriggerEvent> cacheInvalidationEvent,
                               @ConfigProperty(name = "app.save-cedear-transaction") String transactionTopic
     ) {
         this.cedearService = cedearService;
         this.brokerService = brokerService;
-        this.cacheService = cacheService;
         this.cedearsServiceClient = cedearsServiceClient;
         this.outboxPublisherService = outboxPublisherService;
-        this.cacheInvalidationEventPublisher = cacheInvalidationEventPublisher;
+        this.cacheInvalidationEvent = cacheInvalidationEvent;
         this.transactionTopic = transactionTopic;
     }
 
@@ -116,12 +114,11 @@ public class TransactionService {
         var transactionEvent = request.toTransactionEvent(broker.getName(), ccl);
 
         outboxPublisherService.publishOutboxEvent(aggregateId, transactionTopic, transactionEvent);
-        cacheService.invalidateInsightsCachesOnTransaction(ticker);
 
-        var invalidationEventType = BUY.equals(request.type())
-                ? CacheEventConstants.CEDEAR_BOUGHT_EVENT
-                : CacheEventConstants.CEDEAR_SOLD_EVENT;
-        cacheInvalidationEventPublisher.fire(invalidationEventType);
+        var triggerEvent = BUY.equals(request.type())
+                ? CacheInvalidationTriggerEvent.cedearBought(ticker)
+                : CacheInvalidationTriggerEvent.cedearSold(ticker);
+        cacheInvalidationEvent.fire(triggerEvent);
     }
 
     private void sellCedear(TransactionRequest request) {
