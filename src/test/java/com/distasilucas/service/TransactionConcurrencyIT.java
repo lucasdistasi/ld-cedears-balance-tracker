@@ -1,5 +1,6 @@
 package com.distasilucas.service;
 
+import com.distasilucas.AbstractRedisIntegrationTest;
 import com.distasilucas.config.PostgresTestProfile;
 import com.distasilucas.config.PostgresTestResource;
 import com.distasilucas.entity.BrokerEntity;
@@ -39,7 +40,7 @@ import static org.mockito.Mockito.when;
 @QuarkusTest
 @TestProfile(PostgresTestProfile.class)
 @QuarkusTestResource(value = PostgresTestResource.class, restrictToAnnotatedClass = true)
-class TransactionConcurrencyIT {
+class TransactionConcurrencyIT extends AbstractRedisIntegrationTest {
 
     private static final UUID BROKER_ID = UUID.randomUUID();
     private static final int CONCURRENT_TRANSACTIONS = 2;

@@ -1,5 +1,6 @@
 package com.distasilucas.resource;
 
+import com.distasilucas.AbstractRedisIntegrationTest;
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
@@ -10,9 +11,9 @@ import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
 import com.distasilucas.repository.DateBalanceRepository;
-import com.distasilucas.service.CacheService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.cache.CacheManager;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -41,7 +42,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
-class InsightsResourceIT {
+class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @Inject
     BrokerRepository brokerRepository;
@@ -53,7 +54,7 @@ class InsightsResourceIT {
     DateBalanceRepository dateBalanceRepository;
 
     @Inject
-    CacheService cacheService;
+    CacheManager cacheManager;
 
     @Inject
     Clock clock;
@@ -71,8 +72,15 @@ class InsightsResourceIT {
             brokerRepository.deleteAll();
             dateBalanceRepository.deleteAll();
         });
-        cacheService.invalidateAllBrokersCache();
-        cacheService.invalidateAllInsightsCaches();
+
+        cacheManager.getCache("find-all-brokers-cache").orElseThrow().invalidateAll();
+        cacheManager.getCache("insights-all-cedears-cache").orElseThrow().invalidateAll();
+        cacheManager.getCache("insights-balance-summary-cache").orElseThrow().invalidateAll();
+        cacheManager.getCache("insights-top-gainer-cache").orElseThrow().invalidateAll();
+        cacheManager.getCache("insights-top-cedears-cache").orElseThrow().invalidateAll();
+        cacheManager.getCache("insights-brokers-cache").orElseThrow().invalidateAll();
+        cacheManager.getCache("insights-cedear-details-cache").orElseThrow().invalidateAll();
+        cacheManager.getCache("insights-historical-balance-cache").orElseThrow().invalidateAll();
     }
 
     @Test
