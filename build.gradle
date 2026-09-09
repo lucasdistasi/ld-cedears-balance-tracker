@@ -5,7 +5,7 @@ plugins {
 }
 
 ext {
-    lombokVersion = "1.18.46"
+    lombokVersion = "1.18.48"
     mockitoCoreVersion = "5.23.0"
     testcontainersVersion = "2.0.5"
     postgresVersion = "18"
