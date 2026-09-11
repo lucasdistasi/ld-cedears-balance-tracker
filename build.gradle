@@ -10,7 +10,7 @@ ext {
     testcontainersVersion = "2.0.5"
     postgresVersion = "18"
     loggingManagerVersion = "3.4.2"
-    javacrumbsShedlockVersion = "7.9.0"
+    javacrumbsShedlockVersion = "7.10.0"
 }
 
 repositories {
