@@ -5,6 +5,7 @@ import com.distasilucas.model.TransactionContext;
 import com.distasilucas.model.event.CacheInvalidationTriggerEvent;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.request.TransactionRequest;
+import com.distasilucas.service.external.ArsDollarServiceClient;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
@@ -32,6 +33,7 @@ public class TransactionService {
     private final CedearService cedearService;
     private final BrokerService brokerService;
     private final CedearsServiceClient cedearsServiceClient;
+    private final ArsDollarServiceClient arsDollarServiceClient;
     private final OutboxPublisherService outboxPublisherService;
     private final Event<CacheInvalidationTriggerEvent> cacheInvalidationEvent;
     private final String transactionTopic;
@@ -40,6 +42,7 @@ public class TransactionService {
     public TransactionService(CedearService cedearService,
                               BrokerService brokerService,
                               CedearsServiceClient cedearsServiceClient,
+                              ArsDollarServiceClient arsDollarServiceClient,
                               OutboxPublisherService outboxPublisherService,
                               Event<CacheInvalidationTriggerEvent> cacheInvalidationEvent,
                               @ConfigProperty(name = "app.save-cedear-transaction") String transactionTopic
@@ -47,6 +50,7 @@ public class TransactionService {
         this.cedearService = cedearService;
         this.brokerService = brokerService;
         this.cedearsServiceClient = cedearsServiceClient;
+        this.arsDollarServiceClient = arsDollarServiceClient;
         this.outboxPublisherService = outboxPublisherService;
         this.cacheInvalidationEvent = cacheInvalidationEvent;
         this.transactionTopic = transactionTopic;
@@ -161,7 +165,7 @@ public class TransactionService {
 
     private CompletableFuture<BigDecimal> fetchCclAsync(LocalDate date) {
         return CompletableFuture.supplyAsync(
-                () -> cedearsServiceClient.findCclMidPriceByDate(date),
+                () -> arsDollarServiceClient.findCclMidPriceByDate(date),
                 ForkJoinPool.commonPool()
         );
     }

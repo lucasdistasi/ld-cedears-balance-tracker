@@ -10,6 +10,7 @@ import com.distasilucas.model.TransactionType;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
+import com.distasilucas.service.external.ArsDollarServiceClient;
 import com.distasilucas.service.external.CedearsServiceClient;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
@@ -58,6 +59,9 @@ class TransactionConcurrencyIT extends AbstractRedisIntegrationTest {
     @InjectMock
     CedearsServiceClient cedearsServiceClient;
 
+    @InjectMock
+    ArsDollarServiceClient arsDollarServiceClient;
+
     @BeforeEach
     void setUp() {
         QuarkusTransaction.requiringNew().run(() -> {
@@ -70,7 +74,7 @@ class TransactionConcurrencyIT extends AbstractRedisIntegrationTest {
 
         when(cedearsServiceClient.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(cedearsServiceClient.findByTicker("AAPL")).thenReturn(TestUtils.aaplCedear());
-        when(cedearsServiceClient.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(new BigDecimal("1450.00"));
+        when(arsDollarServiceClient.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(new BigDecimal("1450.00"));
     }
 
     @Test

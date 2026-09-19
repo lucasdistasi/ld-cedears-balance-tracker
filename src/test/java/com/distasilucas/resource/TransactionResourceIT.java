@@ -6,6 +6,7 @@ import com.distasilucas.config.PostgresTestResource;
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
+import com.distasilucas.service.external.ArsDollarServiceClient;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.cache.CacheManager;
@@ -52,6 +53,9 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
     @InjectMock
     CedearsServiceClient cedearsServiceClient;
 
+    @InjectMock
+    ArsDollarServiceClient arsDollarServiceClient;
+
     private static final UUID BROKER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     @BeforeEach
@@ -64,7 +68,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
         cacheManager.getCache("find-all-brokers-cache").orElseThrow().invalidateAll();
 
         when(cedearsServiceClient.findByTicker(any())).thenReturn(cedear());
-        when(cedearsServiceClient.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(new BigDecimal("1450.00"));
+        when(arsDollarServiceClient.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(new BigDecimal("1450.00"));
     }
 
     private static final String TRANSACTIONS_PATH = "/v1/transactions";

@@ -9,7 +9,6 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
-import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -32,8 +31,4 @@ public interface CedearsServiceApiClient {
     @GET
     @Path("/v1/cedears/price")
     Map<String, CedearPriceResponse> retrieveCedearPrices(@QueryParam("tickers") Collection<String> tickers);
-
-    @GET
-    @Path("/v1/ccl/mid-price")
-    BigDecimal retrieveCclMidPrice(@QueryParam("date") String date);
 }

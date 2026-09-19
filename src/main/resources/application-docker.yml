@@ -30,6 +30,10 @@ quarkus:
       url: ${CEDEAR_SERVICE_URL:http://ld-cedears-service:8080}
       connect-timeout: 5000
       read-timeout: 5000
+    ars-dollar-service-client:
+      url: ${ARS_DOLLAR_SERVICE_URL:http://ld-ars-dollar-service:8080}
+      connect-timeout: 5000
+      read-timeout: 5000
   redis:
     hosts: redis://${REDIS_HOST}:${REDIS_PORT:6379}
   smallrye-health:
