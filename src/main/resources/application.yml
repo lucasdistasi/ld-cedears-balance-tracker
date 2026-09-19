@@ -7,7 +7,7 @@ quarkus:
       invalidation-scan-size: 100
       cedear-client-ticker-cache:
         expire-after-write: 10m
-      ccl-mid-price-cache:
+      dollar-ccl-cache:
         expire-after-write: 20m
       find-broker-by-id-cache:
         expire-after-write: 48h
@@ -67,6 +67,10 @@ quarkus:
   rest-client:
     cedears-service-client:
       url: "http://localhost:8054"
+      connect-timeout: 5000
+      read-timeout: 5000
+    ars-dollar-service-client:
+      url: "http://localhost:3000"
       connect-timeout: 5000
       read-timeout: 5000
   redis:

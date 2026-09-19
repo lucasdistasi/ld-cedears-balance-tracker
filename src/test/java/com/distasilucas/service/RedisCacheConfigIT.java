@@ -6,6 +6,19 @@ import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
+import static com.distasilucas.constants.Constants.CEDEAR_CLIENT_TICKER_CACHE;
+import static com.distasilucas.constants.Constants.DOLLAR_CCL_CACHE;
+import static com.distasilucas.constants.Constants.FIND_ALL_BROKERS_CACHE;
+import static com.distasilucas.constants.Constants.FIND_BROKER_BY_ID_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_BROKERS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_CEDEAR_DETAILS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_HISTORICAL_BALANCE_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_TOP_CEDEARS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_TOP_GAINER_CACHE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -17,18 +30,18 @@ class RedisCacheConfigIT extends AbstractRedisIntegrationTest {
 
     @Test
     void shouldHaveAllConfiguredCachesRegistered() {
-        var expectedCaches = java.util.Set.of(
-                "cedear-client-ticker-cache",
-                "ccl-mid-price-cache",
-                "find-broker-by-id-cache",
-                "find-all-brokers-cache",
-                "insights-all-cedears-cache",
-                "insights-balance-summary-cache",
-                "insights-top-gainer-cache",
-                "insights-top-cedears-cache",
-                "insights-cedear-details-cache",
-                "insights-brokers-cache",
-                "insights-historical-balance-cache"
+        var expectedCaches = Set.of(
+                CEDEAR_CLIENT_TICKER_CACHE,
+                DOLLAR_CCL_CACHE,
+                FIND_BROKER_BY_ID_CACHE,
+                FIND_ALL_BROKERS_CACHE,
+                INSIGHTS_ALL_CEDEARS_CACHE,
+                INSIGHTS_BALANCE_SUMMARY_CACHE,
+                INSIGHTS_TOP_GAINER_CACHE,
+                INSIGHTS_TOP_CEDEARS_CACHE,
+                INSIGHTS_CEDEAR_DETAILS_CACHE,
+                INSIGHTS_BROKERS_CACHE,
+                INSIGHTS_HISTORICAL_BALANCE_CACHE
         );
 
         assertNotNull(cacheManager);
