@@ -16,6 +16,7 @@ import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_CEDEAR_DETAILS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_CEDEARS_CHANGE_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_HISTORICAL_BALANCE_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_GAINER_CACHE;
@@ -41,7 +42,8 @@ class RedisCacheConfigIT extends AbstractRedisIntegrationTest {
                 INSIGHTS_TOP_CEDEARS_CACHE,
                 INSIGHTS_CEDEAR_DETAILS_CACHE,
                 INSIGHTS_BROKERS_CACHE,
-                INSIGHTS_HISTORICAL_BALANCE_CACHE
+                INSIGHTS_HISTORICAL_BALANCE_CACHE,
+                INSIGHTS_CEDEARS_CHANGE_CACHE
         );
 
         assertNotNull(cacheManager);

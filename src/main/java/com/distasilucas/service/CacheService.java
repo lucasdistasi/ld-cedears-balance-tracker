@@ -14,6 +14,7 @@ import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_CEDEAR_DETAILS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_CEDEARS_CHANGE_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_HISTORICAL_BALANCE_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_GAINER_CACHE;
@@ -47,6 +48,7 @@ public class CacheService {
     @CacheInvalidateAll(cacheName = INSIGHTS_TOP_GAINER_CACHE)
     @CacheInvalidateAll(cacheName = INSIGHTS_TOP_CEDEARS_CACHE)
     @CacheInvalidateAll(cacheName = INSIGHTS_BROKERS_CACHE)
+    @CacheInvalidateAll(cacheName = INSIGHTS_CEDEARS_CHANGE_CACHE)
     @CacheInvalidate(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
     public void evictInsightsCachesOnTransaction(String ticker) {
         log.debug("Invalidating insights caches after transaction for ticker [{}]", ticker);

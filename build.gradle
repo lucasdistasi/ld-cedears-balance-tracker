@@ -70,6 +70,9 @@ java {
 test {
     systemProperty "java.util.logging.manager", "org.jboss.logmanager.LogManager"
     systemProperty "postgres.test.image", "postgres:${postgresVersion}-alpine"
+    systemProperty "junit.jupiter.execution.timeout.default", "30s"
+    systemProperty "junit.jupiter.execution.timeout.thread.mode.default", "SEPARATE_THREAD"
+
     // NOTE: include() replaces Gradle's defaults, so unit test patterns must be repeated here.
     include '**/*Test.class', '**/*Tests.class', '**/*TestCase.class', '**/*IT.class'
 }
