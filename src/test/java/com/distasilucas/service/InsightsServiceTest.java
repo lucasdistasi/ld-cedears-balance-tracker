@@ -15,6 +15,7 @@ import com.distasilucas.model.external.Price;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerHolding;
+import com.distasilucas.model.response.insights.CedearChangeResponse;
 import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
@@ -110,6 +111,70 @@ class InsightsServiceTest {
 
         assertEquals(List.of(expected), result);
         verify(cedearServiceMock).findAll();
+        verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoOwnedCedearsForChanges() {
+        when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
+
+        var result = insightsService.retrieveCedearsChange(Currency.USD);
+
+        assertTrue(result.isEmpty());
+        verify(cedearServiceMock).findAll();
+        verifyNoInteractions(cedearsClientMock);
+    }
+
+    @Test
+    void shouldReturnDistinctCedearChangesOrderedByUsdPercentage() {
+        var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
+        var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+        var spyBalanz = new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz);
+        var spyIol = new CedearEntity(UUID.randomUUID(), "SPY", 10L, iol);
+        var aaplBalanz = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, balanz);
+        var aaplResponse = new CedearClientResponse(
+                "AAPL",
+                new Price("20000", "14.00"),
+                new LastDayChange(new BigDecimal("2.50"), new BigDecimal("3.25")),
+                20L,
+                "RAVA",
+                LocalDateTime.of(2025, Month.OCTOBER, 14, 16, 0)
+        );
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spyBalanz, spyIol, aaplBalanz));
+        when(cedearsClientMock.findAllByTickers(anyCollection())).thenReturn(List.of(TestUtils.cedear(), aaplResponse));
+
+        var result = insightsService.retrieveCedearsChange(Currency.USD);
+
+        assertEquals(2, result.size());
+        assertEquals("AAPL", result.getFirst().id());
+        assertEquals(3.25, result.getFirst().percentageChange24h());
+        assertEquals("14.00", result.getFirst().currentPrice());
+        assertEquals("SPY", result.get(1).id());
+        assertEquals(0.75, result.get(1).percentageChange24h());
+        assertEquals("33", result.get(1).currentPrice());
+        verify(cedearsClientMock).findAllByTickers(Set.of("SPY", "AAPL"));
+    }
+
+    @Test
+    void shouldUseArsPriceAndPercentageForCedearChanges() {
+        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(TestUtils.cedear()));
+
+        var result = insightsService.retrieveCedearsChange(Currency.ARS);
+
+        assertEquals(List.of(new CedearChangeResponse("SPY", 1.25, "50000")), result);
+        verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
+    }
+
+    @Test
+    void shouldSkipOwnedTickerMissingFromCedearsServiceChanges() {
+        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(Collections.emptyList());
+
+        var result = insightsService.retrieveCedearsChange(Currency.USD);
+
+        assertTrue(result.isEmpty());
         verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
     }
 

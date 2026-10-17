@@ -4,6 +4,7 @@ import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.ErrorResponse;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
+import com.distasilucas.model.response.insights.CedearChangeResponse;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
@@ -110,6 +111,34 @@ public interface InsightsResourceAPI {
     @GET
     @Path("/cedears")
     Response retrieveAllCedearsInsights(@QueryParam("currency") @DefaultValue("ARS") String currency);
+
+    @Operation(summary = "Retrieve 24h changes for owned cedears")
+    @Parameter(name = "currency", description = "Currency for the current price and percentage change. Accepted values: ARS, USD. Defaults to USD.")
+    @APIResponse(
+            responseCode = "200",
+            description = "Owned cedear changes retrieved successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = CedearChangeResponse[].class),
+                    examples = @ExampleObject(name = "Cedear changes",
+                            value = """
+                                    [
+                                      {
+                                        "id": "SPY",
+                                        "percentageChange24h": 1.25,
+                                        "currentPrice": "50000"
+                                      }
+                                    ]
+                                    """
+                    )
+            )
+    )
+    @APIResponse(responseCode = "204", description = "No owned cedears found")
+    @APIResponse(responseCode = "400", description = "Invalid currency value")
+    @APIResponse(responseCode = "500", description = "Unexpected error")
+    @GET
+    @Path("/cedears/change")
+    Response retrieveCedearsChange(@QueryParam("currency") @DefaultValue("USD") String currency);
 
     @Operation(summary = "Retrieve balance summary with last day percentage and money change")
     @APIResponse(

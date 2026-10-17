@@ -13,6 +13,7 @@ import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerHolding;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
+import com.distasilucas.model.response.insights.CedearChangeResponse;
 import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
@@ -51,6 +52,7 @@ import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_CEDEAR_DETAILS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_CEDEARS_CHANGE_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_HISTORICAL_BALANCE_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_GAINER_CACHE;
@@ -108,6 +110,31 @@ public class InsightsService {
                         },
                         Comparator.reverseOrder()
                 ))
+                .toList();
+    }
+
+    @CacheResult(cacheName = INSIGHTS_CEDEARS_CHANGE_CACHE)
+    public List<CedearChangeResponse> retrieveCedearsChange(Currency currency) {
+        log.debug("Retrieving cedears 24h changes in {}", currency);
+
+        var ownedTickers = cedearService.findAll()
+                .stream()
+                .map(CedearEntity::getTicker)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (ownedTickers.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        var cedearsByTicker = cedearsServiceClient.findAllByTickers(ownedTickers)
+                .stream()
+                .collect(Collectors.toMap(CedearClientResponse::ticker, Function.identity(), (first, ignored) -> first));
+
+        return ownedTickers.stream()
+                .map(cedearsByTicker::get)
+                .filter(Objects::nonNull)
+                .map(cedear -> buildCedearChangeResponse(cedear, currency))
+                .sorted(Comparator.comparingDouble(CedearChangeResponse::percentageChange24h).reversed())
                 .toList();
     }
 
@@ -522,6 +549,30 @@ public class InsightsService {
                 new CurrentPrice(ars, usd),
                 new PercentageChange(lastDayChangeArs, lastDayChangeUsd),
                 cedear.ratio()
+        );
+    }
+
+    private CedearChangeResponse buildCedearChangeResponse(CedearClientResponse cedear, Currency currency) {
+        var lastDayChange = cedear.lastDayChange();
+        var percentageChange = 0.0;
+
+        if (lastDayChange != null) {
+            var currencyChange = currency == Currency.ARS ? lastDayChange.ars() : lastDayChange.usd();
+            if (currencyChange != null) {
+                percentageChange = currencyChange.doubleValue();
+            }
+        }
+
+        var price = cedear.price();
+        String currentPrice = null;
+        if (price != null) {
+            currentPrice = currency == Currency.ARS ? price.ars() : price.usd();
+        }
+
+        return new CedearChangeResponse(
+                cedear.ticker(),
+                percentageChange,
+                currentPrice
         );
     }
 

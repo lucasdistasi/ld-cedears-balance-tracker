@@ -9,6 +9,7 @@ import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerHolding;
+import com.distasilucas.model.response.insights.CedearChangeResponse;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
 import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
@@ -121,6 +122,53 @@ class InsightsResourceTest {
     @Test
     void shouldThrowApiExceptionWhenCurrencyIsInvalidForAllCedears() {
         var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveAllCedearsInsights("GBP"));
+
+        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
+        assertEquals("Invalid request parameter", exception.getDetail());
+    }
+
+    @Test
+    void shouldReturnOkWithCedearChangesWhenCurrencyIsUSD() {
+        var expectedResponse = List.of(new CedearChangeResponse("SPY", 0.75, "33"));
+
+        when(insightsService.retrieveCedearsChange(Currency.USD)).thenReturn(expectedResponse);
+
+        try (Response response = insightsResource.retrieveCedearsChange("USD")) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).retrieveCedearsChange(Currency.USD);
+    }
+
+    @Test
+    void shouldReturnOkWithCedearChangesWhenCurrencyIsARS() {
+        var expectedResponse = List.of(new CedearChangeResponse("SPY", 1.25, "50000"));
+
+        when(insightsService.retrieveCedearsChange(Currency.ARS)).thenReturn(expectedResponse);
+
+        try (Response response = insightsResource.retrieveCedearsChange("ARS")) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(insightsService).retrieveCedearsChange(Currency.ARS);
+    }
+
+    @Test
+    void shouldReturnNoContentWhenCedearChangesAreEmpty() {
+        when(insightsService.retrieveCedearsChange(Currency.USD)).thenReturn(Collections.emptyList());
+
+        try (Response response = insightsResource.retrieveCedearsChange("USD")) {
+            assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        verify(insightsService).retrieveCedearsChange(Currency.USD);
+    }
+
+    @Test
+    void shouldThrowApiExceptionWhenCurrencyIsInvalidForCedearChanges() {
+        var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveCedearsChange("usd"));
 
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
         assertEquals("Invalid request parameter", exception.getDetail());

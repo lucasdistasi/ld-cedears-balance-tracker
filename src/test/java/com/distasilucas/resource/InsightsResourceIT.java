@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -35,6 +36,7 @@ import java.util.UUID;
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static com.distasilucas.service.TestUtils.CEDEAR_ID;
 import static com.distasilucas.service.TestUtils.cedear;
+import static com.distasilucas.service.TestUtils.aaplCedear;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -81,6 +83,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         cacheManager.getCache("insights-brokers-cache").orElseThrow().invalidateAll();
         cacheManager.getCache("insights-cedear-details-cache").orElseThrow().invalidateAll();
         cacheManager.getCache("insights-historical-balance-cache").orElseThrow().invalidateAll();
+        cacheManager.getCache("insights-cedears-change-cache").orElseThrow().invalidateAll();
     }
 
     @Test
@@ -140,6 +143,59 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(204, getResponse.statusCode());
+    }
+
+    @Test
+    void shouldReturnCedearChangesDefaultingToUsdAndDeduplicatingTickers() throws Exception {
+        QuarkusTransaction.requiringNew().run(() -> {
+            var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
+            var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+            brokerRepository.persist(balanz);
+            brokerRepository.persist(iol);
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "SPY", 10L, iol));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "AAPL", 5L, balanz));
+        });
+
+        when(cedearsServiceClient.findAllByTickers(anyCollection())).thenReturn(List.of(cedear(), aaplCedear()));
+
+        var expectedJson = """
+                [
+                  {
+                    "id": "SPY",
+                    "percentageChange24h": 0.75,
+                    "currentPrice": "33"
+                  },
+                  {
+                    "id": "AAPL",
+                    "percentageChange24h": 0.4,
+                    "currentPrice": "131.60"
+                  }
+                ]
+                """;
+
+        var response = given()
+                .when()
+                .get("/v1/insights/cedears/change")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, response.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"USD", "ARS"})
+    void shouldReturnNoContentWhenNoCedearChanges(String currency) {
+        var response = given()
+                .when()
+                .get("/v1/insights/cedears/change?currency=" + currency)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(204, response.statusCode());
     }
 
     @Test
