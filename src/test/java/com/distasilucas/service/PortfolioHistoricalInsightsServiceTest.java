@@ -490,6 +490,17 @@ class PortfolioHistoricalInsightsServiceTest {
     }
 
     @Test
+    @DisplayName("ALL: should return empty when no latest date exists")
+    void shouldReturnEmptyForAllRangeWhenLatestDateIsMissing() {
+        when(dateBalanceServiceMock.findEarliestDate()).thenReturn(Optional.of(LocalDate.of(2026, Month.APRIL, 1)));
+        when(dateBalanceServiceMock.findLatestDate()).thenReturn(Optional.empty());
+
+        var result = portfolioInsightsService.retrieveHistoricalBalances(DateRange.ALL);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
     @DisplayName("ALL: should return empty when earliest equals latest (single stored date)")
     void shouldReturnEmptyForAllRangeWhenEarliestEqualsLatest() {
         var today = LocalDate.now(clock);

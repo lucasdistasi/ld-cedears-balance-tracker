@@ -12,6 +12,7 @@ import java.util.UUID;
 import static com.distasilucas.model.TransactionType.BUY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TransactionRequestTest {
@@ -38,6 +39,21 @@ class TransactionRequestTest {
         assertEquals(taxes, request.taxes());
         assertEquals(brokerId, request.brokerId());
         assertEquals(date, request.date());
+    }
+
+    @Test
+    void shouldRejectNullTicker() {
+        var exception = assertThrows(NullPointerException.class, () -> new TransactionRequest(
+                null,
+                1L,
+                BUY,
+                BigDecimal.TEN,
+                null,
+                UUID.randomUUID(),
+                LocalDateTime.now()
+        ));
+
+        assertEquals("Ticker cannot be null", exception.getMessage());
     }
 
     @Test
@@ -86,6 +102,16 @@ class TransactionRequestTest {
         var request = createRequestWithTaxes(taxes);
 
         assertFalse(request.isTaxesValid());
+    }
+
+    @Test
+    void shouldReturnFalseWhenTaxDigitsValueIsNull() {
+        Map<String, BigDecimal> taxes = new HashMap<>();
+        taxes.put("tax1", null);
+
+        var request = createRequestWithTaxes(taxes);
+
+        assertFalse(request.isTaxesDigitsValid());
     }
 
     @Test

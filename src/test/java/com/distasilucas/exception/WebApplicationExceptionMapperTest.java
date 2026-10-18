@@ -75,6 +75,46 @@ class WebApplicationExceptionMapperTest {
     }
 
     @Test
+    void shouldReturnBadRequestWhenJsonMappingExceptionHasNullPath() {
+        var cause = new JsonMappingException(null, "Some mapping error") {
+            @Override
+            public List<Reference> getPath() {
+                return null;
+            }
+        };
+        var response = Response.status(Response.Status.BAD_REQUEST).build();
+        var exception = new WebApplicationException(cause, response);
+
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
+
+        try (var result = webApplicationExceptionMapper.toResponse(exception)) {
+            var errorResponse = (ErrorResponse) result.getEntity();
+
+            assertEquals(List.of("Invalid request payload"), errorResponse.errors());
+        }
+    }
+
+    @Test
+    void shouldReturnInvalidPayloadForNullOrBlankJsonFieldNames() {
+        var path = List.of(
+                new JsonMappingException.Reference(null, 0),
+                new JsonMappingException.Reference(null, "   ")
+        );
+        var cause = new JsonMappingException(null, "Some mapping error");
+        path.forEach(cause::prependPath);
+        var response = Response.status(Response.Status.BAD_REQUEST).build();
+        var exception = new WebApplicationException(cause, response);
+
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
+
+        try (var result = webApplicationExceptionMapper.toResponse(exception)) {
+            var errorResponse = (ErrorResponse) result.getEntity();
+
+            assertEquals(List.of("Invalid request payload", "Invalid request payload"), errorResponse.errors());
+        }
+    }
+
+    @Test
     void shouldReturnBadRequestWhenCauseIsNotJsonMappingException() {
         var cause = new RuntimeException("Some error");
         var response = Response.status(Response.Status.BAD_REQUEST).build();

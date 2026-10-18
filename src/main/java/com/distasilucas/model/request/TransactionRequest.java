@@ -17,6 +17,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 public record TransactionRequest(
@@ -49,9 +50,8 @@ public record TransactionRequest(
 ) {
 
     public TransactionRequest {
-        if (ticker != null) {
-            ticker = ticker.toUpperCase(Locale.ROOT);
-        }
+        ticker = Objects.requireNonNull(ticker, "Ticker cannot be null")
+                .toUpperCase(Locale.ROOT);
     }
 
     @AssertTrue(message = "All tax values must be positive")

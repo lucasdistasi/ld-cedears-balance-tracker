@@ -312,6 +312,28 @@ class TransactionServiceTest {
     }
 
     @Test
+    void shouldWrapNonRuntimeFailureFromCedearServiceClientInApiException() {
+        var transactionRequest = new TransactionRequest(
+                "SPY",
+                5L,
+                BUY,
+                new BigDecimal("25000"),
+                Collections.emptyMap(),
+                BROKER_ID,
+                LocalDateTime.now()
+        );
+
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(cedearsServiceClientMock.findByTicker("SPY")).thenThrow(new AssertionError("unexpected linkage failure"));
+
+        var exception = assertThrows(ApiException.class, () -> transactionService.execute(transactionRequest));
+
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertEquals("Failed to resolve transaction data", exception.getMessage());
+        verify(outboxPublisherServiceMock, never()).publishOutboxEvent(anyString(), anyString(), any(TransactionEvent.class));
+    }
+
+    @Test
     void shouldPropagateExceptionFromCclServiceClientFindCclMidPriceByDate() {
         var transactionRequest = new TransactionRequest(
                 "SPY",

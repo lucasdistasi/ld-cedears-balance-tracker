@@ -61,4 +61,33 @@ class PortfolioValuationServiceTest {
         assertEquals(new BigDecimal("1100000.00"), result.getKey());
         assertEquals(new BigDecimal("730.00"), result.getValue());
     }
+
+    @Test
+    void shouldDefaultMissingPriceDataToZero() {
+        var aaplEntity = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
+        var aaplCedear = new CedearClientResponse("AAPL", null, null, null, null, null);
+
+        var result = portfolioValuationService.calculateTotalBalances(
+                List.of(TestUtils.cedearEntity(), aaplEntity),
+                Map.of("AAPL", aaplCedear)
+        );
+
+        assertEquals(new BigDecimal("0.00"), result.getKey());
+        assertEquals(new BigDecimal("0.00"), result.getValue());
+    }
+
+    @Test
+    void shouldDefaultMissingCurrencyPricesToZero() {
+        var aaplEntity = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
+        var spyCedear = new CedearClientResponse("SPY", new Price(null, "3"), null, null, null, null);
+        var aaplCedear = new CedearClientResponse("AAPL", new Price("7", null), null, null, null, null);
+
+        var result = portfolioValuationService.calculateTotalBalances(
+                List.of(TestUtils.cedearEntity(), aaplEntity),
+                Map.of("SPY", spyCedear, "AAPL", aaplCedear)
+        );
+
+        assertEquals(new BigDecimal("35.00"), result.getKey());
+        assertEquals(new BigDecimal("60.00"), result.getValue());
+    }
 }

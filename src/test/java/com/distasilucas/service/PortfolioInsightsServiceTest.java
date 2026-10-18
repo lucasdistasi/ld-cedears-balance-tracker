@@ -134,6 +134,22 @@ class PortfolioInsightsServiceTest {
     }
 
     @Test
+    void shouldDefaultMissingCurrencyPriceToZeroInBalanceSummary() {
+        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        when(cedearsClientMock.retrieveCedearPrices(Set.of("SPY")))
+                .thenReturn(Map.of("SPY", new CedearPriceResponse(null, new BigDecimal("33"))));
+        when(dateBalanceServiceMock.findByDate(YESTERDAY)).thenReturn(Optional.empty());
+
+        var expected = new BalanceSummaryResponse(
+                new Balance(new BigDecimal("0.00"), new BigDecimal("660.00")),
+                new NetChange(new BigDecimal("0.00"), new BigDecimal("660.00")),
+                new PercentageChange(0.0, 100.0)
+        );
+
+        assertEquals(expected, portfolioInsightsService.retrieveBalanceSummary());
+    }
+
+    @Test
     void shouldReturnEmptyListWhenNoOwnedCedearsForTopCedears() {
         when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
 
@@ -282,6 +298,40 @@ class PortfolioInsightsServiceTest {
         assertEquals("SPY", result.getFirst().ticker());
         assertEquals("1500000.00", result.getFirst().balance());
         assertEquals(100.0, result.getFirst().percentage());
+    }
+
+    @Test
+    void shouldAggregatePrecisePositionValuesBeforeRoundingDistributionBalances() {
+        var balanz = TestUtils.brokerEntity();
+        var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+        var spyAtBalanz = new CedearEntity(UUID.randomUUID(), "SPY", 1L, balanz);
+        var spyAtIol = new CedearEntity(UUID.randomUUID(), "SPY", 1L, iol);
+        var aaplAtBalanz = new CedearEntity(UUID.randomUUID(), "AAPL", 1L, balanz);
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spyAtBalanz, spyAtIol, aaplAtBalanz));
+        when(cedearsClientMock.retrieveCedearPrices(anyCollection()))
+                .thenReturn(Map.of(
+                        "SPY", new CedearPriceResponse(new BigDecimal("0.005"), new BigDecimal("0.005")),
+                        "AAPL", new CedearPriceResponse(new BigDecimal("0.005"), new BigDecimal("0.005"))
+                ));
+
+        var topCedears = portfolioInsightsService.retrieveTopCedears(Currency.ARS);
+        var brokerDistribution = portfolioInsightsService.retrieveBrokerBalanceDistribution(Currency.ARS);
+
+        // SPY's precise value is 0.005 + 0.005 = 0.01 before rounding for display.
+        assertEquals("SPY", topCedears.getFirst().ticker());
+        assertEquals("0.01", topCedears.getFirst().balance());
+        assertEquals(66.67, topCedears.getFirst().percentage());
+        assertEquals("0.01", topCedears.get(1).balance());
+        assertEquals(33.33, topCedears.get(1).percentage());
+
+        // Balanz's precise value is 0.005 + 0.005 = 0.01 before rounding for display.
+        assertEquals("Balanz", brokerDistribution.getFirst().name());
+        assertEquals("0.01", brokerDistribution.getFirst().balance());
+        assertEquals(66.67, brokerDistribution.getFirst().percentage());
+        assertEquals("IOL", brokerDistribution.get(1).name());
+        assertEquals("0.01", brokerDistribution.get(1).balance());
+        assertEquals(33.33, brokerDistribution.get(1).percentage());
     }
 
     @Test
