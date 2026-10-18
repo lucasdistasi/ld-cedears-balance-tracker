@@ -18,7 +18,8 @@ import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.NetChange;
 import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
-import com.distasilucas.service.InsightsService;
+import com.distasilucas.service.CedearInsightsService;
+import com.distasilucas.service.PortfolioInsightsService;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,13 +41,16 @@ import static org.mockito.Mockito.when;
 class InsightsResourceTest {
 
     @Mock
-    private InsightsService insightsService;
+    private CedearInsightsService cedearInsightsService;
+
+    @Mock
+    private PortfolioInsightsService portfolioInsightsService;
 
     private InsightsResource insightsResource;
 
     @BeforeEach
     void setUp() {
-        insightsResource = new InsightsResource(insightsService);
+        insightsResource = new InsightsResource(cedearInsightsService, portfolioInsightsService);
     }
 
     @Test
@@ -63,25 +67,25 @@ class InsightsResourceTest {
                 )
         );
 
-        when(insightsService.retrieveAllCedearsInsights(Currency.ARS)).thenReturn(expectedResponse);
+        when(cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS)).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveAllCedearsInsights("ARS")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveAllCedearsInsights(Currency.ARS);
+        verify(cedearInsightsService).retrieveAllCedearsInsights(Currency.ARS);
     }
 
     @Test
     void shouldReturnNoContentWithEmptyCedearsInsightsWithCurrencyARS() {
-        when(insightsService.retrieveAllCedearsInsights(Currency.ARS)).thenReturn(Collections.emptyList());
+        when(cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS)).thenReturn(Collections.emptyList());
 
         try (Response response = insightsResource.retrieveAllCedearsInsights("ARS")) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(insightsService).retrieveAllCedearsInsights(Currency.ARS);
+        verify(cedearInsightsService).retrieveAllCedearsInsights(Currency.ARS);
     }
 
     @Test
@@ -98,25 +102,25 @@ class InsightsResourceTest {
                 )
         );
 
-        when(insightsService.retrieveAllCedearsInsights(Currency.USD)).thenReturn(expectedResponse);
+        when(cedearInsightsService.retrieveAllCedearsInsights(Currency.USD)).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveAllCedearsInsights("USD")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveAllCedearsInsights(Currency.USD);
+        verify(cedearInsightsService).retrieveAllCedearsInsights(Currency.USD);
     }
 
     @Test
     void shouldReturnNoContentWithEmptyCedearsInsightsWithCurrencyUSD() {
-        when(insightsService.retrieveAllCedearsInsights(Currency.USD)).thenReturn(Collections.emptyList());
+        when(cedearInsightsService.retrieveAllCedearsInsights(Currency.USD)).thenReturn(Collections.emptyList());
 
         try (Response response = insightsResource.retrieveAllCedearsInsights("USD")) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(insightsService).retrieveAllCedearsInsights(Currency.USD);
+        verify(cedearInsightsService).retrieveAllCedearsInsights(Currency.USD);
     }
 
     @Test
@@ -131,39 +135,39 @@ class InsightsResourceTest {
     void shouldReturnOkWithCedearChangesWhenCurrencyIsUSD() {
         var expectedResponse = List.of(new CedearChangeResponse("SPY", 0.75, "33"));
 
-        when(insightsService.retrieveCedearsChange(Currency.USD)).thenReturn(expectedResponse);
+        when(cedearInsightsService.retrieveCedearsChange(Currency.USD)).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveCedearsChange("USD")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveCedearsChange(Currency.USD);
+        verify(cedearInsightsService).retrieveCedearsChange(Currency.USD);
     }
 
     @Test
     void shouldReturnOkWithCedearChangesWhenCurrencyIsARS() {
         var expectedResponse = List.of(new CedearChangeResponse("SPY", 1.25, "50000"));
 
-        when(insightsService.retrieveCedearsChange(Currency.ARS)).thenReturn(expectedResponse);
+        when(cedearInsightsService.retrieveCedearsChange(Currency.ARS)).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveCedearsChange("ARS")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveCedearsChange(Currency.ARS);
+        verify(cedearInsightsService).retrieveCedearsChange(Currency.ARS);
     }
 
     @Test
     void shouldReturnNoContentWhenCedearChangesAreEmpty() {
-        when(insightsService.retrieveCedearsChange(Currency.USD)).thenReturn(Collections.emptyList());
+        when(cedearInsightsService.retrieveCedearsChange(Currency.USD)).thenReturn(Collections.emptyList());
 
         try (Response response = insightsResource.retrieveCedearsChange("USD")) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(insightsService).retrieveCedearsChange(Currency.USD);
+        verify(cedearInsightsService).retrieveCedearsChange(Currency.USD);
     }
 
     @Test
@@ -182,14 +186,14 @@ class InsightsResourceTest {
                 new PercentageChange(1.25, 0.75)
         );
 
-        when(insightsService.retrieveBalanceSummary()).thenReturn(expectedResponse);
+        when(portfolioInsightsService.retrieveBalanceSummary()).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveBalanceSummary()) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveBalanceSummary();
+        verify(portfolioInsightsService).retrieveBalanceSummary();
     }
 
     @Test
@@ -199,25 +203,25 @@ class InsightsResourceTest {
                 new CedearSummaryResponse("SPY", new BigDecimal("33"), new BigDecimal("0.75"), new BigDecimal("0.25"))
         );
 
-        when(insightsService.findTop24hGainer()).thenReturn(Optional.of(expectedResponse));
+        when(cedearInsightsService.findTop24hGainer()).thenReturn(Optional.of(expectedResponse));
 
         try (Response response = insightsResource.findTop24hGainer()) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).findTop24hGainer();
+        verify(cedearInsightsService).findTop24hGainer();
     }
 
     @Test
     void shouldReturnNoContentWhenNoTop24hGainerFound() {
-        when(insightsService.findTop24hGainer()).thenReturn(Optional.empty());
+        when(cedearInsightsService.findTop24hGainer()).thenReturn(Optional.empty());
 
         try (Response response = insightsResource.findTop24hGainer()) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(insightsService).findTop24hGainer();
+        verify(cedearInsightsService).findTop24hGainer();
     }
 
     @Test
@@ -227,14 +231,14 @@ class InsightsResourceTest {
                 new TopCedearResponse("QQQ", "500000.00", 29.33)
         );
 
-        when(insightsService.retrieveTopCedears(Currency.ARS)).thenReturn(expectedResponse);
+        when(portfolioInsightsService.retrieveTopCedears(Currency.ARS)).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveTopCedears("ARS")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveTopCedears(Currency.ARS);
+        verify(portfolioInsightsService).retrieveTopCedears(Currency.ARS);
     }
 
     @Test
@@ -244,25 +248,25 @@ class InsightsResourceTest {
                 new TopCedearResponse("QQQ", "330.00", 29.33)
         );
 
-        when(insightsService.retrieveTopCedears(Currency.USD)).thenReturn(expectedResponse);
+        when(portfolioInsightsService.retrieveTopCedears(Currency.USD)).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveTopCedears("USD")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveTopCedears(Currency.USD);
+        verify(portfolioInsightsService).retrieveTopCedears(Currency.USD);
     }
 
     @Test
     void shouldReturnNoContentWhenTopCedearsIsEmpty() {
-        when(insightsService.retrieveTopCedears(Currency.ARS)).thenReturn(Collections.emptyList());
+        when(portfolioInsightsService.retrieveTopCedears(Currency.ARS)).thenReturn(Collections.emptyList());
 
         try (Response response = insightsResource.retrieveTopCedears("ARS")) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(insightsService).retrieveTopCedears(Currency.ARS);
+        verify(portfolioInsightsService).retrieveTopCedears(Currency.ARS);
     }
 
     @Test
@@ -280,14 +284,14 @@ class InsightsResourceTest {
                 new BrokerBalanceResponse("IOL", "500000.00", 33.33)
         );
 
-        when(insightsService.retrieveBrokerBalanceDistribution(Currency.ARS)).thenReturn(expectedResponse);
+        when(portfolioInsightsService.retrieveBrokerBalanceDistribution(Currency.ARS)).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveBrokerBalanceDistribution("ARS")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveBrokerBalanceDistribution(Currency.ARS);
+        verify(portfolioInsightsService).retrieveBrokerBalanceDistribution(Currency.ARS);
     }
 
     @Test
@@ -297,25 +301,25 @@ class InsightsResourceTest {
                 new BrokerBalanceResponse("IOL", "180.00", 21.43)
         );
 
-        when(insightsService.retrieveBrokerBalanceDistribution(Currency.USD)).thenReturn(expectedResponse);
+        when(portfolioInsightsService.retrieveBrokerBalanceDistribution(Currency.USD)).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveBrokerBalanceDistribution("USD")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveBrokerBalanceDistribution(Currency.USD);
+        verify(portfolioInsightsService).retrieveBrokerBalanceDistribution(Currency.USD);
     }
 
     @Test
     void shouldReturnNoContentWhenBrokerDistributionIsEmpty() {
-        when(insightsService.retrieveBrokerBalanceDistribution(Currency.ARS)).thenReturn(Collections.emptyList());
+        when(portfolioInsightsService.retrieveBrokerBalanceDistribution(Currency.ARS)).thenReturn(Collections.emptyList());
 
         try (Response response = insightsResource.retrieveBrokerBalanceDistribution("ARS")) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(insightsService).retrieveBrokerBalanceDistribution(Currency.ARS);
+        verify(portfolioInsightsService).retrieveBrokerBalanceDistribution(Currency.ARS);
     }
 
     @Test
@@ -334,14 +338,14 @@ class InsightsResourceTest {
                 List.of(new BrokerHolding("Balanz", 20L, new Balance("1000000.00", "660.00"), 100.0))
         );
 
-        when(insightsService.retrieveCedearDetails("SPY")).thenReturn(expectedResponse);
+        when(cedearInsightsService.retrieveCedearDetails("SPY")).thenReturn(expectedResponse);
 
         try (Response response = insightsResource.retrieveCedearDetails("SPY")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveCedearDetails("SPY");
+        verify(cedearInsightsService).retrieveCedearDetails("SPY");
     }
 
     @Test
@@ -353,25 +357,25 @@ class InsightsResourceTest {
                 new HistoricalBalanceResponse.PriceDifference("200.00", "2.00")
         );
 
-        when(insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK)).thenReturn(Optional.of(expectedResponse));
+        when(portfolioInsightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK)).thenReturn(Optional.of(expectedResponse));
 
         try (Response response = insightsResource.retrieveHistoricalBalances("ONE_WEEK")) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(insightsService).retrieveHistoricalBalances(DateRange.ONE_WEEK);
+        verify(portfolioInsightsService).retrieveHistoricalBalances(DateRange.ONE_WEEK);
     }
 
     @Test
     void shouldReturnNoContentWhenHistoricalBalancesIsEmpty() {
-        when(insightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK)).thenReturn(Optional.empty());
+        when(portfolioInsightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK)).thenReturn(Optional.empty());
 
         try (Response response = insightsResource.retrieveHistoricalBalances("ONE_WEEK")) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(insightsService).retrieveHistoricalBalances(DateRange.ONE_WEEK);
+        verify(portfolioInsightsService).retrieveHistoricalBalances(DateRange.ONE_WEEK);
     }
 
     @Test
