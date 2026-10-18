@@ -80,6 +80,20 @@ class CedearsServiceClientTest {
     }
 
     @Test
+    void shouldThrowInternalServerErrorWhenFindByTickerReturnsUnknownStatus() {
+        var clientException = new ClientWebApplicationException(Response.status(599).build());
+
+        when(cedearsServiceApiClientMock.findByTicker("SPY")).thenThrow(clientException);
+
+        var exception = assertThrows(ApiException.class, () -> cedearsServiceClient.findByTicker("SPY"));
+
+        assertEquals("Unable to retrieve cedear", exception.getMessage());
+        assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
+        verify(cedearsServiceApiClientMock).findByTicker("SPY");
+    }
+
+    @Test
     void shouldThrowApiExceptionWhenFindByTickerProcessingException() {
         var processingException = new ProcessingException("Connection refused");
 

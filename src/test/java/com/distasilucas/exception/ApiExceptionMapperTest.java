@@ -138,4 +138,32 @@ class ApiExceptionMapperTest {
             assertInstanceOf(ErrorResponse.class, response.getEntity());
         }
     }
+
+    @Test
+    void shouldHandleApiExceptionWithUnknownStatusCode() {
+        var exception = new UnknownStatusApiException();
+
+        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(URL_INSTANCE));
+
+        try (var response = apiExceptionMapper.toResponse(exception)) {
+            var errorResponse = (ErrorResponse) response.getEntity();
+
+            assertEquals("UNKNOWN", errorResponse.title());
+            assertEquals(599, errorResponse.status());
+            assertEquals(List.of("Unknown status"), errorResponse.errors());
+            assertEquals(URL_INSTANCE, errorResponse.instance());
+        }
+    }
+
+    private static class UnknownStatusApiException extends ApiException {
+
+        private UnknownStatusApiException() {
+            super("Unknown status", Response.Status.BAD_REQUEST);
+        }
+
+        @Override
+        public int getStatusCode() {
+            return 599;
+        }
+    }
 }

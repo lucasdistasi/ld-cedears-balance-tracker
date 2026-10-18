@@ -144,8 +144,8 @@ public class TransactionService {
             throw new ApiException("Not enough balance", Response.Status.BAD_REQUEST);
         }
 
-        var maybeZero = cedearService.findByTickerAndBrokerId(ticker, brokerId);
-        maybeZero.ifPresent(holding -> {
+        var optionalCedear = cedearService.findByTickerAndBrokerId(ticker, brokerId);
+        optionalCedear.ifPresent(holding -> {
             if (holding.getQuantity() == 0L) {
                 cedearService.deleteById(holding.getId());
             }

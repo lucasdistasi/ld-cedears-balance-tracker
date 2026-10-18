@@ -129,6 +129,14 @@ class RedisCacheInvalidationServiceTest {
     }
 
     @Test
+    void shouldDoNothingOnNullEvent() {
+        service.invalidate(null);
+
+        verify(keyCommandsMock, never()).scan(any(KeyScanArgs.class));
+        verify(keyCommandsMock, never()).del(any(String[].class));
+    }
+
+    @Test
     void shouldDoNothingWhenDisabled() {
         when(propertiesMock.enabled()).thenReturn(false);
 
@@ -136,6 +144,16 @@ class RedisCacheInvalidationServiceTest {
 
         verify(keyCommandsMock, never()).scan(any(KeyScanArgs.class));
         verify(keyCommandsMock, never()).del(any(String[].class));
+    }
+
+    @Test
+    void shouldInitializeWithoutRedisWhenDisabled() {
+        when(propertiesMock.enabled()).thenReturn(false);
+        var disabledService = new RedisCacheInvalidationService(redisDataSourceMock, propertiesMock);
+
+        disabledService.init();
+
+        verify(redisDataSourceMock, never()).key();
     }
 
     @Test

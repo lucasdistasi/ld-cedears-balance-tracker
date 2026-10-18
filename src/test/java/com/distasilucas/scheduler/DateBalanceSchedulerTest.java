@@ -5,7 +5,7 @@ import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.Price;
 import com.distasilucas.service.CedearService;
 import com.distasilucas.service.DateBalanceService;
-import com.distasilucas.service.InsightsService;
+import com.distasilucas.service.PortfolioValuationService;
 import com.distasilucas.service.TestUtils;
 import com.distasilucas.service.external.CedearsServiceClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,19 +31,19 @@ class DateBalanceSchedulerTest {
     private CedearService cedearService;
 
     @Mock
-    private InsightsService insightsServiceMock;
-
-    @Mock
     private DateBalanceService dateBalanceServiceMock;
 
     @Mock
     private CedearsServiceClient cedearsServiceClientMock;
 
+    @Mock
+    private PortfolioValuationService portfolioValuationServiceMock;
+
     private DateBalanceScheduler dateBalanceScheduler;
 
     @BeforeEach
     void setUp() {
-        dateBalanceScheduler = new DateBalanceScheduler(cedearService, insightsServiceMock, dateBalanceServiceMock, cedearsServiceClientMock);
+        dateBalanceScheduler = new DateBalanceScheduler(cedearService, dateBalanceServiceMock, cedearsServiceClientMock, portfolioValuationServiceMock);
     }
 
     @Test
@@ -58,7 +58,7 @@ class DateBalanceSchedulerTest {
 
         when(cedearService.findAll()).thenReturn(List.of(cedearApple, cedearTestla));
         when(cedearsServiceClientMock.findAllByTickers(List.of("AAPL", "TSLA"))).thenReturn(cedears);
-        when(insightsServiceMock.calculateTotalBalances(List.of(cedearApple, cedearTestla), cedearsMap))
+        when(portfolioValuationServiceMock.calculateTotalBalances(List.of(cedearApple, cedearTestla), cedearsMap))
                 .thenReturn(new AbstractMap.SimpleImmutableEntry<>(new BigDecimal("78500"), new BigDecimal("54.89")));
 
         dateBalanceScheduler.run();
