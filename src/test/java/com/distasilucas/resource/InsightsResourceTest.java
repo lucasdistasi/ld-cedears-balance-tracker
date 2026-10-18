@@ -333,7 +333,7 @@ class InsightsResourceTest {
     @Test
     void shouldReturnOkWithCedearDetails() {
         var expectedResponse = new CedearDetailsResponse(
-                new CedearInfo("SPY", new CurrentPrice("50000", "33"), new PercentageChange(1.25, 0.75)),
+                new CedearInfo("SPY", "SPDR S&P 500 ETF Trust", 20L, new CurrentPrice("50000", "33"), new PercentageChange(1.25, 0.75)),
                 new Balance("1000000.00", "660.00"),
                 List.of(new BrokerHolding("Balanz", 20L, new Balance("1000000.00", "660.00"), 100.0))
         );

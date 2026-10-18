@@ -671,6 +671,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 {
                   "cedearInfo": {
                     "ticker": "SPY",
+                    "name": "SPDR S&P 500 ETF Trust",
+                    "ratio": 20,
                     "price": {
                       "ars": "50000",
                       "usd": "33"
@@ -729,6 +731,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 {
                   "cedearInfo": {
                     "ticker": "SPY",
+                    "name": "SPDR S&P 500 ETF Trust",
+                    "ratio": 20,
                     "price": {
                       "ars": "50000",
                       "usd": "33"

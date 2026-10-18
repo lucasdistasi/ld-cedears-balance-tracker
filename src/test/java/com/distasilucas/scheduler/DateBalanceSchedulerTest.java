@@ -51,8 +51,8 @@ class DateBalanceSchedulerTest {
         var broker = TestUtils.brokerEntity();
         var cedearApple = new CedearEntity(UUID.fromString("96c3b797-b942-4baf-86b1-de2ed942cc6d"), "AAPL", 2L, broker);
         var cedearTestla = new CedearEntity(UUID.fromString("7996ba9e-0da5-4a96-85dc-5af9d47ef25b"), "TSLA", 1L, broker);
-        var cedearAAPL = new CedearClientResponse("AAPL", new Price("18160", "12.73"), null, 1L, "PPI", null);
-        var cedearTSLA = new CedearClientResponse("TSLA", new Price("42180", "29.43"), null, 1L, "PPI", null);
+        var cedearAAPL = new CedearClientResponse("AAPL", "Apple Inc.", new Price("18160", "12.73"), null, 1L, "PPI", null);
+        var cedearTSLA = new CedearClientResponse("TSLA", "Tesla, Inc.", new Price("42180", "29.43"), null, 1L, "PPI", null);
         var cedears = List.of(cedearAAPL, cedearTSLA);
         var cedearsMap = cedears.stream().collect(Collectors.toMap(CedearClientResponse::ticker, cedear -> cedear));
 

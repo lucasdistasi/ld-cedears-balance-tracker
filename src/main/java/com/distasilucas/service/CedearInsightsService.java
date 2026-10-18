@@ -199,6 +199,8 @@ public class CedearInsightsService {
 
         var cedearDetails = new CedearInfo(
                 ticker,
+                cedearInfo.name(),
+                cedearInfo.ratio(),
                 new CurrentPrice(priceArs, priceUsd),
                 new PercentageChange(lastDayChangeArs, lastDayChangeUsd)
         );
