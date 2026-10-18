@@ -112,17 +112,18 @@ class CedearInsightsServiceTest {
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
         var qqq = new CedearEntity(UUID.randomUUID(), "QQQ", 2L, TestUtils.brokerEntity());
         var spyResponse = new CedearClientResponse(
-                "SPY", new Price(null, null), new LastDayChange(null, null), 20L, "RAVA", null
+                "SPY", "SPDR S&P 500 ETF Trust", new Price(null, null), new LastDayChange(null, null), 20L, "RAVA", null
         );
         var aaplResponse = new CedearClientResponse(
                 "AAPL",
+                "Apple Inc.",
                 new Price("20000", "14"),
                 new LastDayChange(BigDecimal.ONE, BigDecimal.ONE),
                 20L,
                 "RAVA",
                 LocalDateTime.of(2025, Month.OCTOBER, 14, 16, 0)
         );
-        var qqqResponse = new CedearClientResponse("QQQ", null, null, 20L, "RAVA", null);
+        var qqqResponse = new CedearClientResponse("QQQ", "Invesco QQQ Trust", null, null, 20L, "RAVA", null);
 
         when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl, qqq));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL", "QQQ")))
@@ -201,6 +202,7 @@ class CedearInsightsServiceTest {
         var aaplBalanz = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, balanz);
         var aaplResponse = new CedearClientResponse(
                 "AAPL",
+                "Apple Inc.",
                 new Price("20000", "14.00"),
                 new LastDayChange(new BigDecimal("2.50"), new BigDecimal("3.25")),
                 20L,
@@ -238,6 +240,7 @@ class CedearInsightsServiceTest {
     void shouldKeepFirstResponseWhenClientReturnsDuplicateCedearTickers() {
         var firstResponse = new CedearClientResponse(
                 "SPY",
+                "SPDR S&P 500 ETF Trust",
                 new Price("50000", "33"),
                 new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75")),
                 20L,
@@ -246,6 +249,7 @@ class CedearInsightsServiceTest {
         );
         var duplicateResponse = new CedearClientResponse(
                 "SPY",
+                "SPDR S&P 500 ETF Trust",
                 new Price("51000", "34"),
                 new LastDayChange(new BigDecimal("9.25"), new BigDecimal("8.75")),
                 20L,
@@ -265,9 +269,10 @@ class CedearInsightsServiceTest {
     void shouldDefaultMissingPricesAndChangesToZeroInCedearChanges() {
         var spy = TestUtils.cedearEntity();
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
-        var spyResponse = new CedearClientResponse("SPY", null, null, 20L, "RAVA", null);
+        var spyResponse = new CedearClientResponse("SPY", "SPDR S&P 500 ETF Trust", null, null, 20L, "RAVA", null);
         var aaplResponse = new CedearClientResponse(
                 "AAPL",
+                "Apple Inc.",
                 new Price("20000", "14"),
                 new LastDayChange(null, new BigDecimal("3.25")),
                 20L,
@@ -307,6 +312,7 @@ class CedearInsightsServiceTest {
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
         var aaplResponse = new CedearClientResponse(
                 "AAPL",
+                "Apple Inc.",
                 new Price("20000", "14"),
                 new LastDayChange(BigDecimal.ZERO, BigDecimal.ZERO),
                 20L,
@@ -376,6 +382,8 @@ class CedearInsightsServiceTest {
 
         var expectedCedearInfo = new CedearInfo(
                 "SPY",
+                "SPDR S&P 500 ETF Trust",
+                20L,
                 new CurrentPrice("50000", "33"),
                 new PercentageChange(1.25, 0.75)
         );
@@ -422,14 +430,17 @@ class CedearInsightsServiceTest {
     @Test
     void shouldDefaultNullCurrencyPriceFieldsAndChangesToZeroInCedearDetails() {
         var cedearWithNullPriceFields = new CedearClientResponse(
-                "SPY", new Price(null, null), new LastDayChange(null, null), 20L, "RAVA", null
+                "SPY", "SPDR S&P 500 ETF Trust", new Price(null, null), new LastDayChange(null, null), 20L, "RAVA", null
         );
         when(cedearServiceMock.findAllByTicker("SPY")).thenReturn(List.of(TestUtils.cedearEntity()));
         when(cedearsClientMock.findByTicker("SPY")).thenReturn(cedearWithNullPriceFields);
 
         var result = cedearInsightsService.retrieveCedearDetails("SPY");
 
-        assertEquals(new CedearInfo("SPY", new CurrentPrice(null, null), new PercentageChange(0.0, 0.0)), result.cedearInfo());
+        assertEquals(
+                new CedearInfo("SPY", "SPDR S&P 500 ETF Trust", 20L, new CurrentPrice(null, null), new PercentageChange(0.0, 0.0)),
+                result.cedearInfo()
+        );
         assertEquals(new Balance("0.00", "0.00"), result.balance());
         assertEquals(
                 new BrokerHolding("Balanz", 20L, new Balance("0.00", "0.00"), 100.0),
@@ -439,7 +450,7 @@ class CedearInsightsServiceTest {
 
     @Test
     void shouldHandleAbsentPriceAndChangeObjectsInCedearDetails() {
-        var cedearWithoutPriceOrChange = new CedearClientResponse("SPY", null, null, 20L, "RAVA", null);
+        var cedearWithoutPriceOrChange = new CedearClientResponse("SPY", "SPDR S&P 500 ETF Trust", null, null, 20L, "RAVA", null);
         when(cedearServiceMock.findAllByTicker("SPY")).thenReturn(List.of(TestUtils.cedearEntity()));
         when(cedearsClientMock.findByTicker("SPY")).thenReturn(cedearWithoutPriceOrChange);
 
