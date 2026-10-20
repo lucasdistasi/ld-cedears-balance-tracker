@@ -16,6 +16,10 @@ public class CedearRepository implements PanacheRepositoryBase<CedearEntity, UUI
         return find("upper(ticker) = upper(?1)", ticker).list();
     }
 
+    public List<CedearEntity> findAllByBrokerId(UUID brokerId) {
+        return find("broker.id", brokerId).list();
+    }
+
     public Optional<CedearEntity> findByTickerAndBrokerId(String ticker, UUID brokerId) {
         return find("upper(ticker) = upper(?1) and broker.id = ?2", ticker, brokerId)
                 .withLock(LockModeType.PESSIMISTIC_WRITE)

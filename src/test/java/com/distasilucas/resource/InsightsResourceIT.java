@@ -11,6 +11,7 @@ import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
 import com.distasilucas.repository.DateBalanceRepository;
+import com.distasilucas.service.CacheService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.cache.CacheManager;
@@ -59,6 +60,9 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     CacheManager cacheManager;
 
     @Inject
+    CacheService cacheService;
+
+    @Inject
     Clock clock;
 
     @Inject
@@ -81,6 +85,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         cacheManager.getCache("insights-top-gainer-cache").orElseThrow().invalidateAll();
         cacheManager.getCache("insights-top-cedears-cache").orElseThrow().invalidateAll();
         cacheManager.getCache("insights-brokers-cache").orElseThrow().invalidateAll();
+        cacheManager.getCache("insights-broker-portfolio-cache").orElseThrow().invalidateAll();
         cacheManager.getCache("insights-cedear-details-cache").orElseThrow().invalidateAll();
         cacheManager.getCache("insights-historical-balance-cache").orElseThrow().invalidateAll();
         cacheManager.getCache("insights-cedears-change-cache").orElseThrow().invalidateAll();
@@ -654,6 +659,209 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, getResponse.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnBrokerPortfolioInsightsWithBalancesAndAllocations() throws Exception {
+        var iolId = UUID.fromString("bbbbbbbb-0000-4000-8000-000000000003");
+        QuarkusTransaction.requiringNew().run(() -> {
+            var balanz = new BrokerEntity(BROKER_ID, "Balanz");
+            var iol = new BrokerEntity(iolId, "IOL");
+            brokerRepository.persist(balanz);
+            brokerRepository.persist(iol);
+            cedearRepository.persist(new CedearEntity(CEDEAR_ID, "SPY", 20L, balanz));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "QQQ", 5L, balanz));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "AAPL", 10L, iol));
+        });
+
+        when(cedearsServiceClient.retrieveCedearPrices(anyCollection())).thenReturn(Map.of(
+                "SPY", new CedearPriceResponse(new BigDecimal("75000"), new BigDecimal("62.50")),
+                "QQQ", new CedearPriceResponse(new BigDecimal("158000"), new BigDecimal("131.60")),
+                "AAPL", new CedearPriceResponse(new BigDecimal("20000"), new BigDecimal("14"))
+        ));
+
+        var expectedJson = """
+                {
+                  "broker": {
+                    "id": "b1767d88-1f8f-4245-87fc-ac10cb2ffb6c",
+                    "name": "Balanz"
+                  },
+                  "balance": {
+                    "ars": "2290000.00",
+                    "usd": "1908.00"
+                  },
+                  "cedears": [
+                    {
+                      "ticker": "SPY",
+                      "quantity": 20,
+                      "balance": {
+                        "ars": "1500000.00",
+                        "usd": "1250.00"
+                      },
+                      "percentageAllocation": {
+                        "ars": 65.5,
+                        "usd": 65.51
+                      }
+                    },
+                    {
+                      "ticker": "QQQ",
+                      "quantity": 5,
+                      "balance": {
+                        "ars": "790000.00",
+                        "usd": "658.00"
+                      },
+                      "percentageAllocation": {
+                        "ars": 34.5,
+                        "usd": 34.49
+                      }
+                    }
+                  ]
+                }
+                """;
+
+        var getResponse = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, getResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnNoContentWhenBrokerExistsWithoutCedears() {
+        QuarkusTransaction.requiringNew().run(() -> brokerRepository.persist(new BrokerEntity(BROKER_ID, "Balanz")));
+
+        var getResponse = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(204, getResponse.statusCode());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenBrokerDoesNotExist() {
+        var getResponse = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(404, getResponse.statusCode());
+        assertEquals("Broker with id '" + BROKER_ID + "' not found", getResponse.jsonPath().getString("errors[0]"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenBrokerIdIsNotAUuid() {
+        var getResponse = given()
+                .when()
+                .get("/v1/insights/brokers/not-a-uuid")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, getResponse.statusCode());
+    }
+
+    @Test
+    void shouldInvalidateCachedBrokerPortfolioAfterTransaction() {
+        QuarkusTransaction.requiringNew().run(() -> brokerRepository.persist(new BrokerEntity(BROKER_ID, "Balanz")));
+
+        var noHoldingsResponse = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(204, noHoldingsResponse.statusCode());
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = brokerRepository.findById(BROKER_ID);
+            cedearRepository.persist(new CedearEntity(CEDEAR_ID, "SPY", 2L, broker));
+        });
+
+        var cachedNoHoldingsResponse = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(204, cachedNoHoldingsResponse.statusCode());
+
+        when(cedearsServiceClient.retrieveCedearPrices(anyCollection()))
+                .thenReturn(Map.of("SPY", new CedearPriceResponse(new BigDecimal("100"), new BigDecimal("1"))));
+
+        cacheService.evictInsightsCachesOnTransaction("SPY");
+
+        var firstHoldingsResponse = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, firstHoldingsResponse.statusCode());
+        assertEquals("200.00", firstHoldingsResponse.jsonPath().getString("balance.ars"));
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            var holding = cedearRepository.findById(CEDEAR_ID);
+            holding.setQuantity(3L);
+        });
+
+        var cachedHoldingsResponse = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, cachedHoldingsResponse.statusCode());
+        assertEquals("200.00", cachedHoldingsResponse.jsonPath().getString("balance.ars"));
+
+        cacheService.evictInsightsCachesOnTransaction("SPY");
+
+        var updatedHoldingsResponse = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, updatedHoldingsResponse.statusCode());
+        assertEquals("300.00", updatedHoldingsResponse.jsonPath().getString("balance.ars"));
+    }
+
+    @Test
+    void shouldInvalidateCachedBrokerPortfolioWhenBrokerChanges() {
+        QuarkusTransaction.requiringNew().run(() -> brokerRepository.persist(new BrokerEntity(BROKER_ID, "Balanz")));
+
+        var initialResponse = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+        assertEquals(204, initialResponse.statusCode());
+
+        QuarkusTransaction.requiringNew().run(() -> brokerRepository.deleteById(BROKER_ID));
+        cacheService.evictBrokerCaches(BROKER_ID);
+
+        var responseAfterDelete = given()
+                .when()
+                .get("/v1/insights/brokers/" + BROKER_ID)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(404, responseAfterDelete.statusCode());
     }
 
     @Test

@@ -15,6 +15,7 @@ import java.time.Month;
 import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class PortfolioSampleDatesTest {
@@ -28,13 +29,16 @@ class PortfolioSampleDatesTest {
     @Mock
     private DateBalanceService dateBalanceServiceMock;
 
+    @Mock
+    private BrokerService brokerServiceMock;
+
     private final Clock clock = Clock.fixed(Instant.parse("2026-04-25T12:00:00Z"), ZoneOffset.UTC);
 
     private PortfolioInsightsService portfolioInsightsService;
 
     @BeforeEach
     void setUp() {
-        portfolioInsightsService = new PortfolioInsightsService(cedearServiceMock, cedearsClientMock, dateBalanceServiceMock, clock);
+        portfolioInsightsService = new PortfolioInsightsService(clock, cedearServiceMock, brokerServiceMock, dateBalanceServiceMock, cedearsClientMock);
     }
 
     @Test
@@ -46,6 +50,7 @@ class PortfolioSampleDatesTest {
 
         assertEquals(from, dates.getFirst());
         assertEquals(to, dates.getLast());
+        verifyNoInteractions(cedearServiceMock, cedearsClientMock, dateBalanceServiceMock, brokerServiceMock);
     }
 
     @Test
@@ -56,6 +61,7 @@ class PortfolioSampleDatesTest {
         var dates = portfolioInsightsService.generateSampleDates(from, to, 12);
 
         assertEquals(12, dates.size());
+        verifyNoInteractions(cedearServiceMock, cedearsClientMock, dateBalanceServiceMock, brokerServiceMock);
     }
 
     @Test
@@ -67,6 +73,7 @@ class PortfolioSampleDatesTest {
 
         assertEquals(1, dates.size());
         assertEquals(from, dates.getFirst());
+        verifyNoInteractions(cedearServiceMock, cedearsClientMock, dateBalanceServiceMock, brokerServiceMock);
     }
 
     @Test
@@ -78,5 +85,6 @@ class PortfolioSampleDatesTest {
         var dates = portfolioInsightsService.generateSampleDates(from, to, 7);
 
         assertEquals(dates.size(), (int) dates.stream().distinct().count());
+        verifyNoInteractions(cedearServiceMock, cedearsClientMock, dateBalanceServiceMock, brokerServiceMock);
     }
 }

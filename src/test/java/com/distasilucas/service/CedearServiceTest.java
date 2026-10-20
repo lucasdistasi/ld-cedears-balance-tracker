@@ -82,6 +82,28 @@ class CedearServiceTest {
     }
 
     @Test
+    void shouldRetrieveAllCedearsByBrokerId() {
+        var entity = TestUtils.cedearEntity();
+
+        when(cedearRepositoryMock.findAllByBrokerId(BROKER_ID)).thenReturn(List.of(entity));
+
+        var result = cedearService.findAllByBrokerId(BROKER_ID);
+
+        assertEquals(List.of(entity), result);
+        verify(cedearRepositoryMock).findAllByBrokerId(BROKER_ID);
+    }
+
+    @Test
+    void shouldReturnEmptyWhenNoCedearsFoundByBrokerId() {
+        when(cedearRepositoryMock.findAllByBrokerId(BROKER_ID)).thenReturn(Collections.emptyList());
+
+        var result = cedearService.findAllByBrokerId(BROKER_ID);
+
+        assertTrue(result.isEmpty());
+        verify(cedearRepositoryMock).findAllByBrokerId(BROKER_ID);
+    }
+
+    @Test
     void shouldRetrieveAllCedears() {
         var entity = TestUtils.cedearEntity();
 

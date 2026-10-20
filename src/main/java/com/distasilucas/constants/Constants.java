@@ -23,6 +23,7 @@ public class Constants {
     public static final String INSIGHTS_CEDEAR_DETAILS_CACHE = "insights-cedear-details-cache";
     public static final String INSIGHTS_HISTORICAL_BALANCE_CACHE = "insights-historical-balance-cache";
     public static final String INSIGHTS_BROKERS_CACHE = "insights-brokers-cache";
+    public static final String INSIGHTS_BROKER_PORTFOLIO_CACHE = "insights-broker-portfolio-cache";
     public static final String INSIGHTS_CEDEARS_CHANGE_CACHE = "insights-cedears-change-cache";
 
     public static final String CONSTRAINT_VIOLATION_DETAIL = "Validation failed for request body, request parameters or path variables";

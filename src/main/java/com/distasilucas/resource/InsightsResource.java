@@ -11,6 +11,8 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.UUID;
+
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = {@Inject})
 public class InsightsResource implements InsightsResourceAPI {
@@ -69,6 +71,13 @@ public class InsightsResource implements InsightsResourceAPI {
         var result = portfolioInsightsService.retrieveBrokerBalanceDistribution(currencyEnum);
 
         return result.isEmpty() ? Response.noContent().build() : Response.ok(result).build();
+    }
+
+    @Override
+    public Response retrieveBrokerPortfolioInsights(String brokerId) {
+        return portfolioInsightsService.retrieveBrokerPortfolioInsights(UUID.fromString(brokerId))
+                .map(response -> Response.ok(response).build())
+                .orElse(Response.noContent().build());
     }
 
     @Override
