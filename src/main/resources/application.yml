@@ -25,6 +25,8 @@ quarkus:
         expire-after-write: 10m
       insights-brokers-cache:
         expire-after-write: 10m
+      insights-broker-portfolio-cache:
+        expire-after-write: 10m
       insights-cedears-change-cache:
         expire-after-write: 15m
       insights-historical-balance-cache:

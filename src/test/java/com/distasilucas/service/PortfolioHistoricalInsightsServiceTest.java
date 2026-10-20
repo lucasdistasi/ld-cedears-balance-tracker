@@ -26,6 +26,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,13 +42,16 @@ class PortfolioHistoricalInsightsServiceTest {
     @Mock
     private DateBalanceService dateBalanceServiceMock;
 
+    @Mock
+    private BrokerService brokerServiceMock;
+
     private final Clock clock = Clock.fixed(Instant.parse("2026-04-25T12:00:00Z"), ZoneOffset.UTC);
 
     private PortfolioInsightsService portfolioInsightsService;
 
     @BeforeEach
     void setUp() {
-        portfolioInsightsService = new PortfolioInsightsService(cedearServiceMock, cedearsClientMock, dateBalanceServiceMock, clock);
+        portfolioInsightsService = new PortfolioInsightsService(clock, cedearServiceMock, brokerServiceMock, dateBalanceServiceMock, cedearsClientMock);
     }
 
     @Test
@@ -65,6 +70,7 @@ class PortfolioHistoricalInsightsServiceTest {
         var result = portfolioInsightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK);
 
         assertTrue(result.isEmpty());
+        verifyFindByDates(DateRange.ONE_WEEK);
     }
 
     @Test
@@ -87,6 +93,7 @@ class PortfolioHistoricalInsightsServiceTest {
         var result = portfolioInsightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK);
 
         assertTrue(result.isEmpty());
+        verifyFindByDates(DateRange.ONE_WEEK);
     }
 
     @Test
@@ -133,6 +140,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals("200.00", balances.priceDifference().arsDifference());
         // usdDifference = 12 - 10 = 2.00
         assertEquals("2.00", balances.priceDifference().usdDifference());
+        verifyFindByDates(DateRange.ONE_WEEK);
     }
 
     @Test
@@ -162,6 +170,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(10.0, balances.change().usdChange());
         assertEquals("100.00", balances.priceDifference().arsDifference());
         assertEquals("1.00", balances.priceDifference().usdDifference());
+        verifyFindByDates(DateRange.LAST_DAY);
     }
 
     @Test
@@ -190,6 +199,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(20.0, balances.change().usdChange());
         assertEquals("180.00", balances.priceDifference().arsDifference());
         assertEquals("1.80", balances.priceDifference().usdDifference());
+        verifyFindByDates(DateRange.THREE_DAYS);
     }
 
     @Test
@@ -226,6 +236,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(25.0, balances.change().usdChange());
         assertEquals("200.00", balances.priceDifference().arsDifference());
         assertEquals("2.00", balances.priceDifference().usdDifference());
+        verifyFindByDates(DateRange.ONE_MONTH);
     }
 
     @Test
@@ -264,6 +275,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(100.0, balances.change().usdChange());
         assertEquals("500.00", balances.priceDifference().arsDifference());
         assertEquals("5.00", balances.priceDifference().usdDifference());
+        verifyFindByDates(DateRange.THREE_MONTHS);
     }
 
     @Test
@@ -305,6 +317,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(50.0, balances.change().usdChange());
         assertEquals("200.00", balances.priceDifference().arsDifference());
         assertEquals("2.00", balances.priceDifference().usdDifference());
+        verifyFindByDates(DateRange.SIX_MONTHS);
     }
 
     @Test
@@ -351,6 +364,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(400.0, balances.change().usdChange());
         assertEquals("800.00", balances.priceDifference().arsDifference());
         assertEquals("8.00", balances.priceDifference().usdDifference());
+        verifyFindByDates(DateRange.ONE_YEAR);
     }
 
     @Test
@@ -374,6 +388,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertTrue(result.isPresent());
         assertEquals(100.0, result.get().change().arsChange());
         assertEquals(100.0, result.get().change().usdChange());
+        verifyFindByDates(DateRange.ONE_WEEK);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -389,6 +404,7 @@ class PortfolioHistoricalInsightsServiceTest {
         var result = portfolioInsightsService.retrieveHistoricalBalances(dateRange);
 
         assertTrue(result.isEmpty());
+        verify(dateBalanceServiceMock).findByDates(sampleDates);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -407,6 +423,7 @@ class PortfolioHistoricalInsightsServiceTest {
         var result = portfolioInsightsService.retrieveHistoricalBalances(dateRange);
 
         assertTrue(result.isEmpty());
+        verify(dateBalanceServiceMock).findByDates(sampleDates);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -440,6 +457,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(20.0, balances.change().usdChange());
         assertEquals("200.00", balances.priceDifference().arsDifference());
         assertEquals("2.00", balances.priceDifference().usdDifference());
+        verify(dateBalanceServiceMock).findByDates(sampleDates);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -459,6 +477,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertTrue(result.isPresent());
         assertEquals(100.0, result.get().change().arsChange());
         assertEquals(100.0, result.get().change().usdChange());
+        verify(dateBalanceServiceMock).findByDates(sampleDates);
     }
 
     @Test
@@ -477,6 +496,7 @@ class PortfolioHistoricalInsightsServiceTest {
         assertTrue(result.isPresent());
         assertEquals(0.0, result.get().change().arsChange());
         assertEquals(0.0, result.get().change().usdChange());
+        verifyFindByDates(DateRange.ONE_WEEK);
     }
 
     @Test
@@ -487,6 +507,7 @@ class PortfolioHistoricalInsightsServiceTest {
         var result = portfolioInsightsService.retrieveHistoricalBalances(DateRange.ALL);
 
         assertTrue(result.isEmpty());
+        verify(dateBalanceServiceMock).findEarliestDate();
     }
 
     @Test
@@ -498,6 +519,8 @@ class PortfolioHistoricalInsightsServiceTest {
         var result = portfolioInsightsService.retrieveHistoricalBalances(DateRange.ALL);
 
         assertTrue(result.isEmpty());
+        verify(dateBalanceServiceMock).findEarliestDate();
+        verify(dateBalanceServiceMock).findLatestDate();
     }
 
     @Test
@@ -511,6 +534,8 @@ class PortfolioHistoricalInsightsServiceTest {
         var result = portfolioInsightsService.retrieveHistoricalBalances(DateRange.ALL);
 
         assertTrue(result.isEmpty());
+        verify(dateBalanceServiceMock).findEarliestDate();
+        verify(dateBalanceServiceMock).findLatestDate();
     }
 
     @Test
@@ -529,6 +554,11 @@ class PortfolioHistoricalInsightsServiceTest {
         var result = portfolioInsightsService.retrieveHistoricalBalances(DateRange.ALL);
 
         assertTrue(result.isEmpty());
+
+        var inOrder = inOrder(dateBalanceServiceMock);
+        inOrder.verify(dateBalanceServiceMock).findEarliestDate();
+        inOrder.verify(dateBalanceServiceMock).findLatestDate();
+        inOrder.verify(dateBalanceServiceMock).findByDates(sampleDates);
     }
 
     @Test
@@ -569,5 +599,21 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(50.0, balances.change().usdChange());
         assertEquals("500.00", balances.priceDifference().arsDifference());
         assertEquals("5.00", balances.priceDifference().usdDifference());
+
+        var inOrder = inOrder(dateBalanceServiceMock);
+        inOrder.verify(dateBalanceServiceMock).findEarliestDate();
+        inOrder.verify(dateBalanceServiceMock).findLatestDate();
+        inOrder.verify(dateBalanceServiceMock).findByDates(sampleDates);
+    }
+
+    private void verifyFindByDates(DateRange dateRange) {
+        var to = LocalDate.now(clock);
+        var from = to.minusDays(dateRange.days);
+        verifyFindByDates(from, to, dateRange);
+    }
+
+    private void verifyFindByDates(LocalDate from, LocalDate to, DateRange dateRange) {
+        var sampleDates = portfolioInsightsService.generateSampleDates(from, to, dateRange.targetPoints);
+        verify(dateBalanceServiceMock).findByDates(sampleDates);
     }
 }

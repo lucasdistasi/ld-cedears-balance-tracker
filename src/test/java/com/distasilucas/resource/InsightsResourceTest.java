@@ -6,9 +6,12 @@ import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
+import com.distasilucas.model.response.BrokerResponse;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
+import com.distasilucas.model.response.insights.BrokerCedearHolding;
 import com.distasilucas.model.response.insights.BrokerHolding;
+import com.distasilucas.model.response.insights.BrokerPortfolioInsightsResponse;
 import com.distasilucas.model.response.insights.CedearChangeResponse;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
 import com.distasilucas.model.response.insights.CedearInfo;
@@ -16,6 +19,7 @@ import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.NetChange;
+import com.distasilucas.model.response.insights.PercentageAllocation;
 import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.CedearInsightsService;
@@ -32,6 +36,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
@@ -328,6 +333,39 @@ class InsightsResourceTest {
 
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
         assertEquals("Invalid request parameter", exception.getDetail());
+    }
+
+    @Test
+    void shouldReturnOkWithBrokerPortfolioInsights() {
+        var expectedResponse = new BrokerPortfolioInsightsResponse(
+                new BrokerResponse(BROKER_ID, "Balanz"),
+                new Balance("1000000.00", "660.00"),
+                List.of(new BrokerCedearHolding(
+                        "SPY",
+                        20L,
+                        new Balance("1000000.00", "660.00"),
+                        new PercentageAllocation(100.0, 100.0)
+                ))
+        );
+        when(portfolioInsightsService.retrieveBrokerPortfolioInsights(BROKER_ID)).thenReturn(Optional.of(expectedResponse));
+
+        try (Response response = insightsResource.retrieveBrokerPortfolioInsights(BROKER_ID.toString())) {
+            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+            assertEquals(expectedResponse, response.getEntity());
+        }
+
+        verify(portfolioInsightsService).retrieveBrokerPortfolioInsights(BROKER_ID);
+    }
+
+    @Test
+    void shouldReturnNoContentWhenBrokerHasNoCedears() {
+        when(portfolioInsightsService.retrieveBrokerPortfolioInsights(BROKER_ID)).thenReturn(Optional.empty());
+
+        try (Response response = insightsResource.retrieveBrokerPortfolioInsights(BROKER_ID.toString())) {
+            assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        }
+
+        verify(portfolioInsightsService).retrieveBrokerPortfolioInsights(BROKER_ID);
     }
 
     @Test

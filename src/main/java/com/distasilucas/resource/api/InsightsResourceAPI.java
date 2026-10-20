@@ -6,6 +6,7 @@ import com.distasilucas.model.response.ErrorResponse;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
 import com.distasilucas.model.response.insights.CedearChangeResponse;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
+import com.distasilucas.model.response.insights.BrokerPortfolioInsightsResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.TopCedearResponse;
@@ -25,6 +26,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.hibernate.validator.constraints.UUID;
 
 @Path("/v1/insights")
 @Produces(MediaType.APPLICATION_JSON)
@@ -360,6 +362,8 @@ public interface InsightsResourceAPI {
                                     {
                                       "cedearInfo": {
                                         "ticker": "SPY",
+                                        "name": "SPDR S&P 500 ETF Trust",
+                                        "ratio": 20,
                                         "price": {
                                           "ars": "50000",
                                           "usd": "33"
@@ -614,4 +618,108 @@ public interface InsightsResourceAPI {
     @GET
     @Path("/brokers")
     Response retrieveBrokerBalanceDistribution(@QueryParam("currency") @DefaultValue("ARS") String currency);
+
+    @Operation(summary = "Retrieve balance and cedear allocation for a broker")
+    @APIResponse(
+            responseCode = "200",
+            description = "Broker portfolio insights retrieved successfully",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = BrokerPortfolioInsightsResponse.class),
+                    examples = @ExampleObject(
+                            name = "Broker portfolio insights",
+                            value = """
+                                    {
+                                      "broker": {
+                                        "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+                                        "name": "Balanz"
+                                      },
+                                      "balance": {
+                                        "ars": "2290000.00",
+                                        "usd": "1908.00"
+                                      },
+                                      "cedears": [
+                                        {
+                                          "ticker": "SPY",
+                                          "quantity": 20,
+                                          "balance": {
+                                            "ars": "1500000.00",
+                                            "usd": "1250.00"
+                                          },
+                                          "percentageAllocation": {
+                                            "ars": 65.5,
+                                            "usd": 65.51
+                                          }
+                                        },
+                                        {
+                                          "ticker": "QQQ",
+                                          "quantity": 5,
+                                          "balance": {
+                                            "ars": "790000.00",
+                                            "usd": "658.00"
+                                          },
+                                          "percentageAllocation": {
+                                            "ars": 34.5,
+                                            "usd": 34.49
+                                          }
+                                        }
+                                      ]
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(responseCode = "204", description = "Broker exists but has no cedears")
+    @APIResponse(
+            responseCode = "400",
+            description = "Invalid broker ID",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Invalid broker ID",
+                            value = """
+                                    {
+                                      "title": "Bad Request",
+                                      "status": 400,
+                                      "detail": "Validation failed for request body, request parameters or path variables",
+                                      "errors": ["id must be a valid UUID"],
+                                      "instance": "http://localhost:8055/v1/insights/brokers/invalid-id"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Broker not found",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(
+                            name = "Broker not found",
+                            value = """
+                                    {
+                                      "title": "Not Found",
+                                      "status": 404,
+                                      "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],
+                                      "instance": "http://localhost:8055/v1/insights/brokers/d290f1ee-6c54-4b01-90e6-d701748f0851"
+                                    }
+                                    """
+                    )
+            )
+    )
+    @APIResponse(responseCode = "500", description = "Unexpected error")
+    @GET
+    @Path("/brokers/{brokerId}")
+    Response retrieveBrokerPortfolioInsights(
+            @PathParam("brokerId")
+            @UUID(message = "id must be a valid UUID")
+            @Parameter(
+                    description = "UUID of the broker to retrieve insights for",
+                    example = "d290f1ee-6c54-4b01-90e6-d701748f0851",
+                    required = true
+            )
+            String brokerId
+    );
 }

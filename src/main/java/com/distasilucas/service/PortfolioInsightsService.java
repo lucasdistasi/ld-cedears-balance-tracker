@@ -4,14 +4,19 @@ import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.model.BalanceDistribution;
 import com.distasilucas.model.BalanceShare;
+import com.distasilucas.model.BrokerCedearBalance;
 import com.distasilucas.model.Currency;
 import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearPriceResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
+import com.distasilucas.model.response.BrokerResponse;
 import com.distasilucas.model.response.insights.Balance;
+import com.distasilucas.model.response.insights.BrokerCedearHolding;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
+import com.distasilucas.model.response.insights.BrokerPortfolioInsightsResponse;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.NetChange;
+import com.distasilucas.model.response.insights.PercentageAllocation;
 import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
@@ -35,10 +40,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_BROKER_PORTFOLIO_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_HISTORICAL_BALANCE_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_CEDEARS_CACHE;
@@ -49,22 +56,25 @@ public class PortfolioInsightsService {
 
     private static final int TOP_CEDEARS_LIMIT = 10;
 
-    private final CedearService cedearService;
-    private final CedearsServiceClient cedearsServiceClient;
-    private final DateBalanceService dateBalanceService;
     private final Clock clock;
+    private final CedearService cedearService;
+    private final BrokerService brokerService;
+    private final DateBalanceService dateBalanceService;
+    private final CedearsServiceClient cedearsServiceClient;
 
     @Inject
     public PortfolioInsightsService(
+            Clock clock,
             CedearService cedearService,
-            CedearsServiceClient cedearsServiceClient,
+            BrokerService brokerService,
             DateBalanceService dateBalanceService,
-            Clock clock
+            CedearsServiceClient cedearsServiceClient
     ) {
-        this.cedearService = cedearService;
-        this.cedearsServiceClient = cedearsServiceClient;
-        this.dateBalanceService = dateBalanceService;
         this.clock = clock;
+        this.cedearService = cedearService;
+        this.brokerService = brokerService;
+        this.dateBalanceService = dateBalanceService;
+        this.cedearsServiceClient = cedearsServiceClient;
     }
 
     @CacheResult(cacheName = INSIGHTS_BALANCE_SUMMARY_CACHE)
@@ -183,44 +193,60 @@ public class PortfolioInsightsService {
                 .toList();
     }
 
-    private BalanceDistribution calculateBalanceDistribution(
-            List<CedearEntity> cedears,
-            Map<String, CedearPriceResponse> prices,
-            Currency currency,
-            Function<CedearEntity, String> groupBy
-    ) {
-        var balances = new LinkedHashMap<String, BigDecimal>();
-        var total = BigDecimal.ZERO;
+    @CacheResult(cacheName = INSIGHTS_BROKER_PORTFOLIO_CACHE)
+    public Optional<BrokerPortfolioInsightsResponse> retrieveBrokerPortfolioInsights(UUID brokerId) {
+        log.debug("Retrieving portfolio insights for broker {}", brokerId);
 
-        for (var cedear : cedears) {
-            var priceValue = resolveCedearPrice(prices.get(cedear.getTicker()), currency, cedear.getTicker());
-            var balance = priceValue.multiply(BigDecimal.valueOf(cedear.getQuantity()));
-            balances.merge(groupBy.apply(cedear), balance, BigDecimal::add);
-            total = total.add(balance);
+        var broker = brokerService.findById(brokerId);
+        var cedears = cedearService.findAllByBrokerId(brokerId);
+
+        if (cedears.isEmpty()) {
+            return Optional.empty();
         }
 
-        if (total.compareTo(BigDecimal.ZERO) == 0) {
-            return new BalanceDistribution(Collections.emptyList(), total);
-        }
+        var prices = fetchCedearPrices(cedears);
+        var valuations = cedears.stream()
+                .map(cedear -> {
+                    var price = prices.get(cedear.getTicker());
+                    var quantity = BigDecimal.valueOf(cedear.getQuantity());
+                    var ars = resolveCedearPrice(price, Currency.ARS, cedear.getTicker()).multiply(quantity);
+                    var usd = resolveCedearPrice(price, Currency.USD, cedear.getTicker()).multiply(quantity);
 
-        var finalTotal = total;
-        var shares = balances.entrySet()
-                .stream()
-                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
-                .map(entry -> new BalanceShare(
-                        entry.getKey(),
-                        entry.getValue(),
-                        calculatePercentage(entry.getValue(), finalTotal)
+                    return new BrokerCedearBalance(cedear, ars, usd);
+                })
+                .toList();
+
+        var totalArs = valuations.stream()
+                .map(BrokerCedearBalance::ars)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        var totalUsd = valuations.stream()
+                .map(BrokerCedearBalance::usd)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        var holdings = valuations.stream()
+                .sorted(Comparator.comparing(BrokerCedearBalance::ars).reversed())
+                .map(valuation -> new BrokerCedearHolding(
+                        valuation.cedear().getTicker(),
+                        valuation.cedear().getQuantity(),
+                        new Balance(
+                                valuation.ars().setScale(2, RoundingMode.HALF_UP),
+                                valuation.usd().setScale(2, RoundingMode.HALF_UP)
+                        ),
+                        new PercentageAllocation(
+                                calculateAllocationPercentage(valuation.ars(), totalArs),
+                                calculateAllocationPercentage(valuation.usd(), totalUsd)
+                        )
                 ))
                 .toList();
 
-        return new BalanceDistribution(shares, total);
-    }
-
-    private BigDecimal calculatePercentage(BigDecimal balance, BigDecimal total) {
-        return balance
-                .multiply(BigDecimal.valueOf(100))
-                .divide(total, 2, RoundingMode.HALF_UP);
+        return Optional.of(new BrokerPortfolioInsightsResponse(
+                new BrokerResponse(broker.getId(), broker.getName()),
+                new Balance(
+                        totalArs.setScale(2, RoundingMode.HALF_UP),
+                        totalUsd.setScale(2, RoundingMode.HALF_UP)
+                ),
+                holdings
+        ));
     }
 
     @CacheResult(cacheName = INSIGHTS_HISTORICAL_BALANCE_CACHE)
@@ -330,5 +356,56 @@ public class PortfolioInsightsService {
         return newVal.subtract(oldVal)
                 .multiply(BigDecimal.valueOf(100))
                 .divide(oldVal, 2, RoundingMode.HALF_UP);
+    }
+
+    private BalanceDistribution calculateBalanceDistribution(
+            List<CedearEntity> cedears,
+            Map<String, CedearPriceResponse> prices,
+            Currency currency,
+            Function<CedearEntity, String> groupBy
+    ) {
+        var balances = new LinkedHashMap<String, BigDecimal>();
+        var total = BigDecimal.ZERO;
+
+        for (var cedear : cedears) {
+            var priceValue = resolveCedearPrice(prices.get(cedear.getTicker()), currency, cedear.getTicker());
+            var balance = priceValue.multiply(BigDecimal.valueOf(cedear.getQuantity()));
+            balances.merge(groupBy.apply(cedear), balance, BigDecimal::add);
+            total = total.add(balance);
+        }
+
+        if (total.compareTo(BigDecimal.ZERO) == 0) {
+            return new BalanceDistribution(Collections.emptyList(), total);
+        }
+
+        var finalTotal = total;
+        var shares = balances.entrySet()
+                .stream()
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .map(entry -> new BalanceShare(
+                        entry.getKey(),
+                        entry.getValue(),
+                        calculatePercentage(entry.getValue(), finalTotal)
+                ))
+                .toList();
+
+        return new BalanceDistribution(shares, total);
+    }
+
+    private BigDecimal calculatePercentage(BigDecimal balance, BigDecimal total) {
+        return balance
+                .multiply(BigDecimal.valueOf(100))
+                .divide(total, 2, RoundingMode.HALF_UP);
+    }
+
+    private double calculateAllocationPercentage(BigDecimal balance, BigDecimal total) {
+        if (total.compareTo(BigDecimal.ZERO) == 0) {
+            return 0.0;
+        }
+
+        return balance
+                .multiply(BigDecimal.valueOf(100))
+                .divide(total, 2, RoundingMode.HALF_UP)
+                .doubleValue();
     }
 }
