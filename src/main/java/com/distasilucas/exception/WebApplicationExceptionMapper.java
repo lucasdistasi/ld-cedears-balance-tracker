@@ -4,7 +4,6 @@ import com.distasilucas.model.response.ErrorResponse;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
-import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
@@ -14,6 +13,9 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 
 @Slf4j
 @Provider
@@ -32,15 +34,16 @@ public class WebApplicationExceptionMapper implements ExceptionMapper<WebApplica
         var status = exception.getResponse().getStatus();
         var errors = extractErrors(exception);
         var errorResponse = new ErrorResponse(
+                DEFAULT_PROBLEM_TYPE,
                 "Invalid data",
                 status,
                 "The request could not be processed due to invalid data",
-                errors,
-                path
+                path,
+                errors
         );
 
         return Response.status(status)
-                .type(MediaType.APPLICATION_JSON)
+                .type(PROBLEM_DETAILS_MEDIA_TYPE)
                 .entity(errorResponse)
                 .build();
     }

@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static com.distasilucas.service.TestUtils.CEDEAR_ID;
 import static com.distasilucas.service.TestUtils.cedear;
@@ -433,16 +434,56 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
         var expectedJson = """
                 [
-                  { "ticker": "T01", "balance": "10000.00", "percentage": 18.18 },
-                  { "ticker": "T02", "balance": "9000.00",  "percentage": 16.36 },
-                  { "ticker": "T03", "balance": "8000.00",  "percentage": 14.55 },
-                  { "ticker": "T04", "balance": "7000.00",  "percentage": 12.73 },
-                  { "ticker": "T05", "balance": "6000.00",  "percentage": 10.91 },
-                  { "ticker": "T06", "balance": "5000.00",  "percentage": 9.09  },
-                  { "ticker": "T07", "balance": "4000.00",  "percentage": 7.27  },
-                  { "ticker": "T08", "balance": "3000.00",  "percentage": 5.45  },
-                  { "ticker": "T09", "balance": "2000.00",  "percentage": 3.64  },
-                  { "ticker": "T10", "balance": "1000.00",  "percentage": 1.82  }
+                  {
+                    "ticker": "T01",
+                    "balance": "10000.00",
+                    "percentage": 18.18
+                  },
+                  {
+                    "ticker": "T02",
+                    "balance": "9000.00",
+                    "percentage": 16.36
+                  },
+                  {
+                    "ticker": "T03",
+                    "balance": "8000.00",
+                    "percentage": 14.55
+                  },
+                  {
+                    "ticker": "T04",
+                    "balance": "7000.00",
+                    "percentage": 12.73
+                  },
+                  {
+                    "ticker": "T05",
+                    "balance": "6000.00",
+                    "percentage": 10.91
+                  },
+                  {
+                    "ticker": "T06",
+                    "balance": "5000.00",
+                    "percentage": 9.09
+                  },
+                  {
+                    "ticker": "T07",
+                    "balance": "4000.00",
+                    "percentage": 7.27
+                  },
+                  {
+                    "ticker": "T08",
+                    "balance": "3000.00",
+                    "percentage": 5.45
+                  },
+                  {
+                    "ticker": "T09",
+                    "balance": "2000.00",
+                    "percentage": 3.64
+                  },
+                  {
+                    "ticker": "T10",
+                    "balance": "1000.00",
+                    "percentage": 1.82
+                  }
                 ]
                 """;
 
@@ -469,17 +510,61 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
         var expectedJson = """
                 [
-                  { "ticker": "T01",    "balance": "11000.00", "percentage": 16.67 },
-                  { "ticker": "T02",    "balance": "10000.00", "percentage": 15.15 },
-                  { "ticker": "T03",    "balance": "9000.00",  "percentage": 13.64 },
-                  { "ticker": "T04",    "balance": "8000.00",  "percentage": 12.12 },
-                  { "ticker": "T05",    "balance": "7000.00",  "percentage": 10.61 },
-                  { "ticker": "T06",    "balance": "6000.00",  "percentage": 9.09  },
-                  { "ticker": "T07",    "balance": "5000.00",  "percentage": 7.58  },
-                  { "ticker": "T08",    "balance": "4000.00",  "percentage": 6.06  },
-                  { "ticker": "T09",    "balance": "3000.00",  "percentage": 4.55  },
-                  { "ticker": "T10",    "balance": "2000.00",  "percentage": 3.03  },
-                  { "ticker": "Others", "balance": "1000.00",  "percentage": 1.52  }
+                  {
+                    "ticker": "T01",
+                    "balance": "11000.00",
+                    "percentage": 16.67
+                  },
+                  {
+                    "ticker": "T02",
+                    "balance": "10000.00",
+                    "percentage": 15.15
+                  },
+                  {
+                    "ticker": "T03",
+                    "balance": "9000.00",
+                    "percentage": 13.64
+                  },
+                  {
+                    "ticker": "T04",
+                    "balance": "8000.00",
+                    "percentage": 12.12
+                  },
+                  {
+                    "ticker": "T05",
+                    "balance": "7000.00",
+                    "percentage": 10.61
+                  },
+                  {
+                    "ticker": "T06",
+                    "balance": "6000.00",
+                    "percentage": 9.09
+                  },
+                  {
+                    "ticker": "T07",
+                    "balance": "5000.00",
+                    "percentage": 7.58
+                  },
+                  {
+                    "ticker": "T08",
+                    "balance": "4000.00",
+                    "percentage": 6.06
+                  },
+                  {
+                    "ticker": "T09",
+                    "balance": "3000.00",
+                    "percentage": 4.55
+                  },
+                  {
+                    "ticker": "T10",
+                    "balance": "2000.00",
+                    "percentage": 3.03
+                  },
+                  {
+                    "ticker": "Others",
+                    "balance": "1000.00",
+                    "percentage": 1.52
+                  }
                 ]
                 """;
 
@@ -512,6 +597,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     void shouldReturnBadRequestWhenCurrencyIsInvalid() throws Exception {
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Bad Request",
                   "status": 400,
                   "detail": "Invalid request parameter",
@@ -529,6 +615,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, getResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
@@ -641,6 +729,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     void shouldReturnBadRequestWhenCurrencyIsInvalidForBrokerDistribution() throws Exception {
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Bad Request",
                   "status": 400,
                   "detail": "Invalid request parameter",
@@ -658,6 +747,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, getResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
@@ -745,7 +836,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenBrokerDoesNotExist() {
+    void shouldReturnNotFoundWhenBrokerDoesNotExist() throws Exception {
         var getResponse = given()
                 .when()
                 .get("/v1/insights/brokers/" + BROKER_ID)
@@ -754,11 +845,13 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(404, getResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
         assertEquals("Broker with id '" + BROKER_ID + "' not found", getResponse.jsonPath().getString("errors[0]"));
     }
 
     @Test
-    void shouldReturnBadRequestWhenBrokerIdIsNotAUuid() {
+    void shouldReturnBadRequestWhenBrokerIdIsNotAUuid() throws Exception {
         var getResponse = given()
                 .when()
                 .get("/v1/insights/brokers/not-a-uuid")
@@ -767,6 +860,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, getResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
     }
 
     @Test
@@ -840,7 +935,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldInvalidateCachedBrokerPortfolioWhenBrokerChanges() {
+    void shouldInvalidateCachedBrokerPortfolioWhenBrokerChanges() throws Exception {
         QuarkusTransaction.requiringNew().run(() -> brokerRepository.persist(new BrokerEntity(BROKER_ID, "Balanz")));
 
         var initialResponse = given()
@@ -849,6 +944,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .then()
                 .extract()
                 .response();
+
         assertEquals(204, initialResponse.statusCode());
 
         QuarkusTransaction.requiringNew().run(() -> brokerRepository.deleteById(BROKER_ID));
@@ -862,6 +958,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(404, responseAfterDelete.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, responseAfterDelete.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(responseAfterDelete.asString()).get("type").asText());
     }
 
     @Test
@@ -992,6 +1090,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     void shouldReturnNotFoundWhenCedearTickerDoesNotExist() throws Exception {
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Not Found",
                   "status": 404,
                   "errors": ["Cedear 'XYZ' not found"],
@@ -1007,6 +1106,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(404, getResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
@@ -1041,11 +1142,29 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } }
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1000.00",
+                        "usd": "10.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1200.00",
+                        "usd": "12.00"
+                      }
+                    }
                   ],
-                  "change": { "arsChange": 20.0, "usdChange": 20.0 },
-                  "priceDifference": { "arsDifference": "200.00", "usdDifference": "2.00" }
+                  "change": {
+                    "arsChange": 20.0,
+                    "usdChange": 20.0
+                  },
+                  "priceDifference": {
+                    "arsDifference": "200.00",
+                    "usdDifference": "2.00"
+                  }
                 }
                 """.formatted(from, today);
 
@@ -1079,12 +1198,36 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } }
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "800.00",
+                        "usd": "8.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1000.00",
+                        "usd": "10.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1200.00",
+                        "usd": "12.00"
+                      }
+                    }
                   ],
-                  "change": { "arsChange": 50.0, "usdChange": 50.0 },
-                  "priceDifference": { "arsDifference": "400.00", "usdDifference": "4.00" }
+                  "change": {
+                    "arsChange": 50.0,
+                    "usdChange": 50.0
+                  },
+                  "priceDifference": {
+                    "arsDifference": "400.00",
+                    "usdDifference": "4.00"
+                  }
                 }
                 """.formatted(from, d1, today);
 
@@ -1120,13 +1263,43 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
-                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } }
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "600.00",
+                        "usd": "6.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "800.00",
+                        "usd": "8.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1000.00",
+                        "usd": "10.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1200.00",
+                        "usd": "12.00"
+                      }
+                    }
                   ],
-                  "change": { "arsChange": 100.0, "usdChange": 100.0 },
-                  "priceDifference": { "arsDifference": "600.00", "usdDifference": "6.00" }
+                  "change": {
+                    "arsChange": 100.0,
+                    "usdChange": 100.0
+                  },
+                  "priceDifference": {
+                    "arsDifference": "600.00",
+                    "usdDifference": "6.00"
+                  }
                 }
                 """.formatted(from, d1, d2, today);
 
@@ -1164,14 +1337,50 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "500.00",  "usd": "5.00"  } },
-                    { "date": "%s", "balance": { "ars": "700.00",  "usd": "7.00"  } },
-                    { "date": "%s", "balance": { "ars": "900.00",  "usd": "9.00"  } },
-                    { "date": "%s", "balance": { "ars": "1100.00", "usd": "11.00" } },
-                    { "date": "%s", "balance": { "ars": "1500.00", "usd": "15.00" } }
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "500.00",
+                        "usd": "5.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "700.00",
+                        "usd": "7.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "900.00",
+                        "usd": "9.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1100.00",
+                        "usd": "11.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1500.00",
+                        "usd": "15.00"
+                      }
+                    }
                   ],
-                  "change": { "arsChange": 200.0, "usdChange": 200.0 },
-                  "priceDifference": { "arsDifference": "1000.00", "usdDifference": "10.00" }
+                  "change": {
+                    "arsChange": 200.0,
+                    "usdChange": 200.0
+                  },
+                  "priceDifference": {
+                    "arsDifference": "1000.00",
+                    "usdDifference": "10.00"
+                  }
                 }
                 """.formatted(from, d1, d2, d3, today);
 
@@ -1211,15 +1420,57 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } },
-                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
-                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
-                    { "date": "%s", "balance": { "ars": "1600.00", "usd": "16.00" } }
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "400.00",
+                        "usd": "4.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "600.00",
+                        "usd": "6.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "800.00",
+                        "usd": "8.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1000.00",
+                        "usd": "10.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1200.00",
+                        "usd": "12.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1600.00",
+                        "usd": "16.00"
+                      }
+                    }
                   ],
-                  "change": { "arsChange": 300.0, "usdChange": 300.0 },
-                  "priceDifference": { "arsDifference": "1200.00", "usdDifference": "12.00" }
+                  "change": {
+                    "arsChange": 300.0,
+                    "usdChange": 300.0
+                  },
+                  "priceDifference": {
+                    "arsDifference": "1200.00",
+                    "usdDifference": "12.00"
+                  }
                 }
                 """.formatted(from, d1, d2, d3, d4, today);
 
@@ -1261,16 +1512,64 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "300.00",  "usd": "3.00"  } },
-                    { "date": "%s", "balance": { "ars": "500.00",  "usd": "5.00"  } },
-                    { "date": "%s", "balance": { "ars": "700.00",  "usd": "7.00"  } },
-                    { "date": "%s", "balance": { "ars": "900.00",  "usd": "9.00"  } },
-                    { "date": "%s", "balance": { "ars": "1100.00", "usd": "11.00" } },
-                    { "date": "%s", "balance": { "ars": "1300.00", "usd": "13.00" } },
-                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } }
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "300.00",
+                        "usd": "3.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "500.00",
+                        "usd": "5.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "700.00",
+                        "usd": "7.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "900.00",
+                        "usd": "9.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1100.00",
+                        "usd": "11.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1300.00",
+                        "usd": "13.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1800.00",
+                        "usd": "18.00"
+                      }
+                    }
                   ],
-                  "change": { "arsChange": 500.0, "usdChange": 500.0 },
-                  "priceDifference": { "arsDifference": "1500.00", "usdDifference": "15.00" }
+                  "change": {
+                    "arsChange": 500.0,
+                    "usdChange": 500.0
+                  },
+                  "priceDifference": {
+                    "arsDifference": "1500.00",
+                    "usdDifference": "15.00"
+                  }
                 }
                 """.formatted(from, d1, d2, d3, d4, d5, today);
 
@@ -1314,17 +1613,71 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "200.00",  "usd": "2.00"  } },
-                    { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } },
-                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
-                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
-                    { "date": "%s", "balance": { "ars": "1400.00", "usd": "14.00" } },
-                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } }
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "200.00",
+                        "usd": "2.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "400.00",
+                        "usd": "4.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "600.00",
+                        "usd": "6.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "800.00",
+                        "usd": "8.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1000.00",
+                        "usd": "10.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1200.00",
+                        "usd": "12.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1400.00",
+                        "usd": "14.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1800.00",
+                        "usd": "18.00"
+                      }
+                    }
                   ],
-                  "change": { "arsChange": 800.0, "usdChange": 800.0 },
-                  "priceDifference": { "arsDifference": "1600.00", "usdDifference": "16.00" }
+                  "change": {
+                    "arsChange": 800.0,
+                    "usdChange": 800.0
+                  },
+                  "priceDifference": {
+                    "arsDifference": "1600.00",
+                    "usdDifference": "16.00"
+                  }
                 }
                 """.formatted(from, d1, d2, d3, d4, d5, d6, today);
 
@@ -1344,6 +1697,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     void shouldReturnBadRequestWhenDateRangeIsInvalid() throws Exception {
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Bad Request",
                   "status": 400,
                   "detail": "Invalid request parameter",
@@ -1361,6 +1715,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, getResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
@@ -1395,17 +1751,71 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "balances": [
-                    { "date": "%s", "balance": { "ars": "200.00",  "usd": "2.00"  } },
-                    { "date": "%s", "balance": { "ars": "400.00",  "usd": "4.00"  } },
-                    { "date": "%s", "balance": { "ars": "600.00",  "usd": "6.00"  } },
-                    { "date": "%s", "balance": { "ars": "800.00",  "usd": "8.00"  } },
-                    { "date": "%s", "balance": { "ars": "1000.00", "usd": "10.00" } },
-                    { "date": "%s", "balance": { "ars": "1200.00", "usd": "12.00" } },
-                    { "date": "%s", "balance": { "ars": "1400.00", "usd": "14.00" } },
-                    { "date": "%s", "balance": { "ars": "1800.00", "usd": "18.00" } }
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "200.00",
+                        "usd": "2.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "400.00",
+                        "usd": "4.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "600.00",
+                        "usd": "6.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "800.00",
+                        "usd": "8.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1000.00",
+                        "usd": "10.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1200.00",
+                        "usd": "12.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1400.00",
+                        "usd": "14.00"
+                      }
+                    },
+                    {
+                      "date": "%s",
+                      "balance": {
+                        "ars": "1800.00",
+                        "usd": "18.00"
+                      }
+                    }
                   ],
-                  "change": { "arsChange": 800.0, "usdChange": 800.0 },
-                  "priceDifference": { "arsDifference": "1600.00", "usdDifference": "16.00" }
+                  "change": {
+                    "arsChange": 800.0,
+                    "usdChange": 800.0
+                  },
+                  "priceDifference": {
+                    "arsDifference": "1600.00",
+                    "usdDifference": "16.00"
+                  }
                 }
                 """.formatted(from, d1, d2, d3, d4, d5, d6, today);
 

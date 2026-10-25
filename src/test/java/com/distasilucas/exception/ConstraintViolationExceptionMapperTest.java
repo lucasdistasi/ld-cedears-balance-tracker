@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Set;
 
 import static com.distasilucas.constants.Constants.CONSTRAINT_VIOLATION_DETAIL;
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.mock;
@@ -43,6 +45,8 @@ class ConstraintViolationExceptionMapperTest {
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(CONSTRAINT_VIOLATION_DETAIL, errorResponse.detail());
@@ -64,6 +68,9 @@ class ConstraintViolationExceptionMapperTest {
 
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
+
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             var expectedErrors = List.of("must be greater than 0", "must be a valid email", "must not be blank");
 
             assertEquals("Invalid data", errorResponse.title());
@@ -88,6 +95,8 @@ class ConstraintViolationExceptionMapperTest {
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(CONSTRAINT_VIOLATION_DETAIL, errorResponse.detail());
@@ -106,6 +115,8 @@ class ConstraintViolationExceptionMapperTest {
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(CONSTRAINT_VIOLATION_DETAIL, errorResponse.detail());
@@ -128,6 +139,9 @@ class ConstraintViolationExceptionMapperTest {
         
         try (var response = constraintViolationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
+
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             var expectedErrors = List.of("error A", "error Z", "error M", "error A");
 
             assertEquals("Invalid data", errorResponse.title());
@@ -150,4 +164,3 @@ class ConstraintViolationExceptionMapperTest {
         return violation;
     }
 }
-

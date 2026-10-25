@@ -15,6 +15,8 @@ import java.net.URI;
 import java.util.LinkedList;
 import java.util.List;
 
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.when;
@@ -45,6 +47,8 @@ class WebApplicationExceptionMapperTest {
         try (var result = webApplicationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals("The request could not be processed due to invalid data", errorResponse.detail());
@@ -65,6 +69,8 @@ class WebApplicationExceptionMapperTest {
         try (var result = webApplicationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals("The request could not be processed due to invalid data", errorResponse.detail());
@@ -90,6 +96,8 @@ class WebApplicationExceptionMapperTest {
         try (var result = webApplicationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals(List.of("Invalid request payload"), errorResponse.errors());
         }
     }
@@ -110,6 +118,8 @@ class WebApplicationExceptionMapperTest {
         try (var result = webApplicationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals(List.of("Invalid request payload", "Invalid request payload"), errorResponse.errors());
         }
     }
@@ -125,6 +135,8 @@ class WebApplicationExceptionMapperTest {
         try (var result = webApplicationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals("The request could not be processed due to invalid data", errorResponse.detail());
@@ -144,6 +156,8 @@ class WebApplicationExceptionMapperTest {
         try (var result = webApplicationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals("The request could not be processed due to invalid data", errorResponse.detail());
@@ -164,6 +178,8 @@ class WebApplicationExceptionMapperTest {
         try (var result = webApplicationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(404, errorResponse.status());
             assertEquals("The request could not be processed due to invalid data", errorResponse.detail());
@@ -190,6 +206,8 @@ class WebApplicationExceptionMapperTest {
         try (var result = webApplicationExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals("The request could not be processed due to invalid data", errorResponse.detail());

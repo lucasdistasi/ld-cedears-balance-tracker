@@ -56,13 +56,14 @@ public interface TransactionResourceAPI {
             responseCode = "400",
             description = "Invalid request — validation, format or data error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = {
                             @ExampleObject(
                                     name = "Validation error",
                                     value = """
                                             {
+                                              "type": "about:blank",
                                               "title": "Invalid data",
                                               "status": 400,
                                               "detail": "Validation failed for request body, request parameters or path variables",
@@ -75,6 +76,7 @@ public interface TransactionResourceAPI {
                                     name = "Invalid format",
                                     value = """
                                             {
+                                              "type": "about:blank",
                                               "title": "Invalid data",
                                               "status": 400,
                                               "detail": "One or more fields could not be deserialized due to invalid format or type",
@@ -87,6 +89,7 @@ public interface TransactionResourceAPI {
                                     name = "Invalid data in body",
                                     value = """
                                             {
+                                              "type": "about:blank",
                                               "title": "Invalid data",
                                               "status": 400,
                                               "detail": "The request could not be processed due to invalid data",
@@ -102,12 +105,13 @@ public interface TransactionResourceAPI {
             responseCode = "404",
             description = "Related resource (e.g. broker or cedear) not found",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Broker not found",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Not Found",
                                       "status": 404,
                                       "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],
@@ -121,12 +125,13 @@ public interface TransactionResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",

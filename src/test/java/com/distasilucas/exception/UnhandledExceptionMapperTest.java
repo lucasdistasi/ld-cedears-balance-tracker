@@ -11,6 +11,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.net.URI;
 import java.util.List;
 
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.when;
@@ -37,6 +39,8 @@ class UnhandledExceptionMapperTest {
         try (var response = unhandledExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals(UNEXPECTED_ERROR, errorResponse.title());
             assertEquals(500, errorResponse.status());
             assertEquals(UNEXPECTED_ERROR, errorResponse.detail());
@@ -55,6 +59,8 @@ class UnhandledExceptionMapperTest {
         try (var response = unhandledExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals(UNEXPECTED_ERROR, errorResponse.title());
             assertEquals(500, errorResponse.status());
             assertEquals(UNEXPECTED_ERROR, errorResponse.detail());
@@ -74,6 +80,8 @@ class UnhandledExceptionMapperTest {
         try (var response = unhandledExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals(UNEXPECTED_ERROR, errorResponse.title());
             assertEquals(500, response.getStatus());
             assertEquals(UNEXPECTED_ERROR, errorResponse.detail());
@@ -92,6 +100,8 @@ class UnhandledExceptionMapperTest {
         try (var response = unhandledExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals(UNEXPECTED_ERROR, errorResponse.title());
             assertEquals(500, response.getStatus());
             assertEquals(UNEXPECTED_ERROR, errorResponse.detail());

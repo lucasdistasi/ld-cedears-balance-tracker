@@ -10,6 +10,9 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Collections;
 
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
+
 @Slf4j
 @Provider
 public class UnhandledExceptionMapper implements ExceptionMapper<Throwable> {
@@ -24,9 +27,17 @@ public class UnhandledExceptionMapper implements ExceptionMapper<Throwable> {
         log.error("An unhandled exception has occurred", ex);
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
         var errors = Collections.singletonList("Unknown error");
-        var errorResponse = new ErrorResponse("Unexpected error", INTERNAL_SERVER_ERROR, "Unexpected error", errors, path);
+        var errorResponse = new ErrorResponse(
+                DEFAULT_PROBLEM_TYPE,
+                "Unexpected error",
+                INTERNAL_SERVER_ERROR,
+                "Unexpected error",
+                path,
+                errors
+        );
 
         return Response.status(INTERNAL_SERVER_ERROR)
+                .type(PROBLEM_DETAILS_MEDIA_TYPE)
                 .entity(errorResponse)
                 .build();
     }

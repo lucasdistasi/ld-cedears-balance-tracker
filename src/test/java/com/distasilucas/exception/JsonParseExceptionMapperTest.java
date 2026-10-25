@@ -12,6 +12,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.net.URI;
 import java.util.List;
 
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.when;
@@ -21,7 +23,7 @@ class JsonParseExceptionMapperTest {
 
     @Mock
     private UriInfo uriInfo;
-    
+
     @InjectMocks
     private JsonParseExceptionMapper jsonParseExceptionMapper;
 
@@ -34,6 +36,8 @@ class JsonParseExceptionMapperTest {
         try (var response = jsonParseExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Malformed JSON request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals("The request body could not be parsed as valid JSON", errorResponse.detail());
@@ -53,6 +57,8 @@ class JsonParseExceptionMapperTest {
         try (var response = jsonParseExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Malformed JSON request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals("The request body could not be parsed as valid JSON", errorResponse.detail());

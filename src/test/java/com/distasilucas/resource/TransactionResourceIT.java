@@ -27,6 +27,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static com.distasilucas.service.TestUtils.cedear;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -166,6 +167,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -188,6 +190,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -205,6 +209,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -225,6 +230,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -242,6 +249,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -262,6 +270,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -282,6 +292,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -302,6 +313,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -320,6 +333,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """, invalidQuantity);
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -340,6 +354,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -357,6 +373,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -377,6 +394,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -394,6 +413,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "The request could not be processed due to invalid data",
@@ -414,6 +434,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -431,6 +453,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -451,6 +474,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -471,6 +496,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -491,6 +517,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -511,6 +539,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -531,6 +560,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -551,6 +582,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "One or more fields could not be deserialized due to invalid format or type",
@@ -571,6 +603,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -591,6 +625,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -611,6 +646,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -632,6 +669,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """, invalidSubtotal);
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -653,6 +691,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -675,6 +715,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """, invalidTax);
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -695,6 +736,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -715,6 +758,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -735,6 +779,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -754,6 +800,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -774,6 +821,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -794,6 +843,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "One or more fields could not be deserialized due to invalid format or type",
@@ -814,6 +864,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -834,6 +886,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -854,6 +907,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -875,6 +930,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """.replace("futureDate", futureDate.toString());
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -895,6 +951,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -913,6 +971,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 """.replace("futureDate", futureDate.toString());
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
@@ -940,6 +999,8 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 }

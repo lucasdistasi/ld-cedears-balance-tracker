@@ -13,6 +13,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.net.URI;
 import java.util.List;
 
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.when;
@@ -37,6 +39,8 @@ class OptimisticLockExceptionMapperTest {
         try (var result = optimisticLockExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Conflict", errorResponse.title());
             assertEquals(409, errorResponse.status());
             assertEquals("The resource was modified by another transaction. Please retry.", errorResponse.detail());
@@ -57,6 +61,8 @@ class OptimisticLockExceptionMapperTest {
         try (var result = optimisticLockExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) result.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Conflict", errorResponse.title());
             assertEquals(409, errorResponse.status());
             assertEquals("unknown", errorResponse.instance());
@@ -69,8 +75,12 @@ class OptimisticLockExceptionMapperTest {
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
-        var result = optimisticLockExceptionMapper.toResponse(exception);
+        try (var result = optimisticLockExceptionMapper.toResponse(exception)) {
+            var errorResponse = (ErrorResponse) result.getEntity();
 
-        assertEquals(Response.Status.CONFLICT.getStatusCode(), result.getStatus());
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, result.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
+            assertEquals(Response.Status.CONFLICT.getStatusCode(), result.getStatus());
+        }
     }
 }
