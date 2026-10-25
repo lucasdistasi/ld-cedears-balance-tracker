@@ -16,6 +16,8 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.when;
@@ -50,6 +52,8 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(EXPECTED_DETAIL, errorResponse.detail());
@@ -77,6 +81,8 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(EXPECTED_DETAIL, errorResponse.detail());
@@ -103,6 +109,8 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(EXPECTED_DETAIL, errorResponse.detail());
@@ -129,6 +137,8 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(EXPECTED_DETAIL, errorResponse.detail());
@@ -153,6 +163,8 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(EXPECTED_DETAIL, errorResponse.detail());
@@ -177,6 +189,8 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(EXPECTED_DETAIL, errorResponse.detail());
@@ -204,6 +218,8 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(EXPECTED_DETAIL, errorResponse.detail());
@@ -233,6 +249,8 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(EXPECTED_DETAIL, errorResponse.detail());
@@ -260,6 +278,8 @@ class InvalidFormatExceptionMapperTest {
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Invalid data", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertEquals(EXPECTED_DETAIL, errorResponse.detail());

@@ -52,12 +52,13 @@ public interface BrokerResourceAPI {
             responseCode = "400",
             description = "Bad Request",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Invalid UUID",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Invalid data",
                                       "status": 400,
                                       "detail": "Validation failed for request body, request parameters or path variables",
@@ -72,12 +73,13 @@ public interface BrokerResourceAPI {
             responseCode = "404",
             description = "Broker not found",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Broker not found",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Not Found",
                                       "status": 404,
                                       "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],
@@ -91,12 +93,13 @@ public interface BrokerResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",
@@ -189,12 +192,13 @@ public interface BrokerResourceAPI {
             responseCode = "400",
             description = "Invalid request — validation failed",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Validation error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Invalid data",
                                       "status": 400,
                                       "detail": "Validation failed for request body, request parameters or path variables",
@@ -209,12 +213,13 @@ public interface BrokerResourceAPI {
             responseCode = "409",
             description = "Broker name already exists",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Conflict",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Conflict",
                                       "status": 409,
                                       "errors": ["Broker with name Balanz already exists"],
@@ -228,12 +233,13 @@ public interface BrokerResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",
@@ -269,12 +275,13 @@ public interface BrokerResourceAPI {
             responseCode = "400",
             description = "Invalid request — validation failed",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Validation error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Invalid data",
                                       "status": 400,
                                       "detail": "Validation failed for request body, request parameters or path variables",
@@ -289,12 +296,13 @@ public interface BrokerResourceAPI {
             responseCode = "404",
             description = "Broker not found",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Broker not found",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Not Found",
                                       "status": 404,
                                       "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],
@@ -308,13 +316,14 @@ public interface BrokerResourceAPI {
             responseCode = "409",
             description = "Conflict — broker name already exists, or broker has associated cedears",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = {
                             @ExampleObject(
                                     name = "Name already exists",
                                     value = """
                                             {
+                                              "type": "about:blank",
                                               "title": "Conflict",
                                               "status": 409,
                                               "errors": ["Broker with name Balanz already exists"],
@@ -326,6 +335,7 @@ public interface BrokerResourceAPI {
                                     name = "Has associated cedears",
                                     value = """
                                             {
+                                              "type": "about:blank",
                                               "title": "Conflict",
                                               "status": 409,
                                               "detail": "Broker has associated cedears",
@@ -341,12 +351,13 @@ public interface BrokerResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",
@@ -380,12 +391,13 @@ public interface BrokerResourceAPI {
             responseCode = "400",
             description = "Bad Request",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Invalid UUID",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Invalid data",
                                       "status": 400,
                                       "detail": "Validation failed for request body, request parameters or path variables",
@@ -400,12 +412,13 @@ public interface BrokerResourceAPI {
             responseCode = "409",
             description = "Broker has associated cedears and cannot be deleted",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Conflict",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Conflict",
                                       "status": 409,
                                       "detail": "Broker has associated cedears",
@@ -420,12 +433,13 @@ public interface BrokerResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",

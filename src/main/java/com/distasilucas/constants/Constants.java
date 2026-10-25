@@ -27,4 +27,7 @@ public class Constants {
     public static final String INSIGHTS_CEDEARS_CHANGE_CACHE = "insights-cedears-change-cache";
 
     public static final String CONSTRAINT_VIOLATION_DETAIL = "Validation failed for request body, request parameters or path variables";
+
+    public static final String DEFAULT_PROBLEM_TYPE = "about:blank";
+    public static final String PROBLEM_DETAILS_MEDIA_TYPE = "application/problem+json";
 }

@@ -11,6 +11,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.when;
@@ -32,6 +34,8 @@ class NotFoundExceptionMapperTest {
         try (var response = mapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Resource not found", errorResponse.title());
             assertEquals(404, errorResponse.status());
             assertEquals("The requested resource could not be found", errorResponse.detail());
@@ -51,6 +55,8 @@ class NotFoundExceptionMapperTest {
         try (var response = mapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Resource not found", errorResponse.title());
             assertEquals(404, errorResponse.status());
             assertEquals("The requested resource could not be found", errorResponse.detail());
@@ -60,4 +66,3 @@ class NotFoundExceptionMapperTest {
         }
     }
 }
-

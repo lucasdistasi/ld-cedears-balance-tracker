@@ -94,12 +94,13 @@ public interface InsightsResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",
@@ -174,12 +175,13 @@ public interface InsightsResourceAPI {
             responseCode = "404",
             description = "No prices found for owned cedears",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Not found",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Not Found",
                                       "status": 404,
                                       "errors": ["No prices found for provided tickers"],
@@ -193,12 +195,13 @@ public interface InsightsResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",
@@ -249,12 +252,13 @@ public interface InsightsResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",
@@ -309,12 +313,13 @@ public interface InsightsResourceAPI {
             responseCode = "400",
             description = "Invalid currency value",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Bad request",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Bad Request",
                                       "status": 400,
                                       "detail": "Invalid request parameter",
@@ -329,12 +334,13 @@ public interface InsightsResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",
@@ -406,12 +412,13 @@ public interface InsightsResourceAPI {
             responseCode = "404",
             description = "Cedear not found for the given ticker",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Not found",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Not Found",
                                       "status": 404,
                                       "errors": ["Cedear 'XYZ' not found"],
@@ -425,12 +432,13 @@ public interface InsightsResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",
@@ -504,12 +512,13 @@ public interface InsightsResourceAPI {
             responseCode = "400",
             description = "Invalid dateRange value",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Bad request",
                             value = """
                                 {
+                                  "type": "about:blank",
                                   "title": "Bad Request",
                                   "status": 400,
                                   "detail": "Invalid request parameter",
@@ -524,12 +533,13 @@ public interface InsightsResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                 {
+                                  "type": "about:blank",
                                   "title": "Unexpected error",
                                   "status": 500,
                                   "detail": "Unexpected error",
@@ -579,12 +589,13 @@ public interface InsightsResourceAPI {
             responseCode = "400",
             description = "Invalid currency value",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Bad request",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Bad Request",
                                       "status": 400,
                                       "detail": "Invalid request parameter",
@@ -599,12 +610,13 @@ public interface InsightsResourceAPI {
             responseCode = "500",
             description = "Unexpected error",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Unexpected error",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Unexpected error",
                                       "status": 500,
                                       "detail": "Unexpected error",
@@ -674,12 +686,13 @@ public interface InsightsResourceAPI {
             responseCode = "400",
             description = "Invalid broker ID",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Invalid broker ID",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Bad Request",
                                       "status": 400,
                                       "detail": "Validation failed for request body, request parameters or path variables",
@@ -694,12 +707,13 @@ public interface InsightsResourceAPI {
             responseCode = "404",
             description = "Broker not found",
             content = @Content(
-                    mediaType = "application/json",
+                    mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(
                             name = "Broker not found",
                             value = """
                                     {
+                                      "type": "about:blank",
                                       "title": "Not Found",
                                       "status": 404,
                                       "errors": ["Broker with id 'd290f1ee-6c54-4b01-90e6-d701748f0851' not found"],

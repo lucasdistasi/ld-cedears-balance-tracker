@@ -11,6 +11,9 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Collections;
 
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
+
 @Slf4j
 @Provider
 public class OptimisticLockExceptionMapper implements ExceptionMapper<OptimisticLockException> {
@@ -24,14 +27,16 @@ public class OptimisticLockExceptionMapper implements ExceptionMapper<Optimistic
 
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
         var errorResponse = new ErrorResponse(
+                DEFAULT_PROBLEM_TYPE,
                 Response.Status.CONFLICT.getReasonPhrase(),
                 Response.Status.CONFLICT.getStatusCode(),
                 "The resource was modified by another transaction. Please retry.",
-                Collections.singletonList("Concurrent modification detected"),
-                path
+                path,
+                Collections.singletonList("Concurrent modification detected")
         );
 
         return Response.status(Response.Status.CONFLICT)
+                .type(PROBLEM_DETAILS_MEDIA_TYPE)
                 .entity(errorResponse)
                 .build();
     }

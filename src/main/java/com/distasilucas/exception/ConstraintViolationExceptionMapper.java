@@ -13,6 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.Comparator;
 
 import static com.distasilucas.constants.Constants.CONSTRAINT_VIOLATION_DETAIL;
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 
 @Slf4j
 @Provider
@@ -32,9 +34,17 @@ public class ConstraintViolationExceptionMapper implements ExceptionMapper<Const
                         .thenComparing(ConstraintViolation::getMessage))
                 .map(ConstraintViolation::getMessage)
                 .toList();
-        var errorResponse = new ErrorResponse("Invalid data", 400, CONSTRAINT_VIOLATION_DETAIL, errors, path);
+        var errorResponse = new ErrorResponse(
+                DEFAULT_PROBLEM_TYPE,
+                "Invalid data",
+                400,
+                CONSTRAINT_VIOLATION_DETAIL,
+                path,
+                errors
+        );
 
         return Response.status(Response.Status.BAD_REQUEST)
+                .type(PROBLEM_DETAILS_MEDIA_TYPE)
                 .entity(errorResponse)
                 .build();
     }

@@ -12,6 +12,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.net.URI;
 import java.util.List;
 
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -38,6 +40,8 @@ class ApiExceptionMapperTest {
         try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
@@ -58,6 +62,8 @@ class ApiExceptionMapperTest {
         try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
@@ -76,6 +82,8 @@ class ApiExceptionMapperTest {
         try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
@@ -94,6 +102,8 @@ class ApiExceptionMapperTest {
         try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Bad Request", errorResponse.title());
             assertEquals(400, errorResponse.status());
             assertNull(errorResponse.detail());
@@ -112,6 +122,8 @@ class ApiExceptionMapperTest {
         try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Internal Server Error", errorResponse.title());
             assertEquals(500, errorResponse.status());
             assertNull(errorResponse.detail());
@@ -130,6 +142,8 @@ class ApiExceptionMapperTest {
         try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("Bad Gateway", errorResponse.title());
             assertEquals(502, errorResponse.status());
             assertNull(errorResponse.detail());
@@ -148,6 +162,8 @@ class ApiExceptionMapperTest {
         try (var response = apiExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
+            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
+            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
             assertEquals("UNKNOWN", errorResponse.title());
             assertEquals(599, errorResponse.status());
             assertEquals(List.of("Unknown status"), errorResponse.errors());

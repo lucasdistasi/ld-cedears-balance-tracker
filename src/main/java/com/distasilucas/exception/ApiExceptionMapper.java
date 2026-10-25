@@ -7,8 +7,12 @@ import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Collections;
+
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 
 @Slf4j
 @Provider
@@ -28,13 +32,28 @@ public class ApiExceptionMapper implements ExceptionMapper<ApiException> {
         }
 
         var statusCode = status != null ? status.getStatusCode() : exception.getStatusCode();
-        var reasonPhrase = status != null ? status.getReasonPhrase() : "UNKNOWN";
-        var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
-        var message = exception.getMessage() != null && !exception.getMessage().isBlank() ? exception.getMessage() : "Unknown error";
-        var errorResponse = new ErrorResponse(reasonPhrase, statusCode, exception.getDetail(), Collections.singletonList(message), path);
+        var errorResponse = getErrorResponse(exception, status, statusCode);
 
         return Response.status(statusCode)
+                .type(PROBLEM_DETAILS_MEDIA_TYPE)
                 .entity(errorResponse)
                 .build();
+    }
+
+    private ErrorResponse getErrorResponse(ApiException exception, Response.Status status, int statusCode) {
+        var reasonPhrase = status != null ? status.getReasonPhrase() : "UNKNOWN";
+        var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
+        var message = exception.getMessage() != null && !exception.getMessage().isBlank() ?
+                exception.getMessage() :
+                "Unknown error";
+
+        return new ErrorResponse(
+                DEFAULT_PROBLEM_TYPE,
+                reasonPhrase,
+                statusCode,
+                exception.getDetail(),
+                path,
+                Collections.singletonList(message)
+        );
     }
 }

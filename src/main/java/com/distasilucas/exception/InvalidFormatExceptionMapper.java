@@ -3,7 +3,6 @@ package com.distasilucas.exception;
 import com.distasilucas.model.response.ErrorResponse;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import jakarta.ws.rs.core.Context;
-import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
@@ -13,6 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
+import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 
 @Slf4j
 @Provider
@@ -51,15 +53,16 @@ public class InvalidFormatExceptionMapper implements ExceptionMapper<InvalidForm
         }
 
         var errorResponse = new ErrorResponse(
+            DEFAULT_PROBLEM_TYPE,
             "Invalid data",
             Response.Status.BAD_REQUEST.getStatusCode(),
             "One or more fields could not be deserialized due to invalid format or type",
-            errors,
-            path
+            path,
+            errors
         );
 
         return Response.status(Response.Status.BAD_REQUEST)
-                .type(MediaType.APPLICATION_JSON)
+                .type(PROBLEM_DETAILS_MEDIA_TYPE)
                 .entity(errorResponse)
                 .build();
     }

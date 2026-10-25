@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static com.distasilucas.constants.Constants.CONSTRAINT_VIOLATION_DETAIL;
+import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -81,6 +82,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
         var nonExistentId = "00000000-0000-4000-8000-000000000099";
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Not Found",
                   "status": 404,
                   "errors": [
@@ -98,6 +100,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(404, getResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
@@ -105,6 +109,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     void shouldReturnBadRequestWhenFindingBrokerByInvalidUuid() throws Exception {
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "%s",
@@ -123,6 +128,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, getResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
@@ -237,6 +244,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "%s",
@@ -258,6 +266,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -271,6 +281,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 """.replace("placeholder", name);
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "%s",
@@ -291,6 +302,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -303,6 +316,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Conflict",
                   "status": 409,
                   "errors": [
@@ -330,6 +344,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(409, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -387,6 +403,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Not Found",
                   "status": 404,
                   "errors": [
@@ -406,6 +423,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(404, putResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, putResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(putResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
     }
 
@@ -418,6 +437,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 """;
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "%s",
@@ -438,6 +458,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, putResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, putResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(putResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
     }
 
@@ -470,6 +492,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
         var balanzId = objectMapper.readTree(balanzPostResponse.asString()).get("id").asText();
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Conflict",
                   "status": 409,
                   "errors": [
@@ -494,6 +517,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(409, putResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, putResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(putResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
     }
 
@@ -532,6 +557,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     void shouldReturnBadRequestWhenDeletingBrokerWithInvalidUuid() throws Exception {
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Invalid data",
                   "status": 400,
                   "detail": "%s",
@@ -550,6 +576,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(400, deleteResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, deleteResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(deleteResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(deleteResponse.asString()));
     }
 
@@ -577,6 +605,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
 
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Conflict",
                   "status": 409,
                   "detail": "Broker has associated cedears",
@@ -596,6 +625,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(201, postResponse.statusCode());
         assertEquals(409, deleteResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, deleteResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(deleteResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(deleteResponse.asString()));
     }
 
@@ -623,6 +654,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
 
         var expectedJson = """
                 {
+                  "type": "about:blank",
                   "title": "Conflict",
                   "status": 409,
                   "detail": "Broker has associated cedears",
@@ -648,6 +680,8 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(201, postResponse.statusCode());
         assertEquals(409, putResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, putResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(putResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
     }
 }
