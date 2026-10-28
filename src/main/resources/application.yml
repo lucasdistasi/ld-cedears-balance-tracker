@@ -74,6 +74,10 @@ quarkus:
       url: "http://localhost:8054"
       connect-timeout: 5000
       read-timeout: 5000
+    transaction-service-client:
+      url: "http://localhost:8056"
+      connect-timeout: 5000
+      read-timeout: 5000
     ars-dollar-service-client:
       url: "http://localhost:3000"
       connect-timeout: 5000
