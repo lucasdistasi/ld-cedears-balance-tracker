@@ -1,0 +1,164 @@
+package com.distasilucas.service.external;
+
+import com.distasilucas.client.TransactionServiceApiClient;
+import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.external.AveragePriceResponse;
+import com.distasilucas.model.external.CedearCurrentPriceRequest;
+import com.distasilucas.model.external.HistoricalAverageBuySellPriceResponse;
+import com.distasilucas.model.external.HistoricalCedearSummaryResponse;
+import com.distasilucas.model.external.HistoricalPnlResponse;
+import com.distasilucas.model.external.PnlByCurrency;
+import jakarta.ws.rs.ProcessingException;
+import jakarta.ws.rs.core.Response;
+import org.jboss.resteasy.reactive.ClientWebApplicationException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class TransactionServiceClientTest {
+
+    private static final Map<String, CedearCurrentPriceRequest> CURRENT_PRICES = Map.of(
+            "SPY", new CedearCurrentPriceRequest(new BigDecimal("50000"), new BigDecimal("34.23"))
+    );
+    private static final Map<String, HistoricalCedearSummaryResponse> HISTORICAL_SUMMARIES = Map.of(
+            "SPY", new HistoricalCedearSummaryResponse(
+                    new HistoricalAverageBuySellPriceResponse(
+                            new AveragePriceResponse("45000", "30.50"),
+                            new AveragePriceResponse("48000", "32.50")
+                    ),
+                    new HistoricalPnlResponse(
+                            new PnlByCurrency("3000", "6.67", "5000", "11.11"),
+                            new PnlByCurrency("2", "6.56", "3.73", "12.23")
+                    )
+            )
+    );
+
+    @Mock
+    private TransactionServiceApiClient transactionServiceApiClientMock;
+
+    private TransactionServiceClient transactionServiceClient;
+
+    @BeforeEach
+    void setup() {
+        transactionServiceClient = new TransactionServiceClient(transactionServiceApiClientMock);
+    }
+
+    @Test
+    void shouldReturnEmptyMapWhenCurrentPricesAreNull() {
+        var result = transactionServiceClient.retrieveHistoricalSummary(null);
+
+        assertEquals(Map.of(), result);
+        verifyNoInteractions(transactionServiceApiClientMock);
+    }
+
+    @Test
+    void shouldReturnEmptyMapWhenCurrentPricesAreEmpty() {
+        var result = transactionServiceClient.retrieveHistoricalSummary(Map.of());
+
+        assertEquals(Map.of(), result);
+        verifyNoInteractions(transactionServiceApiClientMock);
+    }
+
+    @Test
+    void shouldReturnHistoricalSummaries() {
+        when(transactionServiceApiClientMock.retrieveHistoricalSummary(CURRENT_PRICES))
+                .thenReturn(HISTORICAL_SUMMARIES);
+
+        var result = transactionServiceClient.retrieveHistoricalSummary(CURRENT_PRICES);
+
+        assertEquals(HISTORICAL_SUMMARIES, result);
+        verify(transactionServiceApiClientMock).retrieveHistoricalSummary(CURRENT_PRICES);
+    }
+
+    @Test
+    void shouldReturnNullWhenDownstreamHasNoContent() {
+        when(transactionServiceApiClientMock.retrieveHistoricalSummary(CURRENT_PRICES)).thenReturn(null);
+
+        var result = transactionServiceClient.retrieveHistoricalSummary(CURRENT_PRICES);
+
+        assertNull(result);
+        verify(transactionServiceApiClientMock).retrieveHistoricalSummary(CURRENT_PRICES);
+    }
+
+    @Test
+    void shouldPreserveClientErrorStatus() {
+        var clientException = new ClientWebApplicationException(Response.status(400).build());
+        when(transactionServiceApiClientMock.retrieveHistoricalSummary(CURRENT_PRICES)).thenThrow(clientException);
+
+        var exception = assertThrows(ApiException.class,
+                () -> transactionServiceClient.retrieveHistoricalSummary(CURRENT_PRICES));
+
+        assertEquals("Unable to retrieve historical CEDEAR summaries", exception.getMessage());
+        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
+        verify(transactionServiceApiClientMock).retrieveHistoricalSummary(CURRENT_PRICES);
+    }
+
+    @Test
+    void shouldMapDownstreamServerErrorToBadGateway() {
+        var clientException = new ClientWebApplicationException(Response.status(500).build());
+        when(transactionServiceApiClientMock.retrieveHistoricalSummary(CURRENT_PRICES)).thenThrow(clientException);
+
+        var exception = assertThrows(ApiException.class,
+                () -> transactionServiceClient.retrieveHistoricalSummary(CURRENT_PRICES));
+
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
+        verify(transactionServiceApiClientMock).retrieveHistoricalSummary(CURRENT_PRICES);
+    }
+
+    @Test
+    void shouldMapUnknownDownstreamStatusToInternalServerError() {
+        var clientException = new ClientWebApplicationException(Response.status(599).build());
+        when(transactionServiceApiClientMock.retrieveHistoricalSummary(CURRENT_PRICES)).thenThrow(clientException);
+
+        var exception = assertThrows(ApiException.class,
+                () -> transactionServiceClient.retrieveHistoricalSummary(CURRENT_PRICES));
+
+        assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(ClientWebApplicationException.class, exception.getCause());
+        verify(transactionServiceApiClientMock).retrieveHistoricalSummary(CURRENT_PRICES);
+    }
+
+    @Test
+    void shouldMapProcessingExceptionToBadGateway() {
+        var processingException = new ProcessingException("Connection refused");
+        when(transactionServiceApiClientMock.retrieveHistoricalSummary(CURRENT_PRICES)).thenThrow(processingException);
+
+        var exception = assertThrows(ApiException.class,
+                () -> transactionServiceClient.retrieveHistoricalSummary(CURRENT_PRICES));
+
+        assertEquals("Unable to retrieve historical CEDEAR summaries", exception.getMessage());
+        assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(ProcessingException.class, exception.getCause());
+        verify(transactionServiceApiClientMock).retrieveHistoricalSummary(CURRENT_PRICES);
+    }
+
+    @Test
+    void shouldMapUnexpectedExceptionToInternalServerError() {
+        var unexpectedException = new IllegalStateException("Unexpected failure");
+        when(transactionServiceApiClientMock.retrieveHistoricalSummary(CURRENT_PRICES)).thenThrow(unexpectedException);
+
+        var exception = assertThrows(ApiException.class,
+                () -> transactionServiceClient.retrieveHistoricalSummary(CURRENT_PRICES));
+
+        assertEquals("Unable to retrieve historical CEDEAR summaries", exception.getMessage());
+        assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), exception.getStatusCode());
+        assertInstanceOf(IllegalStateException.class, exception.getCause());
+        verify(transactionServiceApiClientMock).retrieveHistoricalSummary(CURRENT_PRICES);
+    }
+}
