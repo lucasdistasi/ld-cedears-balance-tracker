@@ -15,6 +15,8 @@ import org.jboss.resteasy.reactive.ClientWebApplicationException;
 import java.util.Collections;
 import java.util.Map;
 
+import static com.distasilucas.constants.Constants.TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE;
+
 @Slf4j
 @ApplicationScoped
 public class TransactionServiceClient {
@@ -52,11 +54,19 @@ public class TransactionServiceClient {
             var status = Response.Status.fromStatusCode(statusCode);
             var resolvedStatus = resolveStatus(status);
 
-            throw new ApiException("Unable to retrieve historical CEDEAR summaries", resolvedStatus, ex);
+            throw new ApiException(TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE, resolvedStatus, ex);
         } catch (ProcessingException ex) {
-            throw new ApiException("Unable to retrieve historical CEDEAR summaries", Response.Status.BAD_GATEWAY, ex);
+            throw new ApiException(
+                    TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE,
+                    Response.Status.BAD_GATEWAY,
+                    ex
+            );
         } catch (Exception ex) {
-            throw new ApiException("Unable to retrieve historical CEDEAR summaries", Response.Status.INTERNAL_SERVER_ERROR, ex);
+            throw new ApiException(
+                    TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE,
+                    Response.Status.INTERNAL_SERVER_ERROR,
+                    ex
+            );
         }
     }
 
