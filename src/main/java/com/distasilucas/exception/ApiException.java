@@ -30,4 +30,8 @@ public class ApiException extends RuntimeException {
         this.detail = null;
         this.title = statusCode.getReasonPhrase();
     }
+
+    public ApiException(String message, Throwable cause) {
+        this(message, Response.Status.INTERNAL_SERVER_ERROR, cause);
+    }
 }

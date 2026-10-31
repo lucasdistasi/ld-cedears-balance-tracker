@@ -87,8 +87,7 @@ class TransactionServiceClientTest {
 
     @Test
     void shouldReturnHistoricalSummaries() {
-        when(transactionServiceApiClientMock.retrieveHistoricalSummary(CURRENT_PRICES))
-                .thenReturn(HISTORICAL_SUMMARIES);
+        when(transactionServiceApiClientMock.retrieveHistoricalSummary(CURRENT_PRICES)).thenReturn(HISTORICAL_SUMMARIES);
 
         var result = transactionServiceClient.retrieveHistoricalSummary(CURRENT_PRICES);
 

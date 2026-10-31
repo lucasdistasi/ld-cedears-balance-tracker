@@ -62,11 +62,7 @@ public class TransactionServiceClient {
                     ex
             );
         } catch (Exception ex) {
-            throw new ApiException(
-                    TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE,
-                    Response.Status.INTERNAL_SERVER_ERROR,
-                    ex
-            );
+            throw new ApiException(TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE, ex);
         }
     }
 
