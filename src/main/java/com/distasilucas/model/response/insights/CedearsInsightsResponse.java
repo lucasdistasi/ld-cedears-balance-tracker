@@ -7,6 +7,7 @@ public record CedearsInsightsResponse(
         Balance balance,
         CurrentPrice currentPrice,
         PercentageChange lastDayPercentageChange,
-        Long ratio
+        Long ratio,
+        CedearHistoricalSummary historicalSummary
 ) {
 }
