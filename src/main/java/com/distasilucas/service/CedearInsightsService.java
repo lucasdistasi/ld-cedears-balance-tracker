@@ -3,17 +3,27 @@ package com.distasilucas.service;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.Currency;
+import com.distasilucas.model.external.AveragePriceResponse;
 import com.distasilucas.model.external.CedearClientResponse;
+import com.distasilucas.model.external.CedearCurrentPriceRequest;
 import com.distasilucas.model.external.CedearTopGainerResponse;
+import com.distasilucas.model.external.HistoricalCedearSummaryResponse;
+import com.distasilucas.model.external.PnlByCurrency;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerHolding;
 import com.distasilucas.model.response.insights.CedearChangeResponse;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
+import com.distasilucas.model.response.insights.CedearHistoricalSummary;
 import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
+import com.distasilucas.model.response.insights.HistoricalAverageBuySellPrice;
+import com.distasilucas.model.response.insights.HistoricalAveragePrice;
+import com.distasilucas.model.response.insights.HistoricalPnl;
+import com.distasilucas.model.response.insights.HistoricalPnlByCurrency;
 import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.service.external.CedearsServiceClient;
+import com.distasilucas.service.external.TransactionServiceClient;
 
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -25,11 +35,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -38,6 +51,7 @@ import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_CEDEARS_CHANGE_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_CEDEAR_DETAILS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_GAINER_CACHE;
+import static com.distasilucas.constants.Constants.TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE;
 
 @Slf4j
 @ApplicationScoped
@@ -46,16 +60,19 @@ public class CedearInsightsService {
     private final CedearService cedearService;
     private final CedearsServiceClient cedearsServiceClient;
     private final PortfolioValuationService portfolioValuationService;
+    private final TransactionServiceClient transactionServiceClient;
 
     @Inject
     public CedearInsightsService(
             CedearService cedearService,
             CedearsServiceClient cedearsServiceClient,
-            PortfolioValuationService portfolioValuationService
+            PortfolioValuationService portfolioValuationService,
+            TransactionServiceClient transactionServiceClient
     ) {
         this.cedearService = cedearService;
         this.cedearsServiceClient = cedearsServiceClient;
         this.portfolioValuationService = portfolioValuationService;
+        this.transactionServiceClient = transactionServiceClient;
     }
 
     @CacheResult(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)
@@ -74,11 +91,20 @@ public class CedearInsightsService {
         var cedearsMap = cedearsServiceClient.findAllByTickers(ownedCedearsIds)
                 .stream()
                 .collect(Collectors.toMap(CedearClientResponse::ticker, Function.identity()));
+        logTickerMapMismatch(ownedCedearsIds, cedearsMap.keySet());
+
+        var historicalSummaries = retrieveHistoricalSummaries(ownedCedearsIds, cedearsMap);
         var totalBalance = portfolioValuationService.calculateTotalBalances(cedears, cedearsMap);
         var totalBalanceForCurrency = currency == Currency.ARS ? totalBalance.getKey() : totalBalance.getValue();
 
         return cedears.stream()
-                .map(ownedCedear -> buildCedearsInsightsResponse(ownedCedear, cedearsMap, currency, totalBalanceForCurrency))
+                .map(ownedCedear -> buildCedearsInsightsResponse(
+                        ownedCedear,
+                        cedearsMap,
+                        historicalSummaries,
+                        currency,
+                        totalBalanceForCurrency
+                ))
                 .filter(Objects::nonNull)
                 .sorted(Comparator.comparing(
                         (CedearsInsightsResponse response) -> {
@@ -211,6 +237,7 @@ public class CedearInsightsService {
     private CedearsInsightsResponse buildCedearsInsightsResponse(
             CedearEntity ownedCedear,
             Map<String, CedearClientResponse> cedearsMap,
+            Map<String, HistoricalCedearSummaryResponse> historicalSummaries,
             Currency currency,
             BigDecimal totalBalance
     ) {
@@ -249,7 +276,87 @@ public class CedearInsightsService {
                 new Balance(cedearArsBalance, cedearUsdBalance),
                 new CurrentPrice(ars, usd),
                 new PercentageChange(lastDayChangeArs, lastDayChangeUsd),
-                cedear.ratio()
+                cedear.ratio(),
+                mapHistoricalSummary(historicalSummaries.get(ownedCedear.getTicker()))
+        );
+    }
+
+    private Map<String, HistoricalCedearSummaryResponse> retrieveHistoricalSummaries(
+            Set<String> ownedCedearsIds,
+            Map<String, CedearClientResponse> cedearsMap
+    ) {
+        var currentPricesByTicker = new HashMap<String, CedearCurrentPriceRequest>();
+
+        ownedCedearsIds.stream()
+                .filter(cedearsMap::containsKey)
+                .forEach(ticker -> {
+                    var price = cedearsMap.get(ticker).price();
+                    currentPricesByTicker.put(ticker, new CedearCurrentPriceRequest(
+                            price != null && price.ars() != null ? new BigDecimal(price.ars()) : null,
+                            price != null && price.usd() != null ? new BigDecimal(price.usd()) : null
+                    ));
+                });
+
+        if (currentPricesByTicker.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        try {
+            var summaries = transactionServiceClient.retrieveHistoricalSummary(currentPricesByTicker);
+            return summaries != null ? summaries : Collections.emptyMap();
+        } catch (ApiException ex) {
+            log.warn("{}; returning insights without historical summaries",
+                    TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE, ex);
+            return Collections.emptyMap();
+        }
+    }
+
+    private void logTickerMapMismatch(Set<String> ownedCedearsIds, Set<String> cedearMapTickers) {
+        var missingTickers = new HashSet<>(ownedCedearsIds);
+        missingTickers.removeAll(cedearMapTickers);
+
+        var unexpectedTickers = new HashSet<>(cedearMapTickers);
+        unexpectedTickers.removeAll(ownedCedearsIds);
+
+        if (!missingTickers.isEmpty() || !unexpectedTickers.isEmpty()) {
+            log.warn(
+                    "CEDEAR ticker mismatch: missing owned tickers from price response {}, unexpected tickers {}",
+                    missingTickers,
+                    unexpectedTickers
+            );
+        }
+    }
+
+    private CedearHistoricalSummary mapHistoricalSummary(HistoricalCedearSummaryResponse summary) {
+        if (summary == null) {
+            return null;
+        }
+
+        var averageBuySellPrice = summary.averageBuySellPrice();
+        var historicalPnl = summary.historicalPnl();
+
+        return new CedearHistoricalSummary(
+                averageBuySellPrice == null ? null : new HistoricalAverageBuySellPrice(
+                        mapAveragePrice(averageBuySellPrice.averageBuyPrice()),
+                        mapAveragePrice(averageBuySellPrice.averageSellPrice())
+                ),
+                historicalPnl == null ? null : new HistoricalPnl(
+                        mapPnlByCurrency(historicalPnl.ars()),
+                        mapPnlByCurrency(historicalPnl.usd())
+                )
+        );
+    }
+
+    private HistoricalAveragePrice mapAveragePrice(AveragePriceResponse averagePrice) {
+        return averagePrice == null ? null : new HistoricalAveragePrice(averagePrice.ars(), averagePrice.usd());
+    }
+
+    private HistoricalPnlByCurrency mapPnlByCurrency(PnlByCurrency pnlByCurrency) {
+        return pnlByCurrency == null ? null : new HistoricalPnlByCurrency(
+                pnlByCurrency.realizedNet(),
+                pnlByCurrency.realizedPct(),
+                pnlByCurrency.unrealizedNet(),
+                pnlByCurrency.unrealizedPct()
         );
     }
 

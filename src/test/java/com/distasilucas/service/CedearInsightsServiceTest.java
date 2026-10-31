@@ -4,20 +4,33 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.model.Currency;
+import com.distasilucas.model.external.AveragePriceResponse;
 import com.distasilucas.model.external.CedearClientResponse;
+import com.distasilucas.model.external.CedearCurrentPriceRequest;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
+import com.distasilucas.model.external.HistoricalAverageBuySellPriceResponse;
+import com.distasilucas.model.external.HistoricalCedearSummaryResponse;
+import com.distasilucas.model.external.HistoricalPnlResponse;
 import com.distasilucas.model.external.LastDayChange;
+import com.distasilucas.model.external.PnlByCurrency;
 import com.distasilucas.model.external.Price;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerHolding;
 import com.distasilucas.model.response.insights.CedearChangeResponse;
+import com.distasilucas.model.response.insights.CedearHistoricalSummary;
 import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.CurrentPrice;
+import com.distasilucas.model.response.insights.HistoricalAverageBuySellPrice;
+import com.distasilucas.model.response.insights.HistoricalAveragePrice;
+import com.distasilucas.model.response.insights.HistoricalPnl;
+import com.distasilucas.model.response.insights.HistoricalPnlByCurrency;
 import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.service.external.CedearsServiceClient;
+import com.distasilucas.service.external.TransactionServiceClient;
 
+import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,13 +47,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.distasilucas.constants.Constants.TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -57,6 +69,9 @@ class CedearInsightsServiceTest {
     @Mock
     private PortfolioValuationService portfolioValuationServiceMock;
 
+    @Mock
+    private TransactionServiceClient transactionServiceClientMock;
+
     private CedearInsightsService cedearInsightsService;
 
     @BeforeEach
@@ -64,7 +79,8 @@ class CedearInsightsServiceTest {
         cedearInsightsService = new CedearInsightsService(
                 cedearServiceMock,
                 cedearsClientMock,
-                portfolioValuationServiceMock
+                portfolioValuationServiceMock,
+                transactionServiceClientMock
         );
     }
 
@@ -76,13 +92,24 @@ class CedearInsightsServiceTest {
 
         assertTrue(result.isEmpty());
         verify(cedearServiceMock).findAll();
-        verifyNoInteractions(cedearsClientMock, portfolioValuationServiceMock);
+        verifyNoInteractions(cedearsClientMock, portfolioValuationServiceMock, transactionServiceClientMock);
     }
 
     @Test
     void shouldReturnSingleInsightsResponseWithCorrectValuesWhenOneCedear() {
         var cedearEntity = TestUtils.cedearEntity();
         var cedear = TestUtils.cedear();
+        var request = Map.of("SPY", new CedearCurrentPriceRequest(new BigDecimal("50000"), new BigDecimal("33")));
+        var historicalSummary = new HistoricalCedearSummaryResponse(
+                new HistoricalAverageBuySellPriceResponse(
+                        new AveragePriceResponse("45000", "30.50"),
+                        new AveragePriceResponse("48000", "32.50")
+                ),
+                new HistoricalPnlResponse(
+                        new PnlByCurrency("3000", "6.67", "5000", "11.11"),
+                        new PnlByCurrency("2", "6.56", "3.73", "12.23")
+                )
+        );
         var expected = new CedearsInsightsResponse(
                 "SPY",
                 20L,
@@ -90,13 +117,24 @@ class CedearInsightsServiceTest {
                 new Balance("1000000.00", "660.00"),
                 new CurrentPrice("50000", "33"),
                 new PercentageChange(1.25, 0.75),
-                20L
+                20L,
+                new CedearHistoricalSummary(
+                        new HistoricalAverageBuySellPrice(
+                                new HistoricalAveragePrice("45000", "30.50"),
+                                new HistoricalAveragePrice("48000", "32.50")
+                        ),
+                        new HistoricalPnl(
+                                new HistoricalPnlByCurrency("3000", "6.67", "5000", "11.11"),
+                                new HistoricalPnlByCurrency("2", "6.56", "3.73", "12.23")
+                        )
+                )
         );
 
         when(cedearServiceMock.findAll()).thenReturn(List.of(cedearEntity));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(cedear));
-        when(portfolioValuationServiceMock.calculateTotalBalances(anyList(), anyMap()))
+        when(portfolioValuationServiceMock.calculateTotalBalances(List.of(cedearEntity), Map.of("SPY", cedear)))
                 .thenReturn(Map.entry(new BigDecimal("1000000.00"), new BigDecimal("660.00")));
+        when(transactionServiceClientMock.retrieveHistoricalSummary(request)).thenReturn(Map.of("SPY", historicalSummary));
 
         var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
 
@@ -104,6 +142,37 @@ class CedearInsightsServiceTest {
         verify(cedearServiceMock).findAll();
         verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
         verify(portfolioValuationServiceMock).calculateTotalBalances(List.of(cedearEntity), Map.of("SPY", cedear));
+        verify(transactionServiceClientMock).retrieveHistoricalSummary(request);
+    }
+
+    @Test
+    void shouldLeaveHistoricalSummaryNullWhenDownstreamOmitsTicker() {
+        var spy = TestUtils.cedearEntity();
+        var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
+        var spyResponse = TestUtils.cedear();
+        var aaplResponse = new CedearClientResponse(
+                "AAPL", "Apple Inc.", new Price("20000", "14"), null, 20L, "RAVA", null
+        );
+        var request = Map.of(
+                "SPY", new CedearCurrentPriceRequest(new BigDecimal("50000"), new BigDecimal("33")),
+                "AAPL", new CedearCurrentPriceRequest(new BigDecimal("20000"), new BigDecimal("14"))
+        );
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL"))).thenReturn(List.of(spyResponse, aaplResponse));
+        when(portfolioValuationServiceMock.calculateTotalBalances(
+                List.of(spy, aapl), Map.of("SPY", spyResponse, "AAPL", aaplResponse)
+        )).thenReturn(Map.entry(new BigDecimal("1100000.00"), new BigDecimal("730.00")));
+        when(transactionServiceClientMock.retrieveHistoricalSummary(request))
+                .thenReturn(Map.of("SPY", new HistoricalCedearSummaryResponse(null, null)));
+
+        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+
+        assertEquals("SPY", result.getFirst().ticker());
+        assertEquals(new CedearHistoricalSummary(null, null), result.getFirst().historicalSummary());
+        assertEquals("AAPL", result.get(1).ticker());
+        assertNull(result.get(1).historicalSummary());
+        verify(transactionServiceClientMock).retrieveHistoricalSummary(request);
     }
 
     @Test
@@ -128,8 +197,14 @@ class CedearInsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl, qqq));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL", "QQQ")))
                 .thenReturn(List.of(spyResponse, aaplResponse, qqqResponse));
-        when(portfolioValuationServiceMock.calculateTotalBalances(anyList(), anyMap()))
-                .thenReturn(Map.entry(new BigDecimal("100000"), new BigDecimal("1000")));
+        when(portfolioValuationServiceMock.calculateTotalBalances(
+                List.of(spy, aapl, qqq), Map.of("SPY", spyResponse, "AAPL", aaplResponse, "QQQ", qqqResponse)
+        )).thenReturn(Map.entry(new BigDecimal("100000"), new BigDecimal("1000")));
+        when(transactionServiceClientMock.retrieveHistoricalSummary(Map.of(
+                "SPY", new CedearCurrentPriceRequest(null, null),
+                "AAPL", new CedearCurrentPriceRequest(new BigDecimal("20000"), new BigDecimal("14")),
+                "QQQ", new CedearCurrentPriceRequest(null, null)
+        ))).thenReturn(null);
 
         var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
 
@@ -144,25 +219,69 @@ class CedearInsightsServiceTest {
         assertEquals(new Balance((String) null, null), result.get(2).balance());
         assertEquals(new CurrentPrice(null, null), result.get(2).currentPrice());
         assertEquals(new PercentageChange(0.0, 0.0), result.get(2).lastDayPercentageChange());
+        assertTrue(result.stream().allMatch(response -> response.historicalSummary() == null));
+        verify(transactionServiceClientMock).retrieveHistoricalSummary(Map.of(
+                "SPY", new CedearCurrentPriceRequest(null, null),
+                "AAPL", new CedearCurrentPriceRequest(new BigDecimal("20000"), new BigDecimal("14")),
+                "QQQ", new CedearCurrentPriceRequest(null, null)
+        ));
     }
 
     @Test
     void shouldSkipOwnedCedearWhenClientReturnsNoInsightsResponse() {
-        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
+        var spy = TestUtils.cedearEntity();
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(Collections.emptyList());
-        when(portfolioValuationServiceMock.calculateTotalBalances(anyList(), anyMap()))
+        when(portfolioValuationServiceMock.calculateTotalBalances(List.of(spy), Map.of()))
                 .thenReturn(Map.entry(BigDecimal.ZERO, BigDecimal.ZERO));
 
         var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
 
         assertTrue(result.isEmpty());
+        verifyNoInteractions(transactionServiceClientMock);
+    }
+
+    @Test
+    void shouldReturnInsightsWithoutHistoricalSummariesWhenTransactionServiceFails() {
+        var spy = TestUtils.cedearEntity();
+        var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
+        var spyResponse = TestUtils.cedear();
+        var aaplResponse = new CedearClientResponse(
+                "AAPL", "Apple Inc.", new Price("20000", "14"), null, 20L, "RAVA", null
+        );
+        var cedearResponses = List.of(spyResponse, aaplResponse);
+        var request = Map.of(
+                "SPY", new CedearCurrentPriceRequest(new BigDecimal("50000"), new BigDecimal("33")),
+                "AAPL", new CedearCurrentPriceRequest(new BigDecimal("20000"), new BigDecimal("14"))
+        );
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL"))).thenReturn(cedearResponses);
+        when(portfolioValuationServiceMock.calculateTotalBalances(
+                List.of(spy, aapl), Map.of("SPY", spyResponse, "AAPL", aaplResponse)
+        )).thenReturn(Map.entry(new BigDecimal("1100000.00"), new BigDecimal("730.00")));
+        when(transactionServiceClientMock.retrieveHistoricalSummary(request))
+                .thenThrow(new ApiException(
+                        TRANSACTION_SERVICE_HISTORICAL_SUMMARIES_ERROR_MESSAGE,
+                        Response.Status.BAD_GATEWAY
+                ));
+
+        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+
+        assertEquals(2, result.size());
+        assertTrue(result.stream().allMatch(response -> response.historicalSummary() == null));
+        verify(transactionServiceClientMock).retrieveHistoricalSummary(request);
     }
 
     @Test
     void shouldReturnZeroPercentageWhenTotalBalanceIsZero() {
-        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
-        when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(TestUtils.cedear()));
-        when(portfolioValuationServiceMock.calculateTotalBalances(anyList(), anyMap()))
+        var spy = TestUtils.cedearEntity();
+        var spyResponse = TestUtils.cedear();
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(spyResponse));
+        when(portfolioValuationServiceMock.calculateTotalBalances(List.of(spy), Map.of("SPY", spyResponse)))
                 .thenReturn(Map.entry(BigDecimal.ZERO, BigDecimal.ZERO));
 
         var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
@@ -172,9 +291,12 @@ class CedearInsightsServiceTest {
 
     @Test
     void shouldReturnZeroPercentageWhenTotalBalanceIsMissing() {
-        when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
-        when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(TestUtils.cedear()));
-        when(portfolioValuationServiceMock.calculateTotalBalances(anyList(), anyMap()))
+        var spy = TestUtils.cedearEntity();
+        var spyResponse = TestUtils.cedear();
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(spyResponse));
+        when(portfolioValuationServiceMock.calculateTotalBalances(List.of(spy), Map.of("SPY", spyResponse)))
                 .thenReturn(new AbstractMap.SimpleEntry<>(null, new BigDecimal("660.00")));
 
         var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
@@ -211,7 +333,7 @@ class CedearInsightsServiceTest {
         );
 
         when(cedearServiceMock.findAll()).thenReturn(List.of(spyBalanz, spyIol, aaplBalanz));
-        when(cedearsClientMock.findAllByTickers(anyCollection())).thenReturn(List.of(TestUtils.cedear(), aaplResponse));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL"))).thenReturn(List.of(TestUtils.cedear(), aaplResponse));
 
         var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
 
@@ -319,11 +441,13 @@ class CedearInsightsServiceTest {
                 "RAVA",
                 LocalDateTime.of(2025, Month.OCTOBER, 14, 16, 0)
         );
+        var spyResponse = TestUtils.cedear();
 
         when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl));
-        when(cedearsClientMock.findAllByTickers(anyCollection())).thenReturn(List.of(TestUtils.cedear(), aaplResponse));
-        when(portfolioValuationServiceMock.calculateTotalBalances(anyList(), anyMap()))
-                .thenReturn(Map.entry(new BigDecimal("1100000.00"), new BigDecimal("730.00")));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL"))).thenReturn(List.of(spyResponse, aaplResponse));
+        when(portfolioValuationServiceMock.calculateTotalBalances(
+                List.of(spy, aapl), Map.of("SPY", spyResponse, "AAPL", aaplResponse)
+        )).thenReturn(Map.entry(new BigDecimal("1100000.00"), new BigDecimal("730.00")));
 
         var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.USD);
 

@@ -68,7 +68,8 @@ class InsightsResourceTest {
                         new Balance("1000000.00", "660.00"),
                         new CurrentPrice("50000", "33"),
                         new PercentageChange(1.25, 0.75),
-                        20L
+                        20L,
+                        null
                 )
         );
 
@@ -103,7 +104,8 @@ class InsightsResourceTest {
                         new Balance("1000000.00", "660.00"),
                         new CurrentPrice("50000", "33"),
                         new PercentageChange(1.25, 0.75),
-                        20L
+                        20L,
+                        null
                 )
         );
 

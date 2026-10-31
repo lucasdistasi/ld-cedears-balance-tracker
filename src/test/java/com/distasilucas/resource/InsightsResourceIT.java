@@ -13,6 +13,7 @@ import com.distasilucas.repository.CedearRepository;
 import com.distasilucas.repository.DateBalanceRepository;
 import com.distasilucas.service.CacheService;
 import com.distasilucas.service.external.CedearsServiceClient;
+import com.distasilucas.service.external.TransactionServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.cache.CacheManager;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -43,6 +44,7 @@ import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
@@ -71,6 +73,9 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @InjectMock
     CedearsServiceClient cedearsServiceClient;
+
+    @InjectMock
+    TransactionServiceClient transactionServiceClient;
 
     @BeforeEach
     void setUp() {
@@ -120,12 +125,14 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                       "ars": 1.25,
                       "usd": 0.75
                     },
-                    "ratio": 20
+                    "ratio": 20,
+                    "historicalSummary": null
                   }
                 ]
                 """;
 
         when(cedearsServiceClient.findAllByTickers(anyCollection())).thenReturn(List.of(cedear()));
+        when(transactionServiceClient.retrieveHistoricalSummary(anyMap())).thenReturn(Map.of());
 
         // retrieve cedears insights
         var getResponse = given()

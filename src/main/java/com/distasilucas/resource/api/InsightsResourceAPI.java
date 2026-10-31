@@ -61,7 +61,33 @@ public interface InsightsResourceAPI {
                                           "ars": 1.25,
                                           "usd": 0.75
                                         },
-                                        "ratio": 20
+                                        "ratio": 20,
+                                        "historicalSummary": {
+                                          "averageBuySellPrice": {
+                                            "averageBuyPrice": {
+                                              "ars": "45000",
+                                              "usd": "30.50"
+                                            },
+                                            "averageSellPrice": {
+                                              "ars": "48000",
+                                              "usd": "32.50"
+                                            }
+                                          },
+                                          "historicalPnl": {
+                                            "ars": {
+                                              "realizedNet": "3000",
+                                              "realizedPct": "6.67",
+                                              "unrealizedNet": "5000",
+                                              "unrealizedPct": "11.11"
+                                            },
+                                            "usd": {
+                                              "realizedNet": "2",
+                                              "realizedPct": "6.56",
+                                              "unrealizedNet": "3.73",
+                                              "unrealizedPct": "12.23"
+                                            }
+                                          }
+                                        }
                                       },
                                       {
                                         "ticker": "QQQ",
@@ -79,7 +105,33 @@ public interface InsightsResourceAPI {
                                           "ars": 0.85,
                                           "usd": 0.40
                                         },
-                                        "ratio": 20
+                                        "ratio": 20,
+                                        "historicalSummary": {
+                                          "averageBuySellPrice": {
+                                            "averageBuyPrice": {
+                                              "ars": "140000",
+                                              "usd": "116.50"
+                                            },
+                                            "averageSellPrice": {
+                                              "ars": "150000",
+                                              "usd": "125.00"
+                                            }
+                                          },
+                                          "historicalPnl": {
+                                            "ars": {
+                                              "realizedNet": "2500",
+                                              "realizedPct": "4.20",
+                                              "unrealizedNet": "40000",
+                                              "unrealizedPct": "5.32"
+                                            },
+                                            "usd": {
+                                              "realizedNet": "1.5",
+                                              "realizedPct": "3.10",
+                                              "unrealizedNet": "20",
+                                              "unrealizedPct": "4.30"
+                                            }
+                                          }
+                                        }
                                       }
                                     ]
                                     """
