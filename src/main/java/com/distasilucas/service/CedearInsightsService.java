@@ -2,26 +2,15 @@ package com.distasilucas.service;
 
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.mapper.CedearInsightsMapper;
 import com.distasilucas.model.Currency;
-import com.distasilucas.model.external.AveragePriceResponse;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearCurrentPriceRequest;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.external.HistoricalCedearSummaryResponse;
-import com.distasilucas.model.external.PnlByCurrency;
-import com.distasilucas.model.response.insights.Balance;
-import com.distasilucas.model.response.insights.BrokerHolding;
 import com.distasilucas.model.response.insights.CedearChangeResponse;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
-import com.distasilucas.model.response.insights.CedearHistoricalSummary;
-import com.distasilucas.model.response.insights.CedearInfo;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
-import com.distasilucas.model.response.insights.CurrentPrice;
-import com.distasilucas.model.response.insights.HistoricalAverageBuySellPrice;
-import com.distasilucas.model.response.insights.HistoricalAveragePrice;
-import com.distasilucas.model.response.insights.HistoricalPnl;
-import com.distasilucas.model.response.insights.HistoricalPnlByCurrency;
-import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.distasilucas.service.external.TransactionServiceClient;
 
@@ -59,20 +48,23 @@ public class CedearInsightsService {
 
     private final CedearService cedearService;
     private final CedearsServiceClient cedearsServiceClient;
-    private final PortfolioValuationService portfolioValuationService;
+    private final CedearInsightsMapper cedearInsightsMapper;
     private final TransactionServiceClient transactionServiceClient;
+    private final PortfolioValuationService portfolioValuationService;
 
     @Inject
     public CedearInsightsService(
             CedearService cedearService,
             CedearsServiceClient cedearsServiceClient,
-            PortfolioValuationService portfolioValuationService,
-            TransactionServiceClient transactionServiceClient
+            CedearInsightsMapper cedearInsightsMapper,
+            TransactionServiceClient transactionServiceClient,
+            PortfolioValuationService portfolioValuationService
     ) {
         this.cedearService = cedearService;
         this.cedearsServiceClient = cedearsServiceClient;
-        this.portfolioValuationService = portfolioValuationService;
+        this.cedearInsightsMapper = cedearInsightsMapper;
         this.transactionServiceClient = transactionServiceClient;
+        this.portfolioValuationService = portfolioValuationService;
     }
 
     @CacheResult(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)
@@ -136,7 +128,7 @@ public class CedearInsightsService {
         return ownedTickers.stream()
                 .map(cedearsByTicker::get)
                 .filter(Objects::nonNull)
-                .map(cedear -> buildCedearChangeResponse(cedear, currency))
+                .map(cedear -> cedearInsightsMapper.toCedearChangeResponse(cedear, currency))
                 .sorted(Comparator.comparingDouble(CedearChangeResponse::percentageChange24h).reversed())
                 .toList();
     }
@@ -185,10 +177,6 @@ public class CedearInsightsService {
         var priceArsForCalc = priceArs != null ? priceArs : "0";
         var priceUsdForCalc = priceUsd != null ? priceUsd : "0";
 
-        var lastDayChange = cedearInfo.lastDayChange();
-        var lastDayChangeArs = lastDayChange != null ? lastDayChange.ars() : null;
-        var lastDayChangeUsd = lastDayChange != null ? lastDayChange.usd() : null;
-
         var totalQuantity = cedears.stream().mapToLong(CedearEntity::getQuantity).sum();
         var totalArs = BigDecimal.ZERO;
         var totalUsd = BigDecimal.ZERO;
@@ -214,24 +202,11 @@ public class CedearInsightsService {
                             .divide(BigDecimal.valueOf(totalQuantity), 2, RoundingMode.HALF_UP)
                             .doubleValue();
 
-                    return new BrokerHolding(
-                            cedear.getBroker().getName(),
-                            cedear.getQuantity(),
-                            new Balance(arsBalance, usdBalance),
-                            percentage
-                    );
+                    return cedearInsightsMapper.toBrokerHolding(cedear, arsBalance, usdBalance, percentage);
                 })
                 .toList();
 
-        var cedearDetails = new CedearInfo(
-                ticker,
-                cedearInfo.name(),
-                cedearInfo.ratio(),
-                new CurrentPrice(priceArs, priceUsd),
-                new PercentageChange(lastDayChangeArs, lastDayChangeUsd)
-        );
-
-        return new CedearDetailsResponse(cedearDetails, new Balance(totalArs, totalUsd), brokers);
+        return cedearInsightsMapper.toCedearDetailsResponse(ticker, cedearInfo, totalArs, totalUsd, brokers);
     }
 
     private CedearsInsightsResponse buildCedearsInsightsResponse(
@@ -260,24 +235,18 @@ public class CedearInsightsService {
             log.warn("USD price missing for ticker {}", ownedCedear.getTicker());
         }
 
-        var lastDayChange = cedear.lastDayChange();
-        var lastDayChangeArs = lastDayChange != null ? lastDayChange.ars() : null;
-        var lastDayChangeUsd = lastDayChange != null ? lastDayChange.usd() : null;
-
         var cedearArsBalance = calculateBalance(ars, ownedCedear.getQuantity());
         var cedearUsdBalance = calculateBalance(usd, ownedCedear.getQuantity());
         var cedearBalanceForCurrency = currency == Currency.ARS ? cedearArsBalance : cedearUsdBalance;
         var percentage = calculatePercentage(cedearBalanceForCurrency, totalBalance);
 
-        return new CedearsInsightsResponse(
-                ownedCedear.getTicker(),
-                ownedCedear.getQuantity(),
+        return cedearInsightsMapper.toCedearsInsightsResponse(
+                ownedCedear,
+                cedear,
+                cedearArsBalance,
+                cedearUsdBalance,
                 percentage,
-                new Balance(cedearArsBalance, cedearUsdBalance),
-                new CurrentPrice(ars, usd),
-                new PercentageChange(lastDayChangeArs, lastDayChangeUsd),
-                cedear.ratio(),
-                mapHistoricalSummary(historicalSummaries.get(ownedCedear.getTicker()))
+                historicalSummaries.get(ownedCedear.getTicker())
         );
     }
 
@@ -325,63 +294,6 @@ public class CedearInsightsService {
                     unexpectedTickers
             );
         }
-    }
-
-    private CedearHistoricalSummary mapHistoricalSummary(HistoricalCedearSummaryResponse summary) {
-        if (summary == null) {
-            return null;
-        }
-
-        var averageBuySellPrice = summary.averageBuySellPrice();
-        var historicalPnl = summary.historicalPnl();
-
-        return new CedearHistoricalSummary(
-                averageBuySellPrice == null ? null : new HistoricalAverageBuySellPrice(
-                        mapAveragePrice(averageBuySellPrice.averageBuyPrice()),
-                        mapAveragePrice(averageBuySellPrice.averageSellPrice())
-                ),
-                historicalPnl == null ? null : new HistoricalPnl(
-                        mapPnlByCurrency(historicalPnl.ars()),
-                        mapPnlByCurrency(historicalPnl.usd())
-                )
-        );
-    }
-
-    private HistoricalAveragePrice mapAveragePrice(AveragePriceResponse averagePrice) {
-        return averagePrice == null ? null : new HistoricalAveragePrice(averagePrice.ars(), averagePrice.usd());
-    }
-
-    private HistoricalPnlByCurrency mapPnlByCurrency(PnlByCurrency pnlByCurrency) {
-        return pnlByCurrency == null ? null : new HistoricalPnlByCurrency(
-                pnlByCurrency.realizedNet(),
-                pnlByCurrency.realizedPct(),
-                pnlByCurrency.unrealizedNet(),
-                pnlByCurrency.unrealizedPct()
-        );
-    }
-
-    private CedearChangeResponse buildCedearChangeResponse(CedearClientResponse cedear, Currency currency) {
-        var lastDayChange = cedear.lastDayChange();
-        var percentageChange = 0.0;
-
-        if (lastDayChange != null) {
-            var currencyChange = currency == Currency.ARS ? lastDayChange.ars() : lastDayChange.usd();
-            if (currencyChange != null) {
-                percentageChange = currencyChange.doubleValue();
-            }
-        }
-
-        var price = cedear.price();
-        String currentPrice = null;
-        if (price != null) {
-            currentPrice = currency == Currency.ARS ? price.ars() : price.usd();
-        }
-
-        return new CedearChangeResponse(
-                cedear.ticker(),
-                percentageChange,
-                currentPrice
-        );
     }
 
     private BigDecimal calculateBalance(String price, Long quantity) {
