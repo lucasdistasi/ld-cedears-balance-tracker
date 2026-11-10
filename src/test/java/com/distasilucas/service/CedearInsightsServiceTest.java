@@ -3,6 +3,7 @@ package com.distasilucas.service;
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.mapper.CedearInsightsMapper;
 import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.AveragePriceResponse;
 import com.distasilucas.model.external.CedearClientResponse;
@@ -79,8 +80,9 @@ class CedearInsightsServiceTest {
         cedearInsightsService = new CedearInsightsService(
                 cedearServiceMock,
                 cedearsClientMock,
-                portfolioValuationServiceMock,
-                transactionServiceClientMock
+                new CedearInsightsMapper(),
+                transactionServiceClientMock,
+                portfolioValuationServiceMock
         );
     }
 

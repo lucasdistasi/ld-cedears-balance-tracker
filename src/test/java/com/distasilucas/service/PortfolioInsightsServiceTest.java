@@ -4,6 +4,7 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.mapper.PortfolioInsightsMapper;
 import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.CedearPriceResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
@@ -69,9 +70,15 @@ class PortfolioInsightsServiceTest {
 
     @BeforeEach
     void setUp() {
-        portfolioInsightsService = new PortfolioInsightsService(clock, cedearServiceMock, brokerServiceMock, dateBalanceServiceMock, cedearsClientMock);
+        portfolioInsightsService = new PortfolioInsightsService(
+                clock,
+                cedearServiceMock,
+                brokerServiceMock,
+                dateBalanceServiceMock,
+                cedearsClientMock,
+                new PortfolioInsightsMapper()
+        );
     }
-
 
     @Test
     void shouldReturnZeroBalanceWhenNoOwnedCedears() {
@@ -100,7 +107,6 @@ class PortfolioInsightsServiceTest {
         );
 
         assertEquals(expected, portfolioInsightsService.retrieveBalanceSummary());
-
         var inOrder = inOrder(cedearServiceMock, cedearsClientMock, dateBalanceServiceMock);
         inOrder.verify(cedearServiceMock).findAll();
         inOrder.verify(cedearsClientMock).retrieveCedearPrices(Set.of("SPY"));

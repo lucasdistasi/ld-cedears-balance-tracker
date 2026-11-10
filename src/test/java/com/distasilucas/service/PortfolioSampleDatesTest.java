@@ -1,5 +1,6 @@
 package com.distasilucas.service;
 
+import com.distasilucas.mapper.PortfolioInsightsMapper;
 import com.distasilucas.service.external.CedearsServiceClient;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +39,14 @@ class PortfolioSampleDatesTest {
 
     @BeforeEach
     void setUp() {
-        portfolioInsightsService = new PortfolioInsightsService(clock, cedearServiceMock, brokerServiceMock, dateBalanceServiceMock, cedearsClientMock);
+        portfolioInsightsService = new PortfolioInsightsService(
+                clock,
+                cedearServiceMock,
+                brokerServiceMock,
+                dateBalanceServiceMock,
+                cedearsClientMock,
+                new PortfolioInsightsMapper()
+        );
     }
 
     @Test

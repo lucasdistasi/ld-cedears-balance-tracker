@@ -2,6 +2,7 @@ package com.distasilucas.service;
 
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
+import com.distasilucas.mapper.PortfolioInsightsMapper;
 import com.distasilucas.model.BalanceDistribution;
 import com.distasilucas.model.BalanceShare;
 import com.distasilucas.model.BrokerCedearBalance;
@@ -9,18 +10,11 @@ import com.distasilucas.model.Currency;
 import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearPriceResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
-import com.distasilucas.model.response.BrokerResponse;
-import com.distasilucas.model.response.insights.Balance;
-import com.distasilucas.model.response.insights.BrokerCedearHolding;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerPortfolioInsightsResponse;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
-import com.distasilucas.model.response.insights.NetChange;
-import com.distasilucas.model.response.insights.PercentageAllocation;
-import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
-
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -30,7 +24,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -45,8 +38,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
-import static com.distasilucas.constants.Constants.INSIGHTS_BROKER_PORTFOLIO_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BROKERS_CACHE;
+import static com.distasilucas.constants.Constants.INSIGHTS_BROKER_PORTFOLIO_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_HISTORICAL_BALANCE_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_TOP_CEDEARS_CACHE;
 
@@ -61,6 +54,7 @@ public class PortfolioInsightsService {
     private final BrokerService brokerService;
     private final DateBalanceService dateBalanceService;
     private final CedearsServiceClient cedearsServiceClient;
+    private final PortfolioInsightsMapper portfolioInsightsMapper;
 
     @Inject
     public PortfolioInsightsService(
@@ -68,13 +62,15 @@ public class PortfolioInsightsService {
             CedearService cedearService,
             BrokerService brokerService,
             DateBalanceService dateBalanceService,
-            CedearsServiceClient cedearsServiceClient
+            CedearsServiceClient cedearsServiceClient,
+            PortfolioInsightsMapper portfolioInsightsMapper
     ) {
         this.clock = clock;
         this.cedearService = cedearService;
         this.brokerService = brokerService;
         this.dateBalanceService = dateBalanceService;
         this.cedearsServiceClient = cedearsServiceClient;
+        this.portfolioInsightsMapper = portfolioInsightsMapper;
     }
 
     @CacheResult(cacheName = INSIGHTS_BALANCE_SUMMARY_CACHE)
@@ -106,17 +102,19 @@ public class PortfolioInsightsService {
         var prevBalance = dateBalanceService.findByDate(yesterday);
         var prevArs = prevBalance.map(DateBalanceEntity::getBalance).orElse(BigDecimal.ZERO);
         var prevUsd = prevBalance.map(DateBalanceEntity::getUsdBalance).orElse(BigDecimal.ZERO);
-        var percentChange24h = new PercentageChange(
-                calculateChange(totalArs, prevArs),
-                calculateChange(totalUsd, prevUsd)
-        );
-        var netChange24h = new NetChange(
-                totalArs.subtract(prevArs).setScale(2, RoundingMode.HALF_UP),
-                totalUsd.subtract(prevUsd).setScale(2, RoundingMode.HALF_UP)
-        );
-        var balance = new Balance(totalArs, totalUsd);
+        var netChangeArs = totalArs.subtract(prevArs).setScale(2, RoundingMode.HALF_UP);
+        var netChangeUsd = totalUsd.subtract(prevUsd).setScale(2, RoundingMode.HALF_UP);
+        var percentChangeArs = calculateChange(totalArs, prevArs);
+        var percentChangeUsd = calculateChange(totalUsd, prevUsd);
 
-        return new BalanceSummaryResponse(balance, netChange24h, percentChange24h);
+        return portfolioInsightsMapper.toBalanceSummaryResponse(
+                totalArs,
+                totalUsd,
+                netChangeArs,
+                netChangeUsd,
+                percentChangeArs,
+                percentChangeUsd
+        );
     }
 
     @CacheResult(cacheName = INSIGHTS_TOP_CEDEARS_CACHE)
@@ -140,11 +138,7 @@ public class PortfolioInsightsService {
 
         distribution.shares().stream()
                 .limit(TOP_CEDEARS_LIMIT)
-                .forEach(share -> result.add(new TopCedearResponse(
-                        share.name(),
-                        share.balance().setScale(2, RoundingMode.HALF_UP),
-                        share.percentage()
-                )));
+                .forEach(share -> result.add(portfolioInsightsMapper.toTopCedearResponse(share)));
 
         var othersEntries = distribution.shares().stream().skip(TOP_CEDEARS_LIMIT).toList();
 
@@ -152,9 +146,9 @@ public class PortfolioInsightsService {
             var othersBalance = othersEntries.stream()
                     .map(BalanceShare::balance)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            result.add(new TopCedearResponse(
+            result.add(portfolioInsightsMapper.toTopCedearResponse(
                     "Others",
-                    othersBalance.setScale(2, RoundingMode.HALF_UP),
+                    othersBalance,
                     calculatePercentage(othersBalance, distribution.total())
             ));
         }
@@ -185,11 +179,7 @@ public class PortfolioInsightsService {
         }
 
         return distribution.shares().stream()
-                .map(share -> new BrokerBalanceResponse(
-                        share.name(),
-                        share.balance().setScale(2, RoundingMode.HALF_UP),
-                        share.percentage()
-                ))
+                .map(portfolioInsightsMapper::toBrokerBalanceResponse)
                 .toList();
     }
 
@@ -225,28 +215,20 @@ public class PortfolioInsightsService {
 
         var holdings = valuations.stream()
                 .sorted(Comparator.comparing(BrokerCedearBalance::ars).reversed())
-                .map(valuation -> new BrokerCedearHolding(
-                        valuation.cedear().getTicker(),
-                        valuation.cedear().getQuantity(),
-                        new Balance(
-                                valuation.ars().setScale(2, RoundingMode.HALF_UP),
-                                valuation.usd().setScale(2, RoundingMode.HALF_UP)
-                        ),
-                        new PercentageAllocation(
-                                calculateAllocationPercentage(valuation.ars(), totalArs),
-                                calculateAllocationPercentage(valuation.usd(), totalUsd)
-                        )
+                .map(valuation -> portfolioInsightsMapper.toBrokerCedearHolding(
+                        valuation,
+                        calculateAllocationPercentage(valuation.ars(), totalArs),
+                        calculateAllocationPercentage(valuation.usd(), totalUsd)
                 ))
                 .toList();
-
-        return Optional.of(new BrokerPortfolioInsightsResponse(
-                new BrokerResponse(broker.getId(), broker.getName()),
-                new Balance(
-                        totalArs.setScale(2, RoundingMode.HALF_UP),
-                        totalUsd.setScale(2, RoundingMode.HALF_UP)
-                ),
+        var brokerPortfolioInsightsResponse = portfolioInsightsMapper.toBrokerPortfolioInsightsResponse(
+                broker,
+                totalArs,
+                totalUsd,
                 holdings
-        ));
+        );
+
+        return Optional.of(brokerPortfolioInsightsResponse);
     }
 
     @CacheResult(cacheName = INSIGHTS_HISTORICAL_BALANCE_CACHE)
@@ -294,19 +276,15 @@ public class PortfolioInsightsService {
         var usdDiff = newestUsd.subtract(oldestUsd).setScale(2, RoundingMode.HALF_UP);
 
         var entries = records.stream()
-                .map(dateBalanceEntity -> new HistoricalBalanceResponse.DateBalanceEntry(
-                        dateBalanceEntity.getDate().format(DateTimeFormatter.ISO_LOCAL_DATE),
-                        new Balance(
-                                dateBalanceEntity.getBalance().setScale(2, RoundingMode.HALF_UP),
-                                dateBalanceEntity.getUsdBalance().setScale(2, RoundingMode.HALF_UP)
-                        )
-                ))
+                .map(portfolioInsightsMapper::toHistoricalBalanceEntry)
                 .toList();
 
-        return Optional.of(new HistoricalBalanceResponse(
+        return Optional.of(portfolioInsightsMapper.toHistoricalBalanceResponse(
                 entries,
-                new HistoricalBalanceResponse.BalanceChange(arsChange, usdChange),
-                new HistoricalBalanceResponse.PriceDifference(arsDiff, usdDiff)
+                arsChange,
+                usdChange,
+                arsDiff,
+                usdDiff
         ));
     }
 
