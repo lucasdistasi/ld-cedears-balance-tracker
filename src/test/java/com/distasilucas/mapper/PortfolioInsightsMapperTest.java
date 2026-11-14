@@ -72,10 +72,18 @@ class PortfolioInsightsMapperTest {
 
     @Test
     void shouldMapBrokerBalanceAndRoundBalanceToTwoPlaces() {
-        var expected = new BrokerBalanceResponse("Balanz", "45.68", 12.5);
+        var expected = new BrokerBalanceResponse(
+                "Balanz",
+                new Balance("45.68", "12.35"),
+                new PercentageAllocation(12.5, 50.0)
+        );
 
         var brokerBalance = mapper.toBrokerBalanceResponse(
-                new BalanceShare("Balanz", new BigDecimal("45.675"), new BigDecimal("12.5"))
+                "Balanz",
+                new BigDecimal("45.675"),
+                new BigDecimal("12.345"),
+                12.5,
+                50.0
         );
 
         assertEquals(expected, brokerBalance);

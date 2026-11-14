@@ -4,7 +4,6 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.mapper.CedearInsightsMapper;
-import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.AveragePriceResponse;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearCurrentPriceRequest;
@@ -28,6 +27,7 @@ import com.distasilucas.model.response.insights.HistoricalAveragePrice;
 import com.distasilucas.model.response.insights.HistoricalPnl;
 import com.distasilucas.model.response.insights.HistoricalPnlByCurrency;
 import com.distasilucas.model.response.insights.PercentageChange;
+import com.distasilucas.model.response.insights.PercentageAllocation;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.distasilucas.service.external.TransactionServiceClient;
 
@@ -90,7 +90,7 @@ class CedearInsightsServiceTest {
     void shouldReturnEmptyListWhenNoOwnedCedears() {
         when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
 
-        List<CedearsInsightsResponse> result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+        List<CedearsInsightsResponse> result = cedearInsightsService.retrieveAllCedearsInsights();
 
         assertTrue(result.isEmpty());
         verify(cedearServiceMock).findAll();
@@ -115,7 +115,7 @@ class CedearInsightsServiceTest {
         var expected = new CedearsInsightsResponse(
                 "SPY",
                 20L,
-                100,
+                new PercentageAllocation(100.0, 100.0),
                 new Balance("1000000.00", "660.00"),
                 new CurrentPrice("50000", "33"),
                 new PercentageChange(1.25, 0.75),
@@ -138,7 +138,7 @@ class CedearInsightsServiceTest {
                 .thenReturn(Map.entry(new BigDecimal("1000000.00"), new BigDecimal("660.00")));
         when(transactionServiceClientMock.retrieveHistoricalSummary(request)).thenReturn(Map.of("SPY", historicalSummary));
 
-        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+        var result = cedearInsightsService.retrieveAllCedearsInsights();
 
         assertEquals(List.of(expected), result);
         verify(cedearServiceMock).findAll();
@@ -168,17 +168,17 @@ class CedearInsightsServiceTest {
         when(transactionServiceClientMock.retrieveHistoricalSummary(request))
                 .thenReturn(Map.of("SPY", new HistoricalCedearSummaryResponse(null, null)));
 
-        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+        var result = cedearInsightsService.retrieveAllCedearsInsights();
 
-        assertEquals("SPY", result.getFirst().ticker());
-        assertEquals(new CedearHistoricalSummary(null, null), result.getFirst().historicalSummary());
-        assertEquals("AAPL", result.get(1).ticker());
-        assertNull(result.get(1).historicalSummary());
+        assertEquals("AAPL", result.getFirst().ticker());
+        assertNull(result.getFirst().historicalSummary());
+        assertEquals("SPY", result.get(1).ticker());
+        assertEquals(new CedearHistoricalSummary(null, null), result.get(1).historicalSummary());
         verify(transactionServiceClientMock).retrieveHistoricalSummary(request);
     }
 
     @Test
-    void shouldSortInsightsWithMissingPricesAfterPricedCedears() {
+    void shouldSortInsightsByTickerWhenPricesAreMissing() {
         var spy = TestUtils.cedearEntity();
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
         var qqq = new CedearEntity(UUID.randomUUID(), "QQQ", 2L, TestUtils.brokerEntity());
@@ -208,16 +208,16 @@ class CedearInsightsServiceTest {
                 "QQQ", new CedearCurrentPriceRequest(null, null)
         ))).thenReturn(null);
 
-        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+        var result = cedearInsightsService.retrieveAllCedearsInsights();
 
         assertEquals(3, result.size());
         assertEquals("AAPL", result.getFirst().ticker());
-        assertEquals("SPY", result.get(1).ticker());
-        assertEquals("QQQ", result.get(2).ticker());
+        assertEquals("QQQ", result.get(1).ticker());
+        assertEquals("SPY", result.get(2).ticker());
         assertEquals(new Balance((String) null, null), result.get(1).balance());
         assertEquals(new CurrentPrice(null, null), result.get(1).currentPrice());
         assertEquals(new PercentageChange(0.0, 0.0), result.get(1).lastDayPercentageChange());
-        assertEquals(0.0, result.get(1).percentage());
+        assertEquals(new PercentageAllocation(0.0, 0.0), result.get(1).percentage());
         assertEquals(new Balance((String) null, null), result.get(2).balance());
         assertEquals(new CurrentPrice(null, null), result.get(2).currentPrice());
         assertEquals(new PercentageChange(0.0, 0.0), result.get(2).lastDayPercentageChange());
@@ -238,7 +238,7 @@ class CedearInsightsServiceTest {
         when(portfolioValuationServiceMock.calculateTotalBalances(List.of(spy), Map.of()))
                 .thenReturn(Map.entry(BigDecimal.ZERO, BigDecimal.ZERO));
 
-        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+        var result = cedearInsightsService.retrieveAllCedearsInsights();
 
         assertTrue(result.isEmpty());
         verifyNoInteractions(transactionServiceClientMock);
@@ -269,7 +269,7 @@ class CedearInsightsServiceTest {
                         Response.Status.BAD_GATEWAY
                 ));
 
-        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+        var result = cedearInsightsService.retrieveAllCedearsInsights();
 
         assertEquals(2, result.size());
         assertTrue(result.stream().allMatch(response -> response.historicalSummary() == null));
@@ -286,9 +286,9 @@ class CedearInsightsServiceTest {
         when(portfolioValuationServiceMock.calculateTotalBalances(List.of(spy), Map.of("SPY", spyResponse)))
                 .thenReturn(Map.entry(BigDecimal.ZERO, BigDecimal.ZERO));
 
-        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+        var result = cedearInsightsService.retrieveAllCedearsInsights();
 
-        assertEquals(0.0, result.getFirst().percentage());
+        assertEquals(new PercentageAllocation(0.0, 0.0), result.getFirst().percentage());
     }
 
     @Test
@@ -301,16 +301,16 @@ class CedearInsightsServiceTest {
         when(portfolioValuationServiceMock.calculateTotalBalances(List.of(spy), Map.of("SPY", spyResponse)))
                 .thenReturn(new AbstractMap.SimpleEntry<>(null, new BigDecimal("660.00")));
 
-        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS);
+        var result = cedearInsightsService.retrieveAllCedearsInsights();
 
-        assertEquals(0.0, result.getFirst().percentage());
+        assertEquals(new PercentageAllocation(0.0, 100.0), result.getFirst().percentage());
     }
 
     @Test
     void shouldReturnEmptyListWhenNoOwnedCedearsForChanges() {
         when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
 
-        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
+        var result = cedearInsightsService.retrieveCedearsChange();
 
         assertTrue(result.isEmpty());
         verify(cedearServiceMock).findAll();
@@ -318,7 +318,7 @@ class CedearInsightsServiceTest {
     }
 
     @Test
-    void shouldReturnDistinctCedearChangesOrderedByUsdPercentage() {
+    void shouldReturnDistinctCedearChangesOrderedByTicker() {
         var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
         var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
         var spyBalanz = new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz);
@@ -337,26 +337,30 @@ class CedearInsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(spyBalanz, spyIol, aaplBalanz));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL"))).thenReturn(List.of(TestUtils.cedear(), aaplResponse));
 
-        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
+        var result = cedearInsightsService.retrieveCedearsChange();
 
         assertEquals(2, result.size());
         assertEquals("AAPL", result.getFirst().id());
-        assertEquals(3.25, result.getFirst().percentageChange24h());
-        assertEquals("14.00", result.getFirst().currentPrice());
+        assertEquals(3.25, result.getFirst().percentageChange24h().usd());
+        assertEquals("14.00", result.getFirst().currentPrice().usd());
         assertEquals("SPY", result.get(1).id());
-        assertEquals(0.75, result.get(1).percentageChange24h());
-        assertEquals("33", result.get(1).currentPrice());
+        assertEquals(0.75, result.get(1).percentageChange24h().usd());
+        assertEquals("33", result.get(1).currentPrice().usd());
         verify(cedearsClientMock).findAllByTickers(Set.of("SPY", "AAPL"));
     }
 
     @Test
-    void shouldUseArsPriceAndPercentageForCedearChanges() {
+    void shouldReturnBothCurrenciesForCedearChanges() {
         when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(TestUtils.cedear()));
 
-        var result = cedearInsightsService.retrieveCedearsChange(Currency.ARS);
+        var result = cedearInsightsService.retrieveCedearsChange();
 
-        assertEquals(List.of(new CedearChangeResponse("SPY", 1.25, "50000")), result);
+        assertEquals(List.of(new CedearChangeResponse(
+                "SPY",
+                new PercentageChange(1.25, 0.75),
+                new CurrentPrice("50000", "33")
+        )), result);
         verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
     }
 
@@ -384,9 +388,13 @@ class CedearInsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(firstResponse, duplicateResponse));
 
-        var result = cedearInsightsService.retrieveCedearsChange(Currency.ARS);
+        var result = cedearInsightsService.retrieveCedearsChange();
 
-        assertEquals(List.of(new CedearChangeResponse("SPY", 1.25, "50000")), result);
+        assertEquals(List.of(new CedearChangeResponse(
+                "SPY",
+                new PercentageChange(1.25, 0.75),
+                new CurrentPrice("50000", "33")
+        )), result);
     }
 
     @Test
@@ -407,10 +415,14 @@ class CedearInsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL"))).thenReturn(List.of(spyResponse, aaplResponse));
 
-        var result = cedearInsightsService.retrieveCedearsChange(Currency.ARS);
+        var result = cedearInsightsService.retrieveCedearsChange();
         var expected = List.of(
-                new CedearChangeResponse("SPY", 0.0, null),
-                new CedearChangeResponse("AAPL", 0.0, "20000")
+                new CedearChangeResponse(
+                        "AAPL",
+                        new PercentageChange(0.0, 3.25),
+                        new CurrentPrice("20000", "14")
+                ),
+                new CedearChangeResponse("SPY", new PercentageChange(0.0, 0.0), new CurrentPrice(null, null))
         );
 
         assertEquals(expected, result);
@@ -421,14 +433,14 @@ class CedearInsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(Collections.emptyList());
 
-        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
+        var result = cedearInsightsService.retrieveCedearsChange();
 
         assertTrue(result.isEmpty());
         verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
     }
 
     @Test
-    void shouldSortAndCalculatePercentageByUsdWhenCurrencyIsUSD() {
+    void shouldCalculateBothCurrencyPercentagesAndSortByTicker() {
         // SPY: qty=20, usd=33 → usdBalance=660.00 (90.41%)
         // AAPL: qty=5, usd=14 → usdBalance=70.00 (9.59%)
         // Total: 730.00
@@ -451,13 +463,13 @@ class CedearInsightsServiceTest {
                 List.of(spy, aapl), Map.of("SPY", spyResponse, "AAPL", aaplResponse)
         )).thenReturn(Map.entry(new BigDecimal("1100000.00"), new BigDecimal("730.00")));
 
-        var result = cedearInsightsService.retrieveAllCedearsInsights(Currency.USD);
+        var result = cedearInsightsService.retrieveAllCedearsInsights();
 
         assertEquals(2, result.size());
-        assertEquals("SPY", result.getFirst().ticker());
-        assertEquals("AAPL", result.get(1).ticker());
-        assertEquals(90.41, result.getFirst().percentage());
-        assertEquals(9.59, result.get(1).percentage());
+        assertEquals("AAPL", result.getFirst().ticker());
+        assertEquals("SPY", result.get(1).ticker());
+        assertEquals(new PercentageAllocation(9.09, 9.59), result.getFirst().percentage());
+        assertEquals(new PercentageAllocation(90.91, 90.41), result.get(1).percentage());
     }
 
     @Test

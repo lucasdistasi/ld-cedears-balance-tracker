@@ -3,7 +3,6 @@ package com.distasilucas.service;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.mapper.CedearInsightsMapper;
-import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearCurrentPriceRequest;
 import com.distasilucas.model.external.CedearTopGainerResponse;
@@ -68,8 +67,8 @@ public class CedearInsightsService {
     }
 
     @CacheResult(cacheName = INSIGHTS_ALL_CEDEARS_CACHE)
-    public List<CedearsInsightsResponse> retrieveAllCedearsInsights(Currency currency) {
-        log.debug("Retrieving all cedears insights by {}", currency);
+    public List<CedearsInsightsResponse> retrieveAllCedearsInsights() {
+        log.debug("Retrieving all cedears insights");
 
         var cedears = cedearService.findAll();
 
@@ -87,30 +86,23 @@ public class CedearInsightsService {
 
         var historicalSummaries = retrieveHistoricalSummaries(ownedCedearsIds, cedearsMap);
         var totalBalance = portfolioValuationService.calculateTotalBalances(cedears, cedearsMap);
-        var totalBalanceForCurrency = currency == Currency.ARS ? totalBalance.getKey() : totalBalance.getValue();
 
         return cedears.stream()
                 .map(ownedCedear -> buildCedearsInsightsResponse(
                         ownedCedear,
                         cedearsMap,
                         historicalSummaries,
-                        currency,
-                        totalBalanceForCurrency
+                        totalBalance.getKey(),
+                        totalBalance.getValue()
                 ))
                 .filter(Objects::nonNull)
-                .sorted(Comparator.comparing(
-                        (CedearsInsightsResponse response) -> {
-                            var balance = currency == Currency.ARS ? response.balance().ars() : response.balance().usd();
-                            return balance != null ? new BigDecimal(balance) : BigDecimal.ZERO;
-                        },
-                        Comparator.reverseOrder()
-                ))
+                .sorted(Comparator.comparing(CedearsInsightsResponse::ticker))
                 .toList();
     }
 
     @CacheResult(cacheName = INSIGHTS_CEDEARS_CHANGE_CACHE)
-    public List<CedearChangeResponse> retrieveCedearsChange(Currency currency) {
-        log.debug("Retrieving cedears 24h changes in {}", currency);
+    public List<CedearChangeResponse> retrieveCedearsChange() {
+        log.debug("Retrieving cedears 24h changes");
 
         var ownedTickers = cedearService.findAll()
                 .stream()
@@ -128,8 +120,8 @@ public class CedearInsightsService {
         return ownedTickers.stream()
                 .map(cedearsByTicker::get)
                 .filter(Objects::nonNull)
-                .map(cedear -> cedearInsightsMapper.toCedearChangeResponse(cedear, currency))
-                .sorted(Comparator.comparingDouble(CedearChangeResponse::percentageChange24h).reversed())
+                .map(cedearInsightsMapper::toCedearChangeResponse)
+                .sorted(Comparator.comparing(CedearChangeResponse::id))
                 .toList();
     }
 
@@ -213,8 +205,8 @@ public class CedearInsightsService {
             CedearEntity ownedCedear,
             Map<String, CedearClientResponse> cedearsMap,
             Map<String, HistoricalCedearSummaryResponse> historicalSummaries,
-            Currency currency,
-            BigDecimal totalBalance
+            BigDecimal totalArsBalance,
+            BigDecimal totalUsdBalance
     ) {
         var cedear = cedearsMap.get(ownedCedear.getTicker());
 
@@ -237,15 +229,16 @@ public class CedearInsightsService {
 
         var cedearArsBalance = calculateBalance(ars, ownedCedear.getQuantity());
         var cedearUsdBalance = calculateBalance(usd, ownedCedear.getQuantity());
-        var cedearBalanceForCurrency = currency == Currency.ARS ? cedearArsBalance : cedearUsdBalance;
-        var percentage = calculatePercentage(cedearBalanceForCurrency, totalBalance);
+        var arsPercentage = calculatePercentage(cedearArsBalance, totalArsBalance);
+        var usdPercentage = calculatePercentage(cedearUsdBalance, totalUsdBalance);
 
         return cedearInsightsMapper.toCedearsInsightsResponse(
                 ownedCedear,
                 cedear,
                 cedearArsBalance,
                 cedearUsdBalance,
-                percentage,
+                arsPercentage,
+                usdPercentage,
                 historicalSummaries.get(ownedCedear.getTicker())
         );
     }

@@ -28,11 +28,15 @@ class InsightsResponseTest {
 
     @Test
     void shouldConvertBigDecimalValuesForBrokerBalanceResponse() {
-        var response = new BrokerBalanceResponse("Balanz", new BigDecimal("123.4500"), new BigDecimal("12.34"));
+        var response = new BrokerBalanceResponse(
+                "Balanz",
+                new Balance(new BigDecimal("123.4500"), new BigDecimal("12.3400")),
+                new PercentageAllocation(12.34, 56.78)
+        );
 
         assertEquals("Balanz", response.name());
-        assertEquals("123.4500", response.balance());
-        assertEquals(12.34, response.percentage());
+        assertEquals(new Balance("123.4500", "12.3400"), response.balance());
+        assertEquals(new PercentageAllocation(12.34, 56.78), response.percentage());
     }
 
     @Test
@@ -40,6 +44,6 @@ class InsightsResponseTest {
         var response = new BrokerBalanceResponse("Balanz", null, null);
 
         assertNull(response.balance());
-        assertEquals(0.0, response.percentage());
+        assertNull(response.percentage());
     }
 }

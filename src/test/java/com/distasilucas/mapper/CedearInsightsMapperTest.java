@@ -2,7 +2,6 @@ package com.distasilucas.mapper;
 
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
-import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.AveragePriceResponse;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.HistoricalAverageBuySellPriceResponse;
@@ -24,6 +23,7 @@ import com.distasilucas.model.response.insights.HistoricalAveragePrice;
 import com.distasilucas.model.response.insights.HistoricalPnl;
 import com.distasilucas.model.response.insights.HistoricalPnlByCurrency;
 import com.distasilucas.model.response.insights.PercentageChange;
+import com.distasilucas.model.response.insights.PercentageAllocation;
 
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +58,7 @@ class CedearInsightsMapperTest {
         var expected = new CedearsInsightsResponse(
                 "SPY",
                 20L,
-                100.0,
+                new PercentageAllocation(100.0, 100.0),
                 new Balance("1000000.00", "660.00"),
                 new CurrentPrice("50000", "33"),
                 new PercentageChange(1.25, 0.75),
@@ -81,6 +81,7 @@ class CedearInsightsMapperTest {
                 new BigDecimal("1000000.00"),
                 new BigDecimal("660.00"),
                 100.0,
+                100.0,
                 historicalSummary
         );
 
@@ -92,7 +93,7 @@ class CedearInsightsMapperTest {
         var expected = new CedearsInsightsResponse(
                 "SPY",
                 20L,
-                0.0,
+                new PercentageAllocation(0.0, 0.0),
                 new Balance((String) null, null),
                 new CurrentPrice(null, null),
                 new PercentageChange(0.0, 0.0),
@@ -105,6 +106,7 @@ class CedearInsightsMapperTest {
                 cedear(null, null),
                 null,
                 null,
+                0.0,
                 0.0,
                 null
         );
@@ -141,6 +143,7 @@ class CedearInsightsMapperTest {
                 BigDecimal.ZERO,
                 BigDecimal.ZERO,
                 0.0,
+                0.0,
                 historicalSummaryInput
         );
         var historicalSummary = cedearInsights.historicalSummary();
@@ -157,6 +160,7 @@ class CedearInsightsMapperTest {
                 cedear(null, null),
                 BigDecimal.ZERO,
                 BigDecimal.ZERO,
+                0.0,
                 0.0,
                 new HistoricalCedearSummaryResponse(null, null)
         );
@@ -264,29 +268,20 @@ class CedearInsightsMapperTest {
     }
 
     @Test
-    void shouldSelectArsCurrencyForCedearChange() {
+    void shouldMapBothCurrenciesForCedearChange() {
         var cedear = cedear(
                 new Price("50000", "33"),
                 new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75"))
         );
-        var expected = new CedearChangeResponse("SPY", 1.25, "50000");
-
-        var arsCedearChange = mapper.toCedearChangeResponse(cedear, Currency.ARS);
-
-        assertEquals(expected, arsCedearChange);
-    }
-
-    @Test
-    void shouldSelectUsdCurrencyForCedearChange() {
-        var cedear = cedear(
-                new Price("50000", "33"),
-                new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75"))
+        var expected = new CedearChangeResponse(
+                "SPY",
+                new PercentageChange(1.25, 0.75),
+                new CurrentPrice("50000", "33")
         );
-        var expected = new CedearChangeResponse("SPY", 0.75, "33");
 
-        var usdCedearChange = mapper.toCedearChangeResponse(cedear, Currency.USD);
+        var cedearChange = mapper.toCedearChangeResponse(cedear);
 
-        assertEquals(expected, usdCedearChange);
+        assertEquals(expected, cedearChange);
     }
 
     @Test
@@ -295,9 +290,13 @@ class CedearInsightsMapperTest {
                 new Price(null, "33"),
                 new LastDayChange(null, new BigDecimal("2.5"))
         );
-        var expected = new CedearChangeResponse("SPY", 0.0, null);
+        var expected = new CedearChangeResponse(
+                "SPY",
+                new PercentageChange(0.0, 2.5),
+                new CurrentPrice(null, "33")
+        );
 
-        var cedearChange = mapper.toCedearChangeResponse(cedear, Currency.ARS);
+        var cedearChange = mapper.toCedearChangeResponse(cedear);
 
         assertEquals(expected, cedearChange);
     }
@@ -305,9 +304,13 @@ class CedearInsightsMapperTest {
     @Test
     void shouldReturnNullCurrentPriceWhenPriceObjectIsAbsent() {
         var cedear = cedear(null, null);
-        var expected = new CedearChangeResponse("SPY", 0.0, null);
+        var expected = new CedearChangeResponse(
+                "SPY",
+                new PercentageChange(0.0, 0.0),
+                new CurrentPrice(null, null)
+        );
 
-        var cedearChange = mapper.toCedearChangeResponse(cedear, Currency.USD);
+        var cedearChange = mapper.toCedearChangeResponse(cedear);
 
         assertEquals(expected, cedearChange);
     }
@@ -315,9 +318,13 @@ class CedearInsightsMapperTest {
     @Test
     void shouldPreserveSelectedPriceWhenDayChangeIsAbsent() {
         var cedear = cedear(new Price("50000", "33"), null);
-        var expected = new CedearChangeResponse("SPY", 0.0, "33");
+        var expected = new CedearChangeResponse(
+                "SPY",
+                new PercentageChange(0.0, 0.0),
+                new CurrentPrice("50000", "33")
+        );
 
-        var cedearChange = mapper.toCedearChangeResponse(cedear, Currency.USD);
+        var cedearChange = mapper.toCedearChangeResponse(cedear);
 
         assertEquals(expected, cedearChange);
     }

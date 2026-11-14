@@ -25,7 +25,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -42,6 +41,7 @@ import static com.distasilucas.service.TestUtils.cedear;
 import static com.distasilucas.service.TestUtils.aaplCedear;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -112,7 +112,10 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   {
                     "ticker": "SPY",
                     "quantity": 20,
-                    "percentage": 100.0,
+                    "percentage": {
+                      "ars": 100.0,
+                      "usd": 100.0
+                    },
                     "balance": {
                       "ars": "1000000.00",
                       "usd": "660.00"
@@ -159,7 +162,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnCedearChangesDefaultingToUsdAndDeduplicatingTickers() throws Exception {
+    void shouldReturnCedearChangesInBothCurrenciesAndDeduplicateTickers() throws Exception {
         QuarkusTransaction.requiringNew().run(() -> {
             var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
             var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
@@ -175,14 +178,26 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 [
                   {
-                    "id": "SPY",
-                    "percentageChange24h": 0.75,
-                    "currentPrice": "33"
+                    "id": "AAPL",
+                    "percentageChange24h": {
+                      "ars": 0.85,
+                      "usd": 0.4
+                    },
+                    "currentPrice": {
+                      "ars": "158000",
+                      "usd": "131.60"
+                    }
                   },
                   {
-                    "id": "AAPL",
-                    "percentageChange24h": 0.4,
-                    "currentPrice": "131.60"
+                    "id": "SPY",
+                    "percentageChange24h": {
+                      "ars": 1.25,
+                      "usd": 0.75
+                    },
+                    "currentPrice": {
+                      "ars": "50000",
+                      "usd": "33"
+                    }
                   }
                 ]
                 """;
@@ -198,12 +213,11 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"USD", "ARS"})
-    void shouldReturnNoContentWhenNoCedearChanges(String currency) {
+    @Test
+    void shouldReturnNoContentWhenNoCedearChanges() {
         var response = given()
                 .when()
-                .get("/v1/insights/cedears/change?currency=" + currency)
+                .get("/v1/insights/cedears/change")
                 .then()
                 .extract()
                 .response();
@@ -342,7 +356,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithTopCedearsInArs() throws Exception {
+    void shouldReturnOkWithTopCedearsInArsAndUsd() throws Exception {
         var aaplId = UUID.fromString("aaaaaaaa-0000-4000-8000-000000000001");
         QuarkusTransaction.requiringNew().run(() -> {
             var broker = new BrokerEntity(BROKER_ID, "Balanz");
@@ -360,22 +374,35 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         ));
 
         var expectedJson = """
-                [
-                  {
-                    "ticker": "SPY",
-                    "balance": "1000000.00",
-                    "percentage": 90.91
-                  },
-                  {
-                    "ticker": "AAPL",
-                    "balance": "100000.00",
-                    "percentage": 9.09
-                  }
-                ]
+                {
+                  "ars": [
+                    {
+                      "ticker": "SPY",
+                      "balance": "1000000.00",
+                      "percentage": 90.91
+                    },
+                    {
+                      "ticker": "AAPL",
+                      "balance": "100000.00",
+                      "percentage": 9.09
+                    }
+                  ],
+                  "usd": [
+                    {
+                      "ticker": "SPY",
+                      "balance": "660.00",
+                      "percentage": 90.41
+                    },
+                    {
+                      "ticker": "AAPL",
+                      "balance": "70.00",
+                      "percentage": 9.59
+                    }
+                  ]
+                }
                 """;
 
         var getResponse = given()
-                .queryParam("currency", "ARS")
                 .when()
                 .get("/v1/insights/top-cedears")
                 .then()
@@ -387,7 +414,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithTopCedearsInUsd() throws Exception {
+    void shouldReturnOkWithTopCedearsWithDifferentCurrencyRankings() throws Exception {
         // USD: SPY=33*1=33, AAPL=100*5=500 → total=533 → AAPL ranks first
         var aaplId = UUID.fromString("aaaaaaaa-0000-4000-8000-000000000002");
         QuarkusTransaction.requiringNew().run(() -> {
@@ -405,22 +432,35 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         ));
 
         var expectedJson = """
-                [
-                  {
-                    "ticker": "AAPL",
-                    "balance": "500.00",
-                    "percentage": 93.81
-                  },
-                  {
-                    "ticker": "SPY",
-                    "balance": "33.00",
-                    "percentage": 6.19
-                  }
-                ]
+                {
+                  "ars": [
+                    {
+                      "ticker": "AAPL",
+                      "balance": "100000.00",
+                      "percentage": 66.67
+                    },
+                    {
+                      "ticker": "SPY",
+                      "balance": "50000.00",
+                      "percentage": 33.33
+                    }
+                  ],
+                  "usd": [
+                    {
+                      "ticker": "AAPL",
+                      "balance": "500.00",
+                      "percentage": 93.81
+                    },
+                    {
+                      "ticker": "SPY",
+                      "balance": "33.00",
+                      "percentage": 6.19
+                    }
+                  ]
+                }
                 """;
 
         var getResponse = given()
-                .queryParam("currency", "USD")
                 .when()
                 .get("/v1/insights/top-cedears")
                 .then()
@@ -495,7 +535,6 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 """;
 
         var getResponse = given()
-                .queryParam("currency", "ARS")
                 .when()
                 .get("/v1/insights/top-cedears")
                 .then()
@@ -503,7 +542,10 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(200, getResponse.statusCode());
-        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+        var actualJson = objectMapper.readTree(getResponse.asString());
+        assertEquals(objectMapper.readTree(expectedJson), actualJson.get("ars"));
+        assertEquals(10, actualJson.get("usd").size());
+        assertTrue(actualJson.get("usd").findValuesAsText("ticker").contains("T01"));
     }
 
     @Test
@@ -576,7 +618,6 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 """;
 
         var getResponse = given()
-                .queryParam("currency", "ARS")
                 .when()
                 .get("/v1/insights/top-cedears")
                 .then()
@@ -584,13 +625,15 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(200, getResponse.statusCode());
-        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+        var actualJson = objectMapper.readTree(getResponse.asString());
+        assertEquals(objectMapper.readTree(expectedJson), actualJson.get("ars"));
+        assertEquals(11, actualJson.get("usd").size());
+        assertEquals("Others", actualJson.get("usd").get(10).get("ticker").asText());
     }
 
     @Test
     void shouldReturnNoContentWhenNoCedearsForTopCedears() {
         var getResponse = given()
-                .queryParam("currency", "ARS")
                 .when()
                 .get("/v1/insights/top-cedears")
                 .then()
@@ -601,34 +644,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenCurrencyIsInvalid() throws Exception {
-        var expectedJson = """
-                {
-                  "type": "about:blank",
-                  "title": "Bad Request",
-                  "status": 400,
-                  "detail": "Invalid request parameter",
-                  "errors": ["Invalid value 'GBP'. Allowed values: [ARS, USD]"],
-                  "instance": "http://localhost:8081/v1/insights/top-cedears"
-                }
-                """;
-
-        var getResponse = given()
-                .queryParam("currency", "GBP")
-                .when()
-                .get("/v1/insights/top-cedears")
-                .then()
-                .extract()
-                .response();
-
-        assertEquals(400, getResponse.statusCode());
-        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
-        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
-    }
-
-    @Test
-    void shouldReturnOkWithBrokerDistributionInArs() throws Exception {
+    void shouldReturnOkWithBrokerDistributionInBothCurrencies() throws Exception {
         var iolId = UUID.fromString("bbbbbbbb-0000-4000-8000-000000000001");
         QuarkusTransaction.requiringNew().run(() -> {
             var balanz = new BrokerEntity(BROKER_ID, "Balanz");
@@ -650,19 +666,30 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 [
                   {
                     "name": "Balanz",
-                    "balance": "1100000.00",
-                    "percentage": 73.33
+                    "balance": {
+                      "ars": "1100000.00",
+                      "usd": "730.00"
+                    },
+                    "percentage": {
+                      "ars": 73.33,
+                      "usd": 74.49
+                    }
                   },
                   {
                     "name": "IOL",
-                    "balance": "400000.00",
-                    "percentage": 26.67
+                    "balance": {
+                      "ars": "400000.00",
+                      "usd": "250.00"
+                    },
+                    "percentage": {
+                      "ars": 26.67,
+                      "usd": 25.51
+                    }
                   }
                 ]
                 """;
 
         var getResponse = given()
-                .queryParam("currency", "ARS")
                 .when()
                 .get("/v1/insights/brokers")
                 .then()
@@ -674,7 +701,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithBrokerDistributionInUsd() throws Exception {
+    void shouldReturnOkWithBrokerDistributionInBothCurrenciesForAnotherPortfolio() throws Exception {
         var iolId = UUID.fromString("bbbbbbbb-0000-4000-8000-000000000002");
         QuarkusTransaction.requiringNew().run(() -> {
             var balanz = new BrokerEntity(BROKER_ID, "Balanz");
@@ -696,19 +723,30 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 [
                   {
                     "name": "Balanz",
-                    "balance": "730.00",
-                    "percentage": 74.49
+                    "balance": {
+                      "ars": "1100000.00",
+                      "usd": "730.00"
+                    },
+                    "percentage": {
+                      "ars": 73.33,
+                      "usd": 74.49
+                    }
                   },
                   {
                     "name": "IOL",
-                    "balance": "250.00",
-                    "percentage": 25.51
+                    "balance": {
+                      "ars": "400000.00",
+                      "usd": "250.00"
+                    },
+                    "percentage": {
+                      "ars": 26.67,
+                      "usd": 25.51
+                    }
                   }
                 ]
                 """;
 
         var getResponse = given()
-                .queryParam("currency", "USD")
                 .when()
                 .get("/v1/insights/brokers")
                 .then()
@@ -722,7 +760,6 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     @Test
     void shouldReturnNoContentWhenNoCedearsForBrokerDistribution() {
         var getResponse = given()
-                .queryParam("currency", "ARS")
                 .when()
                 .get("/v1/insights/brokers")
                 .then()
@@ -730,33 +767,6 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(204, getResponse.statusCode());
-    }
-
-    @Test
-    void shouldReturnBadRequestWhenCurrencyIsInvalidForBrokerDistribution() throws Exception {
-        var expectedJson = """
-                {
-                  "type": "about:blank",
-                  "title": "Bad Request",
-                  "status": 400,
-                  "detail": "Invalid request parameter",
-                  "errors": ["Invalid value 'GBP'. Allowed values: [ARS, USD]"],
-                  "instance": "http://localhost:8081/v1/insights/brokers"
-                }
-                """;
-
-        var getResponse = given()
-                .queryParam("currency", "GBP")
-                .when()
-                .get("/v1/insights/brokers")
-                .then()
-                .extract()
-                .response();
-
-        assertEquals(400, getResponse.statusCode());
-        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
-        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
     @Test

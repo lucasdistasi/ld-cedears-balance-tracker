@@ -49,11 +49,20 @@ public class PortfolioInsightsMapper {
         return new TopCedearResponse(name, balance.setScale(2, RoundingMode.HALF_UP), percentage);
     }
 
-    public BrokerBalanceResponse toBrokerBalanceResponse(BalanceShare share) {
+    public BrokerBalanceResponse toBrokerBalanceResponse(
+            String name,
+            BigDecimal arsBalance,
+            BigDecimal usdBalance,
+            double arsPercentage,
+            double usdPercentage
+    ) {
         return new BrokerBalanceResponse(
-                share.name(),
-                share.balance().setScale(2, RoundingMode.HALF_UP),
-                share.percentage()
+                name,
+                new Balance(
+                        arsBalance.setScale(2, RoundingMode.HALF_UP),
+                        usdBalance.setScale(2, RoundingMode.HALF_UP)
+                ),
+                new PercentageAllocation(arsPercentage, usdPercentage)
         );
     }
 
