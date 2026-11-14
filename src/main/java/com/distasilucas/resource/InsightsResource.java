@@ -1,6 +1,5 @@
 package com.distasilucas.resource;
 
-import com.distasilucas.model.Currency;
 import com.distasilucas.model.DateRange;
 import com.distasilucas.resource.api.InsightsResourceAPI;
 import com.distasilucas.service.CedearInsightsService;
@@ -9,11 +8,9 @@ import com.distasilucas.util.EnumParser;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 import java.util.UUID;
 
-@Slf4j
 @RequiredArgsConstructor(onConstructor_ = {@Inject})
 public class InsightsResource implements InsightsResourceAPI {
 
@@ -21,17 +18,15 @@ public class InsightsResource implements InsightsResourceAPI {
     private final PortfolioInsightsService portfolioInsightsService;
 
     @Override
-    public Response retrieveAllCedearsInsights(String currency) {
-        var currencyEnum = EnumParser.parse(currency, Currency.class);
-        var response = cedearInsightsService.retrieveAllCedearsInsights(currencyEnum);
+    public Response retrieveAllCedearsInsights() {
+        var response = cedearInsightsService.retrieveAllCedearsInsights();
 
         return response.isEmpty() ? Response.noContent().build() : Response.ok(response).build();
     }
 
     @Override
-    public Response retrieveCedearsChange(String currency) {
-        var currencyEnum = EnumParser.parse(currency, Currency.class);
-        var response = cedearInsightsService.retrieveCedearsChange(currencyEnum);
+    public Response retrieveCedearsChange() {
+        var response = cedearInsightsService.retrieveCedearsChange();
 
         return response.isEmpty() ? Response.noContent().build() : Response.ok(response).build();
     }
@@ -51,11 +46,12 @@ public class InsightsResource implements InsightsResourceAPI {
     }
 
     @Override
-    public Response retrieveTopCedears(String currency) {
-        var currencyEnum = EnumParser.parse(currency, Currency.class);
-        var result = portfolioInsightsService.retrieveTopCedears(currencyEnum);
+    public Response retrieveTopCedears() {
+        var result = portfolioInsightsService.retrieveTopCedears();
 
-        return result.isEmpty() ? Response.noContent().build() : Response.ok(result).build();
+        return result.ars().isEmpty() && result.usd().isEmpty()
+                ? Response.noContent().build()
+                : Response.ok(result).build();
     }
 
     @Override
@@ -66,9 +62,8 @@ public class InsightsResource implements InsightsResourceAPI {
     }
 
     @Override
-    public Response retrieveBrokerBalanceDistribution(String currency) {
-        var currencyEnum = EnumParser.parse(currency, Currency.class);
-        var result = portfolioInsightsService.retrieveBrokerBalanceDistribution(currencyEnum);
+    public Response retrieveBrokerBalanceDistribution() {
+        var result = portfolioInsightsService.retrieveBrokerBalanceDistribution();
 
         return result.isEmpty() ? Response.noContent().build() : Response.ok(result).build();
     }

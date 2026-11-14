@@ -14,6 +14,7 @@ import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerPortfolioInsightsResponse;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
 import com.distasilucas.model.response.insights.TopCedearResponse;
+import com.distasilucas.model.response.insights.TopCedearsResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -118,25 +119,33 @@ public class PortfolioInsightsService {
     }
 
     @CacheResult(cacheName = INSIGHTS_TOP_CEDEARS_CACHE)
-    public List<TopCedearResponse> retrieveTopCedears(Currency currency) {
-        log.debug("Retrieving top cedears by {} balance", currency);
+    public TopCedearsResponse retrieveTopCedears() {
+        log.debug("Retrieving top cedears in both currencies");
 
         var cedears = cedearService.findAll();
 
         if (cedears.isEmpty()) {
-            return Collections.emptyList();
+            return new TopCedearsResponse(Collections.emptyList(), Collections.emptyList());
         }
 
         var prices = fetchCedearPrices(cedears);
-        var distribution = calculateBalanceDistribution(cedears, prices, currency, CedearEntity::getTicker);
+        var arsDistribution = calculateBalanceDistribution(cedears, prices, Currency.ARS, CedearEntity::getTicker);
+        var usdDistribution = calculateBalanceDistribution(cedears, prices, Currency.USD, CedearEntity::getTicker);
 
+        return new TopCedearsResponse(
+                toTopCedearResponses(arsDistribution),
+                toTopCedearResponses(usdDistribution)
+        );
+    }
+
+    private List<TopCedearResponse> toTopCedearResponses(BalanceDistribution distribution) {
         if (distribution.shares().isEmpty()) {
             return Collections.emptyList();
         }
 
         var result = new ArrayList<TopCedearResponse>();
-
-        distribution.shares().stream()
+        distribution.shares()
+                .stream()
                 .limit(TOP_CEDEARS_LIMIT)
                 .forEach(share -> result.add(portfolioInsightsMapper.toTopCedearResponse(share)));
 
@@ -157,8 +166,8 @@ public class PortfolioInsightsService {
     }
 
     @CacheResult(cacheName = INSIGHTS_BROKERS_CACHE)
-    public List<BrokerBalanceResponse> retrieveBrokerBalanceDistribution(Currency currency) {
-        log.debug("Retrieving broker balance distribution by {}", currency);
+    public List<BrokerBalanceResponse> retrieveBrokerBalanceDistribution() {
+        log.debug("Retrieving broker balance distribution in both currencies");
 
         var cedears = cedearService.findAll();
 
@@ -167,19 +176,41 @@ public class PortfolioInsightsService {
         }
 
         var prices = fetchCedearPrices(cedears);
-        var distribution = calculateBalanceDistribution(
-                cedears,
-                prices,
-                currency,
-                cedear -> cedear.getBroker().getName()
-        );
+        var balancesByBroker = new LinkedHashMap<String, CurrencyBalances>();
 
-        if (distribution.shares().isEmpty()) {
+        for (var cedear : cedears) {
+            var price = prices.get(cedear.getTicker());
+            var quantity = BigDecimal.valueOf(cedear.getQuantity());
+            var ars = resolveCedearPrice(price, Currency.ARS, cedear.getTicker()).multiply(quantity);
+            var usd = resolveCedearPrice(price, Currency.USD, cedear.getTicker()).multiply(quantity);
+            balancesByBroker.merge(
+                    cedear.getBroker().getName(),
+                    new CurrencyBalances(ars, usd),
+                    CurrencyBalances::add
+            );
+        }
+
+        var totalArs = balancesByBroker.values().stream()
+                .map(CurrencyBalances::ars)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        var totalUsd = balancesByBroker.values().stream()
+                .map(CurrencyBalances::usd)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (totalArs.compareTo(BigDecimal.ZERO) == 0 && totalUsd.compareTo(BigDecimal.ZERO) == 0) {
             return Collections.emptyList();
         }
 
-        return distribution.shares().stream()
-                .map(portfolioInsightsMapper::toBrokerBalanceResponse)
+        return balancesByBroker.entrySet()
+                .stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> portfolioInsightsMapper.toBrokerBalanceResponse(
+                        entry.getKey(),
+                        entry.getValue().ars(),
+                        entry.getValue().usd(),
+                        calculateAllocationPercentage(entry.getValue().ars(), totalArs),
+                        calculateAllocationPercentage(entry.getValue().usd(), totalUsd)
+                ))
                 .toList();
     }
 
@@ -319,7 +350,7 @@ public class PortfolioInsightsService {
 
         var value = currency == Currency.ARS ? price.ars() : price.usd();
         if (value == null) {
-            log.warn("Price missing for ticker {} in selected currency, defaulting to 0", ticker);
+            log.warn("Price missing for ticker {} in {} currency, defaulting to 0", ticker, currency);
             return BigDecimal.ZERO;
         }
 
@@ -385,5 +416,11 @@ public class PortfolioInsightsService {
                 .multiply(BigDecimal.valueOf(100))
                 .divide(total, 2, RoundingMode.HALF_UP)
                 .doubleValue();
+    }
+
+    private record CurrencyBalances(BigDecimal ars, BigDecimal usd) {
+        private CurrencyBalances add(CurrencyBalances other) {
+            return new CurrencyBalances(ars.add(other.ars), usd.add(other.usd));
+        }
     }
 }

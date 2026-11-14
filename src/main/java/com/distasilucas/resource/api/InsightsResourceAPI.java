@@ -9,7 +9,7 @@ import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerPortfolioInsightsResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.model.response.insights.HistoricalBalanceResponse;
-import com.distasilucas.model.response.insights.TopCedearResponse;
+import com.distasilucas.model.response.insights.TopCedearsResponse;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -35,7 +35,6 @@ import org.hibernate.validator.constraints.UUID;
 public interface InsightsResourceAPI {
 
     @Operation(summary = "Retrieve all cedears insights")
-    @Parameter(name = "currency", description = "Currency for sorting and allocation percentage calculation. Accepted values: ARS, USD. Defaults to ARS.")
     @APIResponse(
             responseCode = "200",
             description = "Cedears insights retrieved successfully",
@@ -48,7 +47,10 @@ public interface InsightsResourceAPI {
                                       {
                                         "ticker": "SPY",
                                         "quantity": 20,
-                                        "percentage": 65.5,
+                                        "percentage": {
+                                          "ars": 65.5,
+                                          "usd": 65.5
+                                        },
                                         "balance": {
                                           "ars": "1500000.00",
                                           "usd": "1250.00"
@@ -92,7 +94,10 @@ public interface InsightsResourceAPI {
                                       {
                                         "ticker": "QQQ",
                                         "quantity": 5,
-                                        "percentage": 34.5,
+                                        "percentage": {
+                                          "ars": 34.5,
+                                          "usd": 34.5
+                                        },
                                         "balance": {
                                           "ars": "790000.00",
                                           "usd": "658.00"
@@ -165,10 +170,9 @@ public interface InsightsResourceAPI {
     )
     @GET
     @Path("/cedears")
-    Response retrieveAllCedearsInsights(@QueryParam("currency") @DefaultValue("ARS") String currency);
+    Response retrieveAllCedearsInsights();
 
     @Operation(summary = "Retrieve 24h changes for owned cedears")
-    @Parameter(name = "currency", description = "Currency for the current price and percentage change. Accepted values: ARS, USD. Defaults to USD.")
     @APIResponse(
             responseCode = "200",
             description = "Owned cedear changes retrieved successfully",
@@ -180,8 +184,14 @@ public interface InsightsResourceAPI {
                                     [
                                       {
                                         "id": "SPY",
-                                        "percentageChange24h": 1.25,
-                                        "currentPrice": "50000"
+                                        "percentageChange24h": {
+                                          "ars": 1.25,
+                                          "usd": 0.75
+                                        },
+                                        "currentPrice": {
+                                          "ars": "50000",
+                                          "usd": "33"
+                                        }
                                       }
                                     ]
                                     """
@@ -189,11 +199,10 @@ public interface InsightsResourceAPI {
             )
     )
     @APIResponse(responseCode = "204", description = "No owned cedears found")
-    @APIResponse(responseCode = "400", description = "Invalid currency value")
     @APIResponse(responseCode = "500", description = "Unexpected error")
     @GET
     @Path("/cedears/change")
-    Response retrieveCedearsChange(@QueryParam("currency") @DefaultValue("USD") String currency);
+    Response retrieveCedearsChange();
 
     @Operation(summary = "Retrieve balance summary with last day percentage and money change")
     @APIResponse(
@@ -325,34 +334,52 @@ public interface InsightsResourceAPI {
     @Path("/gainer")
     Response findTop24hGainer();
 
-    @Operation(summary = "Retrieve top 10 cedears by ARS or USD balance")
-    @Parameter(name = "currency", description = "Currency to sort holdings by. Accepted values: ARS, USD. Defaults to ARS.")
+    @Operation(summary = "Retrieve top 10 cedears in ARS and USD")
     @APIResponse(
             responseCode = "200",
             description = "Top cedears retrieved successfully",
             content = @Content(
                     mediaType = "application/json",
-                    schema = @Schema(implementation = TopCedearResponse[].class),
+                    schema = @Schema(implementation = TopCedearsResponse.class),
                     examples = @ExampleObject(
                             name = "Top cedears",
                             value = """
-                                    [
-                                      {
-                                        "ticker": "SPY",
-                                        "balance": "1000000.00",
-                                        "percentage": 65.5
-                                      },
-                                      {
-                                        "ticker": "AAPL",
-                                        "balance": "500000.00",
-                                        "percentage": 32.75
-                                      },
-                                      {
-                                        "ticker": "Others",
-                                        "balance": "28500.00",
-                                        "percentage": 1.75
-                                      }
-                                    ]
+                                    {
+                                      "ars": [
+                                        {
+                                          "ticker": "SPY",
+                                          "balance": "1000000.00",
+                                          "percentage": 65.5
+                                        },
+                                        {
+                                          "ticker": "AAPL",
+                                          "balance": "500000.00",
+                                          "percentage": 32.75
+                                        },
+                                        {
+                                          "ticker": "Others",
+                                          "balance": "28500.00",
+                                          "percentage": 1.75
+                                        }
+                                      ],
+                                      "usd": [
+                                        {
+                                          "ticker": "SPY",
+                                          "balance": "830.00",
+                                          "percentage": 65.5
+                                        },
+                                        {
+                                          "ticker": "AAPL",
+                                          "balance": "415.00",
+                                          "percentage": 32.75
+                                        },
+                                        {
+                                          "ticker": "Others",
+                                          "balance": "23.65",
+                                          "percentage": 1.75
+                                        }
+                                      ]
+                                    }
                                     """
                     )
             )
@@ -360,27 +387,6 @@ public interface InsightsResourceAPI {
     @APIResponse(
             responseCode = "204",
             description = "No owned cedears found"
-    )
-    @APIResponse(
-            responseCode = "400",
-            description = "Invalid currency value",
-            content = @Content(
-                    mediaType = "application/problem+json",
-                    schema = @Schema(implementation = ErrorResponse.class),
-                    examples = @ExampleObject(
-                            name = "Bad request",
-                            value = """
-                                    {
-                                      "type": "about:blank",
-                                      "title": "Bad Request",
-                                      "status": 400,
-                                      "detail": "Invalid request parameter",
-                                      "errors": ["Invalid value 'GBP'. Allowed values: [ARS, USD]"],
-                                      "instance": "http://localhost:8055/v1/insights/top-cedears"
-                                    }
-                                    """
-                    )
-            )
     )
     @APIResponse(
             responseCode = "500",
@@ -405,7 +411,7 @@ public interface InsightsResourceAPI {
     )
     @GET
     @Path("/top-cedears")
-    Response retrieveTopCedears(@QueryParam("currency") @DefaultValue("ARS") String currency);
+    Response retrieveTopCedears();
 
     @Operation(summary = "Retrieve detailed information for a specific cedear by ticker")
     @APIResponse(
@@ -606,8 +612,7 @@ public interface InsightsResourceAPI {
     @Path("/balances/history")
     Response retrieveHistoricalBalances(@QueryParam("dateRange") @DefaultValue("ONE_WEEK") String dateRange);
 
-    @Operation(summary = "Retrieve balance distribution among all brokers")
-    @Parameter(name = "currency", description = "Currency for balance calculation. Accepted values: ARS, USD. Defaults to ARS.")
+    @Operation(summary = "Retrieve balance distribution among all brokers in ARS and USD")
     @APIResponse(
             responseCode = "200",
             description = "Broker balance distribution retrieved successfully",
@@ -620,13 +625,25 @@ public interface InsightsResourceAPI {
                                     [
                                       {
                                         "name": "BALANZ",
-                                        "balance": "1500000.00",
-                                        "percentage": 62.5
+                                        "balance": {
+                                          "ars": "1500000.00",
+                                          "usd": "1250.00"
+                                        },
+                                        "percentage": {
+                                          "ars": 62.5,
+                                          "usd": 62.5
+                                        }
                                       },
                                       {
                                         "name": "IOL",
-                                        "balance": "900000.00",
-                                        "percentage": 37.5
+                                        "balance": {
+                                          "ars": "900000.00",
+                                          "usd": "750.00"
+                                        },
+                                        "percentage": {
+                                          "ars": 37.5,
+                                          "usd": 37.5
+                                        }
                                       }
                                     ]
                                     """
@@ -636,27 +653,6 @@ public interface InsightsResourceAPI {
     @APIResponse(
             responseCode = "204",
             description = "No owned cedears found"
-    )
-    @APIResponse(
-            responseCode = "400",
-            description = "Invalid currency value",
-            content = @Content(
-                    mediaType = "application/problem+json",
-                    schema = @Schema(implementation = ErrorResponse.class),
-                    examples = @ExampleObject(
-                            name = "Bad request",
-                            value = """
-                                    {
-                                      "type": "about:blank",
-                                      "title": "Bad Request",
-                                      "status": 400,
-                                      "detail": "Invalid request parameter",
-                                      "errors": ["Invalid value 'GBP'. Allowed values: [ARS, USD]"],
-                                      "instance": "http://localhost:8055/v1/insights/brokers"
-                                    }
-                                    """
-                    )
-            )
     )
     @APIResponse(
             responseCode = "500",
@@ -681,7 +677,7 @@ public interface InsightsResourceAPI {
     )
     @GET
     @Path("/brokers")
-    Response retrieveBrokerBalanceDistribution(@QueryParam("currency") @DefaultValue("ARS") String currency);
+    Response retrieveBrokerBalanceDistribution();
 
     @Operation(summary = "Retrieve balance and cedear allocation for a broker")
     @APIResponse(

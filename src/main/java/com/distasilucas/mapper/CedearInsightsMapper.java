@@ -1,7 +1,6 @@
 package com.distasilucas.mapper;
 
 import com.distasilucas.entity.CedearEntity;
-import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.AveragePriceResponse;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.HistoricalCedearSummaryResponse;
@@ -18,8 +17,8 @@ import com.distasilucas.model.response.insights.HistoricalAverageBuySellPrice;
 import com.distasilucas.model.response.insights.HistoricalAveragePrice;
 import com.distasilucas.model.response.insights.HistoricalPnl;
 import com.distasilucas.model.response.insights.HistoricalPnlByCurrency;
+import com.distasilucas.model.response.insights.PercentageAllocation;
 import com.distasilucas.model.response.insights.PercentageChange;
-
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.math.BigDecimal;
@@ -33,13 +32,14 @@ public class CedearInsightsMapper {
             CedearClientResponse cedear,
             BigDecimal arsBalance,
             BigDecimal usdBalance,
-            double percentage,
+            double arsPercentage,
+            double usdPercentage,
             HistoricalCedearSummaryResponse historicalSummary
     ) {
         return new CedearsInsightsResponse(
                 ownedCedear.getTicker(),
                 ownedCedear.getQuantity(),
-                percentage,
+                new PercentageAllocation(arsPercentage, usdPercentage),
                 new Balance(arsBalance, usdBalance),
                 toCurrentPrice(cedear),
                 toPercentageChange(cedear),
@@ -76,24 +76,21 @@ public class CedearInsightsMapper {
         );
     }
 
-    public CedearChangeResponse toCedearChangeResponse(CedearClientResponse cedear, Currency currency) {
+    public CedearChangeResponse toCedearChangeResponse(CedearClientResponse cedear) {
         var lastDayChange = cedear.lastDayChange();
-        var percentageChange = 0.0;
-
-        if (lastDayChange != null) {
-            var currencyChange = currency == Currency.ARS ? lastDayChange.ars() : lastDayChange.usd();
-            if (currencyChange != null) {
-                percentageChange = currencyChange.doubleValue();
-            }
-        }
-
         var price = cedear.price();
-        String currentPrice = null;
-        if (price != null) {
-            currentPrice = currency == Currency.ARS ? price.ars() : price.usd();
-        }
 
-        return new CedearChangeResponse(cedear.ticker(), percentageChange, currentPrice);
+        return new CedearChangeResponse(
+                cedear.ticker(),
+                new PercentageChange(
+                        lastDayChange != null ? lastDayChange.ars() : null,
+                        lastDayChange != null ? lastDayChange.usd() : null
+                ),
+                new CurrentPrice(
+                        price != null ? price.ars() : null,
+                        price != null ? price.usd() : null
+                )
+        );
     }
 
     private CedearInfo toCedearInfo(String ticker, CedearClientResponse cedear) {

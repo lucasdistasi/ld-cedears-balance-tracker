@@ -1,7 +1,6 @@
 package com.distasilucas.resource;
 
 import com.distasilucas.exception.ApiException;
-import com.distasilucas.model.Currency;
 import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
@@ -22,6 +21,7 @@ import com.distasilucas.model.response.insights.NetChange;
 import com.distasilucas.model.response.insights.PercentageAllocation;
 import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
+import com.distasilucas.model.response.insights.TopCedearsResponse;
 import com.distasilucas.service.CedearInsightsService;
 import com.distasilucas.service.PortfolioInsightsService;
 import jakarta.ws.rs.core.Response;
@@ -59,12 +59,12 @@ class InsightsResourceTest {
     }
 
     @Test
-    void shouldReturnOkWithCedearsInsightsWithCurrencyARS() {
+    void shouldReturnOkWithCedearsInsightsInBothCurrencies() {
         var expectedResponse = List.of(
                 new CedearsInsightsResponse(
                         "SPY",
                         20L,
-                        100.0,
+                        new PercentageAllocation(100.0, 100.0),
                         new Balance("1000000.00", "660.00"),
                         new CurrentPrice("50000", "33"),
                         new PercentageChange(1.25, 0.75),
@@ -73,116 +73,54 @@ class InsightsResourceTest {
                 )
         );
 
-        when(cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS)).thenReturn(expectedResponse);
+        when(cedearInsightsService.retrieveAllCedearsInsights()).thenReturn(expectedResponse);
 
-        try (Response response = insightsResource.retrieveAllCedearsInsights("ARS")) {
+        try (Response response = insightsResource.retrieveAllCedearsInsights()) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(cedearInsightsService).retrieveAllCedearsInsights(Currency.ARS);
+        verify(cedearInsightsService).retrieveAllCedearsInsights();
     }
 
     @Test
-    void shouldReturnNoContentWithEmptyCedearsInsightsWithCurrencyARS() {
-        when(cedearInsightsService.retrieveAllCedearsInsights(Currency.ARS)).thenReturn(Collections.emptyList());
+    void shouldReturnNoContentWithEmptyCedearsInsights() {
+        when(cedearInsightsService.retrieveAllCedearsInsights()).thenReturn(Collections.emptyList());
 
-        try (Response response = insightsResource.retrieveAllCedearsInsights("ARS")) {
+        try (Response response = insightsResource.retrieveAllCedearsInsights()) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(cedearInsightsService).retrieveAllCedearsInsights(Currency.ARS);
+        verify(cedearInsightsService).retrieveAllCedearsInsights();
     }
 
     @Test
-    void shouldReturnOkWithCedearsInsightsWithCurrencyUSD() {
-        var expectedResponse = List.of(
-                new CedearsInsightsResponse(
-                        "SPY",
-                        20L,
-                        90.41,
-                        new Balance("1000000.00", "660.00"),
-                        new CurrentPrice("50000", "33"),
-                        new PercentageChange(1.25, 0.75),
-                        20L,
-                        null
-                )
-        );
+    void shouldReturnOkWithCedearChangesInBothCurrencies() {
+        var expectedResponse = List.of(new CedearChangeResponse(
+                "SPY",
+                new PercentageChange(1.25, 0.75),
+                new CurrentPrice("50000", "33")
+        ));
 
-        when(cedearInsightsService.retrieveAllCedearsInsights(Currency.USD)).thenReturn(expectedResponse);
+        when(cedearInsightsService.retrieveCedearsChange()).thenReturn(expectedResponse);
 
-        try (Response response = insightsResource.retrieveAllCedearsInsights("USD")) {
+        try (Response response = insightsResource.retrieveCedearsChange()) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(cedearInsightsService).retrieveAllCedearsInsights(Currency.USD);
-    }
-
-    @Test
-    void shouldReturnNoContentWithEmptyCedearsInsightsWithCurrencyUSD() {
-        when(cedearInsightsService.retrieveAllCedearsInsights(Currency.USD)).thenReturn(Collections.emptyList());
-
-        try (Response response = insightsResource.retrieveAllCedearsInsights("USD")) {
-            assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
-        }
-
-        verify(cedearInsightsService).retrieveAllCedearsInsights(Currency.USD);
-    }
-
-    @Test
-    void shouldThrowApiExceptionWhenCurrencyIsInvalidForAllCedears() {
-        var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveAllCedearsInsights("GBP"));
-
-        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
-        assertEquals("Invalid request parameter", exception.getDetail());
-    }
-
-    @Test
-    void shouldReturnOkWithCedearChangesWhenCurrencyIsUSD() {
-        var expectedResponse = List.of(new CedearChangeResponse("SPY", 0.75, "33"));
-
-        when(cedearInsightsService.retrieveCedearsChange(Currency.USD)).thenReturn(expectedResponse);
-
-        try (Response response = insightsResource.retrieveCedearsChange("USD")) {
-            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-            assertEquals(expectedResponse, response.getEntity());
-        }
-
-        verify(cedearInsightsService).retrieveCedearsChange(Currency.USD);
-    }
-
-    @Test
-    void shouldReturnOkWithCedearChangesWhenCurrencyIsARS() {
-        var expectedResponse = List.of(new CedearChangeResponse("SPY", 1.25, "50000"));
-
-        when(cedearInsightsService.retrieveCedearsChange(Currency.ARS)).thenReturn(expectedResponse);
-
-        try (Response response = insightsResource.retrieveCedearsChange("ARS")) {
-            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-            assertEquals(expectedResponse, response.getEntity());
-        }
-
-        verify(cedearInsightsService).retrieveCedearsChange(Currency.ARS);
+        verify(cedearInsightsService).retrieveCedearsChange();
     }
 
     @Test
     void shouldReturnNoContentWhenCedearChangesAreEmpty() {
-        when(cedearInsightsService.retrieveCedearsChange(Currency.USD)).thenReturn(Collections.emptyList());
+        when(cedearInsightsService.retrieveCedearsChange()).thenReturn(Collections.emptyList());
 
-        try (Response response = insightsResource.retrieveCedearsChange("USD")) {
+        try (Response response = insightsResource.retrieveCedearsChange()) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(cedearInsightsService).retrieveCedearsChange(Currency.USD);
-    }
-
-    @Test
-    void shouldThrowApiExceptionWhenCurrencyIsInvalidForCedearChanges() {
-        var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveCedearsChange("usd"));
-
-        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
-        assertEquals("Invalid request parameter", exception.getDetail());
+        verify(cedearInsightsService).retrieveCedearsChange();
     }
 
     @Test
@@ -232,109 +170,74 @@ class InsightsResourceTest {
     }
 
     @Test
-    void shouldReturnOkWithTopCedearsWhenCurrencyIsARS() {
-        var expectedResponse = List.of(
+    void shouldReturnOkWithTopCedearsInBothCurrencies() {
+        List<TopCedearResponse> topArs = List.of(
                 new TopCedearResponse("SPY", "1000000.00", 58.66),
                 new TopCedearResponse("QQQ", "500000.00", 29.33)
         );
-
-        when(portfolioInsightsService.retrieveTopCedears(Currency.ARS)).thenReturn(expectedResponse);
-
-        try (Response response = insightsResource.retrieveTopCedears("ARS")) {
-            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-            assertEquals(expectedResponse, response.getEntity());
-        }
-
-        verify(portfolioInsightsService).retrieveTopCedears(Currency.ARS);
-    }
-
-    @Test
-    void shouldReturnOkWithTopCedearsWhenCurrencyIsUSD() {
-        var expectedResponse = List.of(
-                new TopCedearResponse("SPY", "660.00", 58.66),
-                new TopCedearResponse("QQQ", "330.00", 29.33)
+        List<TopCedearResponse> topUsd = List.of(
+                new TopCedearResponse("SPY", "660.00", 66.67),
+                new TopCedearResponse("QQQ", "330.00", 33.33)
         );
+        var expectedResponse = new TopCedearsResponse(topArs, topUsd);
 
-        when(portfolioInsightsService.retrieveTopCedears(Currency.USD)).thenReturn(expectedResponse);
+        when(portfolioInsightsService.retrieveTopCedears()).thenReturn(expectedResponse);
 
-        try (Response response = insightsResource.retrieveTopCedears("USD")) {
+        try (Response response = insightsResource.retrieveTopCedears()) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(portfolioInsightsService).retrieveTopCedears(Currency.USD);
+        verify(portfolioInsightsService).retrieveTopCedears();
     }
 
     @Test
     void shouldReturnNoContentWhenTopCedearsIsEmpty() {
-        when(portfolioInsightsService.retrieveTopCedears(Currency.ARS)).thenReturn(Collections.emptyList());
+        when(portfolioInsightsService.retrieveTopCedears()).thenReturn(
+                new TopCedearsResponse(Collections.emptyList(), Collections.emptyList())
+        );
 
-        try (Response response = insightsResource.retrieveTopCedears("ARS")) {
+        try (Response response = insightsResource.retrieveTopCedears()) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(portfolioInsightsService).retrieveTopCedears(Currency.ARS);
+        verify(portfolioInsightsService).retrieveTopCedears();
     }
 
     @Test
-    void shouldThrowApiExceptionWhenCurrencyIsInvalid() {
-        var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveTopCedears("GBP"));
-
-        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
-        assertEquals("Invalid request parameter", exception.getDetail());
-    }
-
-    @Test
-    void shouldReturnOkWithBrokerDistributionWhenCurrencyIsARS() {
+    void shouldReturnOkWithBrokerDistributionInBothCurrencies() {
         var expectedResponse = List.of(
-                new BrokerBalanceResponse("Balanz", "1000000.00", 66.67),
-                new BrokerBalanceResponse("IOL", "500000.00", 33.33)
+                new BrokerBalanceResponse(
+                        "Balanz",
+                        new Balance("1000000.00", "660.00"),
+                        new PercentageAllocation(66.67, 78.57)
+                ),
+                new BrokerBalanceResponse(
+                        "IOL",
+                        new Balance("500000.00", "180.00"),
+                        new PercentageAllocation(33.33, 21.43)
+                )
         );
 
-        when(portfolioInsightsService.retrieveBrokerBalanceDistribution(Currency.ARS)).thenReturn(expectedResponse);
+        when(portfolioInsightsService.retrieveBrokerBalanceDistribution()).thenReturn(expectedResponse);
 
-        try (Response response = insightsResource.retrieveBrokerBalanceDistribution("ARS")) {
+        try (Response response = insightsResource.retrieveBrokerBalanceDistribution()) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(portfolioInsightsService).retrieveBrokerBalanceDistribution(Currency.ARS);
-    }
-
-    @Test
-    void shouldReturnOkWithBrokerDistributionWhenCurrencyIsUSD() {
-        var expectedResponse = List.of(
-                new BrokerBalanceResponse("Balanz", "660.00", 78.57),
-                new BrokerBalanceResponse("IOL", "180.00", 21.43)
-        );
-
-        when(portfolioInsightsService.retrieveBrokerBalanceDistribution(Currency.USD)).thenReturn(expectedResponse);
-
-        try (Response response = insightsResource.retrieveBrokerBalanceDistribution("USD")) {
-            assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-            assertEquals(expectedResponse, response.getEntity());
-        }
-
-        verify(portfolioInsightsService).retrieveBrokerBalanceDistribution(Currency.USD);
+        verify(portfolioInsightsService).retrieveBrokerBalanceDistribution();
     }
 
     @Test
     void shouldReturnNoContentWhenBrokerDistributionIsEmpty() {
-        when(portfolioInsightsService.retrieveBrokerBalanceDistribution(Currency.ARS)).thenReturn(Collections.emptyList());
+        when(portfolioInsightsService.retrieveBrokerBalanceDistribution()).thenReturn(Collections.emptyList());
 
-        try (Response response = insightsResource.retrieveBrokerBalanceDistribution("ARS")) {
+        try (Response response = insightsResource.retrieveBrokerBalanceDistribution()) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(portfolioInsightsService).retrieveBrokerBalanceDistribution(Currency.ARS);
-    }
-
-    @Test
-    void shouldThrowApiExceptionWhenCurrencyIsInvalidForBrokerDistribution() {
-        var exception = assertThrows(ApiException.class, () -> insightsResource.retrieveBrokerBalanceDistribution("GBP"));
-
-        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), exception.getStatusCode());
-        assertEquals("Invalid request parameter", exception.getDetail());
+        verify(portfolioInsightsService).retrieveBrokerBalanceDistribution();
     }
 
     @Test
