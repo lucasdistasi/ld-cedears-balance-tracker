@@ -5,6 +5,7 @@ import com.distasilucas.model.TransactionContext;
 import com.distasilucas.model.event.CacheInvalidationTriggerEvent;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.request.TransactionRequest;
+import com.distasilucas.repository.CedearTransactionIdempotencyRepository;
 import com.distasilucas.service.external.ArsDollarServiceClient;
 import com.distasilucas.service.external.CedearsServiceClient;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -16,12 +17,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.math.BigDecimal;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ForkJoinPool;
 
+import static com.distasilucas.constants.Constants.IDEMPOTENCY_KEY_HEADER;
 import static com.distasilucas.constants.Constants.NO_CEDEAR_HOLDINGS;
 import static com.distasilucas.model.TransactionType.BUY;
 import static com.distasilucas.model.TransactionType.SELL;
@@ -32,6 +42,7 @@ public class TransactionService {
 
     private final CedearService cedearService;
     private final BrokerService brokerService;
+    private final CedearTransactionIdempotencyRepository idempotencyRepository;
     private final CedearsServiceClient cedearsServiceClient;
     private final ArsDollarServiceClient arsDollarServiceClient;
     private final OutboxPublisherService outboxPublisherService;
@@ -41,6 +52,7 @@ public class TransactionService {
     @Inject
     public TransactionService(CedearService cedearService,
                               BrokerService brokerService,
+                              CedearTransactionIdempotencyRepository idempotencyRepository,
                               CedearsServiceClient cedearsServiceClient,
                               ArsDollarServiceClient arsDollarServiceClient,
                               OutboxPublisherService outboxPublisherService,
@@ -49,6 +61,7 @@ public class TransactionService {
     ) {
         this.cedearService = cedearService;
         this.brokerService = brokerService;
+        this.idempotencyRepository = idempotencyRepository;
         this.cedearsServiceClient = cedearsServiceClient;
         this.arsDollarServiceClient = arsDollarServiceClient;
         this.outboxPublisherService = outboxPublisherService;
@@ -57,14 +70,19 @@ public class TransactionService {
     }
 
     @Transactional
-    public void execute(TransactionRequest request) {
+    public void execute(String idempotencyKey, TransactionRequest request) {
+        if (isIdempotentRetry(idempotencyKey, request)) {
+            log.debug("Ignoring retry for transaction with idempotency key {}", idempotencyKey);
+            return;
+        }
+
         log.info("Transaction received: {}", request);
-        var context = resolveTransactionContext(request);
+        var context = resolveTransactionContext(idempotencyKey, request);
         applyTransactionChanges(context);
         publishTransaction(context);
     }
 
-    private TransactionContext resolveTransactionContext(TransactionRequest request) {
+    private TransactionContext resolveTransactionContext(String idempotencyKey, TransactionRequest request) {
         var broker = brokerService.findById(request.brokerId());
         var ticker = request.ticker();
         var transactionDate = request.date().toLocalDate();
@@ -92,7 +110,76 @@ public class TransactionService {
             throw new ApiException("CCL price not available for date " + transactionDate, Response.Status.BAD_GATEWAY);
         }
 
-        return new TransactionContext(request, broker, cedear, ccl);
+        return new TransactionContext(idempotencyKey, request, broker, cedear, ccl);
+    }
+
+    private boolean isIdempotentRetry(String idempotencyKey, TransactionRequest request) {
+        var requestFingerprint = requestFingerprint(request);
+        var inserted = idempotencyRepository.insertIfAbsent(idempotencyKey, requestFingerprint);
+        if (inserted != 0) return false;
+
+        var existing = idempotencyRepository.findById(idempotencyKey);
+        if (existing == null) {
+            var message = IDEMPOTENCY_KEY_HEADER + " is already being processed";
+            throw new ApiException(message, Response.Status.CONFLICT);
+        }
+
+        if (!existing.getRequestFingerprint().equals(requestFingerprint)) {
+            var message = IDEMPOTENCY_KEY_HEADER + " was already used for a different transaction";
+            throw new ApiException(message, Response.Status.CONFLICT);
+        }
+
+        return true;
+    }
+
+    private String requestFingerprint(TransactionRequest request) {
+        try {
+            var digest = MessageDigest.getInstance("SHA-256");
+            updateNullable(digest, request.ticker());
+            updateNullable(digest, request.quantity() == null ? null : request.quantity().toString());
+            updateNullable(digest, request.type() == null ? null : request.type().name());
+            updateNullable(digest, canonicalDecimal(request.subtotal()));
+            updateNullable(digest, request.brokerId() == null ? null : request.brokerId().toString());
+            updateNullable(digest, request.date() == null ? null : request.date().toString());
+            updateTaxes(digest, request.taxes());
+
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is not available", exception);
+        }
+    }
+
+    private void updateTaxes(MessageDigest digest, Map<String, BigDecimal> taxes) {
+        if (taxes == null) {
+            digest.update((byte) 0);
+            return;
+        }
+
+        digest.update((byte) 1);
+        digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(taxes.size()).array());
+
+        var entries = new ArrayList<>(taxes.entrySet());
+        entries.sort(Map.Entry.comparingByKey(Comparator.nullsFirst(Comparator.naturalOrder())));
+        entries.forEach(entry -> {
+            updateNullable(digest, entry.getKey());
+            updateNullable(digest, canonicalDecimal(entry.getValue()));
+        });
+    }
+
+    private void updateNullable(MessageDigest digest, String value) {
+        if (value == null) {
+            digest.update((byte) 0);
+            return;
+        }
+
+        var bytes = value.getBytes(StandardCharsets.UTF_8);
+        digest.update((byte) 1);
+        digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
+        digest.update(bytes);
+    }
+
+    private String canonicalDecimal(BigDecimal value) {
+        return value == null ? null : value.stripTrailingZeros().toPlainString();
     }
 
     private void applyTransactionChanges(TransactionContext context) {
@@ -115,7 +202,7 @@ public class TransactionService {
         var ticker = request.ticker();
         var aggregateId = ticker + "_" + broker.getId();
 
-        var transactionEvent = request.toTransactionEvent(broker.getName(), ccl);
+        var transactionEvent = request.toTransactionEvent(context.idempotencyKey(), broker.getName(), ccl);
 
         outboxPublisherService.publishOutboxEvent(aggregateId, transactionTopic, transactionEvent);
 

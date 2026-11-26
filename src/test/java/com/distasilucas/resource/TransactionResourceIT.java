@@ -6,6 +6,8 @@ import com.distasilucas.config.PostgresTestResource;
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
+import com.distasilucas.repository.CedearTransactionIdempotencyRepository;
+import com.distasilucas.repository.OutboxEventRepository;
 import com.distasilucas.service.external.ArsDollarServiceClient;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,6 +18,8 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +50,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
     CedearRepository cedearRepository;
 
     @Inject
+    CedearTransactionIdempotencyRepository idempotencyRepository;
+
+    @Inject
+    OutboxEventRepository outboxEventRepository;
+
+    @Inject
     CacheManager cacheManager;
 
     @Inject
@@ -64,6 +74,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
         QuarkusTransaction.requiringNew().run(() -> {
             cedearRepository.deleteAll();
             brokerRepository.deleteAll();
+            idempotencyRepository.deleteAll();
         });
         QuarkusTransaction.requiringNew().run(() -> brokerRepository.persist(new BrokerEntity(BROKER_ID, "Test Broker")));
         cacheManager.getCache("find-all-brokers-cache").orElseThrow().invalidateAll();
@@ -73,6 +84,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
     }
 
     private static final String TRANSACTIONS_PATH = "/v1/transactions";
+    private static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
 
     @Test
     void shouldReturnCreatedWhenTransactionIsValid() {
@@ -90,7 +102,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -116,7 +128,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -141,7 +153,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -151,6 +163,120 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(201, postResponse.statusCode());
+    }
+
+    @Test
+    void shouldApplyTransactionOnlyOnceWhenIdempotencyKeyIsReused() throws Exception {
+        var idempotencyKey = "cedear-transaction-retry";
+        var requestBody = validTransactionRequestBody();
+        var changedRequestBody = requestBody.replace("\"quantity\": 10", "\"quantity\": 11");
+        var initialOutboxCount = QuarkusTransaction.requiringNew().call(outboxEventRepository::count);
+        var expectedJson = """
+                {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "errors": [
+                    "Idempotency-Key was already used for a different transaction"
+                  ],
+                  "instance": "http://localhost:8081/v1/transactions"
+                }
+                """;
+
+        assertEquals(201, postTransaction(idempotencyKey, requestBody).statusCode());
+        assertEquals(201, postTransaction(idempotencyKey, requestBody).statusCode());
+
+        var conflictResponse = postTransaction(idempotencyKey, changedRequestBody);
+        assertEquals(409, conflictResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, conflictResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(conflictResponse.asString()).get("type").asText());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(conflictResponse.asString()));
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            var holding = cedearRepository.find("ticker = ?1 and broker.id = ?2", "SPY", BROKER_ID)
+                    .firstResult();
+
+            assertEquals(10L, holding.getQuantity());
+            assertEquals(initialOutboxCount + 1, outboxEventRepository.count());
+            assertEquals(1L, idempotencyRepository.count());
+            assertEquals(idempotencyKey, idempotencyRepository.findById(idempotencyKey).getIdempotencyKey());
+        });
+    }
+
+    @Test
+    void shouldRequireIdempotencyKeyHeader() throws Exception {
+        var expectedJson = """
+                {
+                  "type": "about:blank",
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Idempotency-Key cannot be null or blank"
+                  ],
+                  "instance": "http://localhost:8081/v1/transactions"
+                }
+                """;
+
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body(validTransactionRequestBody())
+                .when()
+                .post(TRANSACTIONS_PATH)
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
+    }
+
+    @Test
+    void shouldRejectBlankIdempotencyKeyHeader() throws Exception {
+        var expectedJson = """
+                {
+                  "type": "about:blank",
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Idempotency-Key cannot be null or blank"
+                  ],
+                  "instance": "http://localhost:8081/v1/transactions"
+                }
+                """;
+
+        var postResponse = postTransaction(" ", validTransactionRequestBody());
+
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
+    }
+
+    @Test
+    void shouldRejectIdempotencyKeyLongerThan255Characters() throws Exception {
+        var expectedJson = """
+                {
+                  "type": "about:blank",
+                  "title": "Invalid data",
+                  "status": 400,
+                  "detail": "Validation failed for request body, request parameters or path variables",
+                  "errors": [
+                    "Idempotency-Key must be at most 255 characters"
+                  ],
+                  "instance": "http://localhost:8081/v1/transactions"
+                }
+                """;
+
+        var postResponse = postTransaction("x".repeat(256), validTransactionRequestBody());
+
+        assertEquals(400, postResponse.statusCode());
+        assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
@@ -180,7 +306,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -220,7 +346,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -260,7 +386,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -303,7 +429,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -344,7 +470,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -384,7 +510,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -424,7 +550,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -464,7 +590,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -507,7 +633,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -550,7 +676,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -593,7 +719,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -636,7 +762,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -681,7 +807,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -726,7 +852,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -769,7 +895,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -811,7 +937,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -854,7 +980,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -897,7 +1023,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -941,7 +1067,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -989,7 +1115,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                 }
                 """;
 
-        var postResponse = given()
+        var postResponse = givenWithIdempotencyKey()
                 .contentType(ContentType.JSON)
                 .body(requestBody)
                 .when()
@@ -1002,5 +1128,34 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
         assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
+    }
+
+    private String validTransactionRequestBody() {
+        return """
+                {
+                  "ticker": "SPY",
+                  "quantity": 10,
+                  "type": "BUY",
+                  "subtotal": 100.00,
+                  "brokerId": "00000000-0000-0000-0000-000000000001",
+                  "date": "2026-01-01T10:00:00"
+                }
+                """;
+    }
+
+    private Response postTransaction(String idempotencyKey, String requestBody) {
+        return given()
+                .header(IDEMPOTENCY_KEY_HEADER, idempotencyKey)
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .post(TRANSACTIONS_PATH)
+                .then()
+                .extract()
+                .response();
+    }
+
+    private RequestSpecification givenWithIdempotencyKey() {
+        return given().header(IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString());
     }
 }

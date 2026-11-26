@@ -26,6 +26,8 @@ class TransactionResourceTest {
     private TransactionService transactionService;
     private TransactionResource transactionResource;
 
+    private static final String IDEMPOTENCY_KEY = "resource-test-key";
+
     @BeforeEach
     void setUp() {
         transactionResource = new TransactionResource(transactionService);
@@ -43,10 +45,10 @@ class TransactionResourceTest {
                 LocalDateTime.of(2026, Month.MARCH, 16, 13, 30)
         );
 
-        try (Response response = transactionResource.saveTransaction(request)) {
+        try (Response response = transactionResource.saveTransaction(IDEMPOTENCY_KEY, request)) {
             assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
         }
 
-        verify(transactionService).execute(request);
+        verify(transactionService).execute(IDEMPOTENCY_KEY, request);
     }
 }
