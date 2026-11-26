@@ -14,3 +14,5 @@ CREATE TABLE cedears
     CONSTRAINT ck_cedears_quantity_non_negative
         CHECK (quantity >= 0)
 );
+
+CREATE INDEX idx_cedears_broker_id ON cedears (broker_id);

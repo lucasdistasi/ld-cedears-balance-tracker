@@ -4,6 +4,7 @@ import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -12,7 +13,13 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "cedear_transaction_idempotency")
+@Table(
+        name = "cedear_transaction_idempotency",
+        indexes = @Index(
+                name = "idx_cedear_transaction_idempotency_created_at",
+                columnList = "created_at"
+        )
+)
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
