@@ -4,6 +4,8 @@ import com.distasilucas.entity.CedearTransactionIdempotencyEntity;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.time.LocalDateTime;
+
 @ApplicationScoped
 public class CedearTransactionIdempotencyRepository implements PanacheRepositoryBase<CedearTransactionIdempotencyEntity, String> {
 
@@ -29,5 +31,9 @@ public class CedearTransactionIdempotencyRepository implements PanacheRepository
                 .setParameter("idempotencyKey", idempotencyKey)
                 .setParameter("requestFingerprint", requestFingerprint)
                 .executeUpdate();
+    }
+
+    public long deleteCreatedAtOrBefore(LocalDateTime cutoff) {
+        return delete("createdAt <= ?1", cutoff);
     }
 }

@@ -95,6 +95,14 @@ scheduler:
   date-balance:
     every: "15m"
     delayed: "10s"
+  idempotency-cleanup:
+    every: "3h"
+    delayed: "10s"
+    retention-days: 3
+  outbox-cleanup:
+    every: "3h"
+    delayed: "10s"
+    retention-days: 3
 
 shedlock:
   defaults:
