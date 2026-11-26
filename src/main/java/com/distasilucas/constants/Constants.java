@@ -29,6 +29,11 @@ public class Constants {
 
     public static final String CONSTRAINT_VIOLATION_DETAIL = "Validation failed for request body, request parameters or path variables";
 
+    public static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+    public static final String IDEMPOTENCY_KEY_NOT_BLANK = IDEMPOTENCY_KEY_HEADER + " cannot be null or blank";
+    public static final int IDEMPOTENCY_KEY_MAX_LENGTH = 255;
+    public static final String IDEMPOTENCY_KEY_SIZE = IDEMPOTENCY_KEY_HEADER + " must be at most {max} characters";
+
     public static final String DEFAULT_PROBLEM_TYPE = "about:blank";
     public static final String PROBLEM_DETAILS_MEDIA_TYPE = "application/problem+json";
 }

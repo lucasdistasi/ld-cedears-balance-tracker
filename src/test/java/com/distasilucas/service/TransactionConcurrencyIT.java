@@ -10,6 +10,8 @@ import com.distasilucas.model.TransactionType;
 import com.distasilucas.model.request.TransactionRequest;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
+import com.distasilucas.repository.CedearTransactionIdempotencyRepository;
+import com.distasilucas.repository.OutboxEventRepository;
 import com.distasilucas.service.external.ArsDollarServiceClient;
 import com.distasilucas.service.external.CedearsServiceClient;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -46,6 +48,7 @@ class TransactionConcurrencyIT extends AbstractRedisIntegrationTest {
     private static final UUID BROKER_ID = UUID.randomUUID();
     private static final int CONCURRENT_TRANSACTIONS = 2;
     private static final int PARTIAL_SELL_RACE_TRANSACTIONS = 5;
+    private static final String IDEMPOTENCY_KEY = UUID.randomUUID().toString();
 
     @Inject
     TransactionService transactionService;
@@ -55,6 +58,12 @@ class TransactionConcurrencyIT extends AbstractRedisIntegrationTest {
 
     @Inject
     CedearRepository cedearRepository;
+
+    @Inject
+    CedearTransactionIdempotencyRepository idempotencyRepository;
+
+    @Inject
+    OutboxEventRepository outboxEventRepository;
 
     @InjectMock
     CedearsServiceClient cedearsServiceClient;
@@ -67,6 +76,7 @@ class TransactionConcurrencyIT extends AbstractRedisIntegrationTest {
         QuarkusTransaction.requiringNew().run(() -> {
             cedearRepository.deleteAll();
             brokerRepository.deleteAll();
+            idempotencyRepository.deleteAll();
             var broker = new BrokerEntity(BROKER_ID, "Test Broker");
             brokerRepository.persist(broker);
             cedearRepository.persist(new CedearEntity("SPY", 1L, broker));
@@ -136,14 +146,14 @@ class TransactionConcurrencyIT extends AbstractRedisIntegrationTest {
             var broker = brokerRepository.findById(BROKER_ID);
             cedearRepository.persist(new CedearEntity("SPY", 5L, broker));
         });
-
         var initialVersion = QuarkusTransaction.requiringNew().call(() -> {
             var row = cedearRepository.find("ticker = ?1 and broker.id = ?2", "SPY", BROKER_ID).firstResult();
 
             return row.getVersion();
         });
+        var transactionRequest = transactionRequest("SPY", TransactionType.BUY);
 
-        execute(transactionRequest("SPY", TransactionType.BUY));
+        execute(transactionRequest);
 
         var versionAfterBuy = QuarkusTransaction.requiringNew().call(() -> {
             var row = cedearRepository.find("ticker = ?1 and broker.id = ?2", "SPY", BROKER_ID).firstResult();
@@ -192,6 +202,24 @@ class TransactionConcurrencyIT extends AbstractRedisIntegrationTest {
         });
     }
 
+    @Test
+    @Timeout(15)
+    void shouldApplyConcurrentRetriesWithTheSameIdempotencyKeyOnlyOnce() {
+        var request = transactionRequest("AAPL", TransactionType.BUY);
+        var initialOutboxCount = QuarkusTransaction.requiringNew().call(outboxEventRepository::count);
+
+        var outcomes = runWithConcurrency(5, () -> execute(IDEMPOTENCY_KEY, request));
+
+        assertEquals(5, count(outcomes, Outcome.SUCCESS));
+        QuarkusTransaction.requiringNew().run(() -> {
+            var holdings = cedearRepository.find("ticker = ?1 and broker.id = ?2", "AAPL", BROKER_ID).list();
+
+            assertEquals(1, holdings.size());
+            assertEquals(1L, holdings.getFirst().getQuantity());
+            assertEquals(initialOutboxCount + 1, outboxEventRepository.count());
+        });
+    }
+
     private List<Outcome> runConcurrently(Callable<Outcome> task) {
         return runWithConcurrency(CONCURRENT_TRANSACTIONS, task);
     }
@@ -221,13 +249,17 @@ class TransactionConcurrencyIT extends AbstractRedisIntegrationTest {
         }
     }
 
-    private Outcome execute(TransactionRequest request) {
+    private Outcome execute(String idempotencyKey, TransactionRequest request) {
         try {
-            transactionService.execute(request);
+            transactionService.execute(idempotencyKey, request);
             return Outcome.SUCCESS;
         } catch (ApiException _) {
             return Outcome.API_EXCEPTION;
         }
+    }
+
+    private Outcome execute(TransactionRequest request) {
+        return execute(UUID.randomUUID().toString(), request);
     }
 
     private TransactionRequest transactionRequest(String ticker, TransactionType type) {

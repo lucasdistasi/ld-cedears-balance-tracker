@@ -73,11 +73,11 @@ public record TransactionRequest(
         });
     }
 
-    public TransactionEvent toTransactionEvent(String brokerName, BigDecimal ccl) {
+    public TransactionEvent toTransactionEvent(String idempotencyKey, String brokerName, BigDecimal ccl) {
         var unitPrice = subtotal.divide(BigDecimal.valueOf(quantity), 6, RoundingMode.HALF_UP);
 
         return new TransactionEvent(
-                UUID.randomUUID().toString(),
+                idempotencyKey,
                 ticker,
                 quantity,
                 type,
