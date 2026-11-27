@@ -60,7 +60,7 @@ public interface TransactionResourceAPI {
     )
     @APIResponse(
             responseCode = "400",
-            description = "Missing or invalid idempotency key, or invalid request data",
+            description = "Missing or invalid Idempotency-Key request header, or invalid request data",
             content = @Content(
                     mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class),
@@ -129,7 +129,7 @@ public interface TransactionResourceAPI {
     )
     @APIResponse(
             responseCode = "409",
-            description = "Idempotency key was already used for a different transaction",
+            description = "Header Idempotency-Key was already used for a different transaction",
             content = @Content(
                     mediaType = "application/problem+json",
                     schema = @Schema(implementation = ErrorResponse.class)
