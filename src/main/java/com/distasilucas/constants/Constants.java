@@ -30,9 +30,13 @@ public class Constants {
     public static final String CONSTRAINT_VIOLATION_DETAIL = "Validation failed for request body, request parameters or path variables";
 
     public static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
-    public static final String IDEMPOTENCY_KEY_NOT_BLANK = IDEMPOTENCY_KEY_HEADER + " cannot be null or blank";
+    public static final String IDEMPOTENCY_KEY_REQUIRED = "Required request header '" + IDEMPOTENCY_KEY_HEADER + "' is not present";
+    public static final String IDEMPOTENCY_KEY_INVALID = "Header " + IDEMPOTENCY_KEY_HEADER + " is invalid";
+    public static final String IDEMPOTENCY_KEY_NOT_BLANK = "Header " + IDEMPOTENCY_KEY_HEADER + " cannot be null or blank";
     public static final int IDEMPOTENCY_KEY_MAX_LENGTH = 255;
-    public static final String IDEMPOTENCY_KEY_SIZE = IDEMPOTENCY_KEY_HEADER + " must be at most {max} characters";
+    public static final String IDEMPOTENCY_KEY_SIZE = "Header " + IDEMPOTENCY_KEY_HEADER + " must be at most {max} characters";
+    public static final String IDEMPOTENCY_KEY_CONFLICT = "Header " + IDEMPOTENCY_KEY_HEADER + " was already used for a different transaction";
+    public static final String IDEMPOTENCY_KEY_IN_PROGRESS = "Header " + IDEMPOTENCY_KEY_HEADER + " is already being processed";
 
     public static final String DEFAULT_PROBLEM_TYPE = "about:blank";
     public static final String PROBLEM_DETAILS_MEDIA_TYPE = "application/problem+json";

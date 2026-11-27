@@ -31,7 +31,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ForkJoinPool;
 
-import static com.distasilucas.constants.Constants.IDEMPOTENCY_KEY_HEADER;
+import static com.distasilucas.constants.Constants.IDEMPOTENCY_KEY_CONFLICT;
+import static com.distasilucas.constants.Constants.IDEMPOTENCY_KEY_IN_PROGRESS;
 import static com.distasilucas.constants.Constants.NO_CEDEAR_HOLDINGS;
 import static com.distasilucas.model.TransactionType.BUY;
 import static com.distasilucas.model.TransactionType.SELL;
@@ -120,13 +121,11 @@ public class TransactionService {
 
         var existing = idempotencyRepository.findById(idempotencyKey);
         if (existing == null) {
-            var message = IDEMPOTENCY_KEY_HEADER + " is already being processed";
-            throw new ApiException(message, Response.Status.CONFLICT);
+            throw new ApiException(IDEMPOTENCY_KEY_IN_PROGRESS, Response.Status.CONFLICT);
         }
 
         if (!existing.getRequestFingerprint().equals(requestFingerprint)) {
-            var message = IDEMPOTENCY_KEY_HEADER + " was already used for a different transaction";
-            throw new ApiException(message, Response.Status.CONFLICT);
+            throw new ApiException(IDEMPOTENCY_KEY_CONFLICT, Response.Status.CONFLICT);
         }
 
         return true;

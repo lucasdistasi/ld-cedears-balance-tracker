@@ -177,7 +177,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                   "title": "Conflict",
                   "status": 409,
                   "errors": [
-                    "Idempotency-Key was already used for a different transaction"
+                    "Header Idempotency-Key was already used for a different transaction"
                   ],
                   "instance": "http://localhost:8081/v1/transactions"
                 }
@@ -212,7 +212,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
                   "errors": [
-                    "Idempotency-Key cannot be null or blank"
+                    "Required request header 'Idempotency-Key' is not present"
                   ],
                   "instance": "http://localhost:8081/v1/transactions"
                 }
@@ -242,7 +242,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
                   "errors": [
-                    "Idempotency-Key cannot be null or blank"
+                    "Required request header 'Idempotency-Key' is not present"
                   ],
                   "instance": "http://localhost:8081/v1/transactions"
                 }
@@ -265,7 +265,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
                   "status": 400,
                   "detail": "Validation failed for request body, request parameters or path variables",
                   "errors": [
-                    "Idempotency-Key must be at most 255 characters"
+                    "Header Idempotency-Key must be at most 255 characters"
                   ],
                   "instance": "http://localhost:8081/v1/transactions"
                 }
