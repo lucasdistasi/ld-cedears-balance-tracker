@@ -47,16 +47,3 @@ app:
   redis:
     enabled: ${REDIS_ENABLED:true}
   save-cedear-transaction: ${SAVE_CEDEAR_TRANSACTION_TOPIC}
-
-scheduler:
-  date-balance:
-    every: ${SCHEDULER_DATE_BALANCE_EVERY:15m}
-    delayed: ${SCHEDULER_DATE_BALANCE_DELAYED:10s}
-  idempotency-cleanup:
-    every: ${SCHEDULER_IDEMPOTENCY_CLEANUP_EVERY:3h}
-    delayed: ${SCHEDULER_IDEMPOTENCY_CLEANUP_DELAYED:10s}
-    retention-days: ${SCHEDULER_IDEMPOTENCY_CLEANUP_RETENTION_DAYS:3}
-  outbox-cleanup:
-    every: ${SCHEDULER_OUTBOX_CLEANUP_EVERY:3h}
-    delayed: ${SCHEDULER_OUTBOX_CLEANUP_DELAYED:10s}
-    retention-days: ${SCHEDULER_OUTBOX_CLEANUP_RETENTION_DAYS:3}
