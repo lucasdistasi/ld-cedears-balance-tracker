@@ -60,6 +60,16 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
         }
     }
 
+    public void validateNameDoesNotExists(String name, UUID excludingBrokerId) {
+        var exists = find("name ILIKE ?1 and id <> ?2", name, excludingBrokerId)
+                .firstResultOptional();
+
+        if (exists.isPresent()) {
+            var message = String.format("Broker with name %s already exists", name);
+            throw new ApiException(message, Response.Status.CONFLICT);
+        }
+    }
+
     public BrokerEntity update(UUID id, BrokerRequest brokerRequest) {
         var brokerName = brokerRequest.name();
         var result = update("name = ?1 where id = ?2", brokerName, id);
