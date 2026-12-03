@@ -58,6 +58,18 @@ public class BrokerService {
     public BrokerEntity update(UUID id, BrokerRequest brokerRequest) {
         log.info("Updating broker with id {}", id);
 
+        var existingBroker = brokerRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ApiException(
+                        String.format(BROKER_NOT_FOUND, id),
+                        Response.Status.NOT_FOUND
+                ));
+        var brokerName = brokerRequest.name();
+
+        if (brokerName.equalsIgnoreCase(existingBroker.getName())) {
+            log.debug("Broker with id {} already has the requested name", id);
+            return existingBroker;
+        }
+
         if (brokerRepository.hasAssociatedCedears(id)) {
             log.info("Broker with id {} has associated cedears and cannot be updated", id);
             throw new ApiException(
@@ -67,8 +79,7 @@ public class BrokerService {
             );
         }
 
-        var brokerName = brokerRequest.name();
-        validateNameDoesNotExists(brokerName);
+        brokerRepository.validateNameDoesNotExists(brokerName, id);
 
         var entity = brokerRepository.update(id, brokerRequest);
         log.info("Updated broker in database with id {}. New name is {}", id, brokerName);

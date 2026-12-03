@@ -394,6 +394,95 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
+    void shouldReturnOkWhenUpdatingBrokerWithoutChangingItsName() throws Exception {
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Balanz"
+                        }
+                        """)
+                .when()
+                .post("/v1/brokers")
+                .then()
+                .extract()
+                .response();
+
+        var id = objectMapper.readTree(postResponse.asString()).get("id").asText();
+
+        var putResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Balanz"
+                        }
+                        """)
+                .when()
+                .put("/v1/brokers/" + id)
+                .then()
+                .extract()
+                .response();
+
+        var expectedJson = """
+                {
+                  "id": "%s",
+                  "name": "BALANZ"
+                }
+                """.formatted(id);
+
+        assertEquals(201, postResponse.statusCode());
+        assertEquals(200, putResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnOkWhenUpdatingBrokerWithAssociatedCedearsWithoutChangingItsName() throws Exception {
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Balanz"
+                        }
+                        """)
+                .when()
+                .post("/v1/brokers")
+                .then()
+                .extract()
+                .response();
+
+        var id = objectMapper.readTree(postResponse.asString()).get("id").asText();
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = brokerRepository.findById(java.util.UUID.fromString(id));
+            cedearRepository.persist(new CedearEntity("SPY", 1L, broker));
+        });
+
+        var putResponse = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "BALANZ"
+                        }
+                        """)
+                .when()
+                .put("/v1/brokers/" + id)
+                .then()
+                .extract()
+                .response();
+
+        var expectedJson = """
+                {
+                  "id": "%s",
+                  "name": "BALANZ"
+                }
+                """.formatted(id);
+
+        assertEquals(201, postResponse.statusCode());
+        assertEquals(200, putResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(putResponse.asString()));
+    }
+
+    @Test
     void shouldReturnNotFoundWhenUpdatingNonExistentBroker() throws Exception {
         var nonExistentId = "00000000-0000-4000-8000-000000000099";
         var requestBody = """
@@ -496,18 +585,18 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                   "title": "Conflict",
                   "status": 409,
                   "errors": [
-                    "Broker with name IOL already exists"
+                    "Broker with name iol already exists"
                   ],
                   "instance": "http://localhost:8081/v1/brokers/%s"
                 }
                 """.formatted(balanzId);
 
-        // update balanz with IOL's name
+        // Update Balanz with IOL's name using different capitalization.
         var putResponse = given()
                 .contentType(ContentType.JSON)
                 .body("""
                         {
-                          "name": "IOL"
+                          "name": "iol"
                         }
                         """)
                 .when()
