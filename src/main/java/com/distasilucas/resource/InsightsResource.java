@@ -1,5 +1,6 @@
 package com.distasilucas.resource;
 
+import com.distasilucas.model.Currency;
 import com.distasilucas.model.DateRange;
 import com.distasilucas.resource.api.InsightsResourceAPI;
 import com.distasilucas.service.CedearInsightsService;
@@ -25,8 +26,8 @@ public class InsightsResource implements InsightsResourceAPI {
     }
 
     @Override
-    public Response retrieveCedearsChange() {
-        var response = cedearInsightsService.retrieveCedearsChange();
+    public Response retrieveCedearsChange(Currency currency) {
+        var response = cedearInsightsService.retrieveCedearsChange(currency);
 
         return response.isEmpty() ? Response.noContent().build() : Response.ok(response).build();
     }

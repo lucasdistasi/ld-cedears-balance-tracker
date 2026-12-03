@@ -1,6 +1,7 @@
 package com.distasilucas.resource.api;
 
 import com.distasilucas.model.external.CedearTopGainerResponse;
+import com.distasilucas.model.Currency;
 import com.distasilucas.model.response.BalanceSummaryResponse;
 import com.distasilucas.model.response.ErrorResponse;
 import com.distasilucas.model.response.insights.CedearDetailsResponse;
@@ -173,6 +174,11 @@ public interface InsightsResourceAPI {
     Response retrieveAllCedearsInsights();
 
     @Operation(summary = "Retrieve 24h changes for owned cedears")
+    @Parameter(
+            name = "currency",
+            description = "Currency used to order the response by percentage change descending. Defaults to USD.",
+            example = "USD"
+    )
     @APIResponse(
             responseCode = "200",
             description = "Owned cedear changes retrieved successfully",
@@ -202,7 +208,9 @@ public interface InsightsResourceAPI {
     @APIResponse(responseCode = "500", description = "Unexpected error")
     @GET
     @Path("/cedears/change")
-    Response retrieveCedearsChange();
+    Response retrieveCedearsChange(
+            @QueryParam("currency") @DefaultValue("USD") Currency currency
+    );
 
     @Operation(summary = "Retrieve balance summary with last day percentage and money change")
     @APIResponse(

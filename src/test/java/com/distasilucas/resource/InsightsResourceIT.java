@@ -5,9 +5,12 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.model.DateRange;
+import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearPriceResponse;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
+import com.distasilucas.model.external.LastDayChange;
+import com.distasilucas.model.external.Price;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
 import com.distasilucas.repository.DateBalanceRepository;
@@ -29,6 +32,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +43,6 @@ import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static com.distasilucas.service.TestUtils.CEDEAR_ID;
 import static com.distasilucas.service.TestUtils.cedear;
-import static com.distasilucas.service.TestUtils.aaplCedear;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -162,26 +166,16 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnCedearChangesInBothCurrenciesAndDeduplicateTickers() throws Exception {
-        QuarkusTransaction.requiringNew().run(() -> {
-            var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
-            var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
-            brokerRepository.persist(balanz);
-            brokerRepository.persist(iol);
-            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz));
-            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "SPY", 10L, iol));
-            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "AAPL", 5L, balanz));
-        });
-
-        when(cedearsServiceClient.findAllByTickers(anyCollection())).thenReturn(List.of(cedear(), aaplCedear()));
+    void shouldDefaultCedearChangeOrderingToUsdAndDeduplicateTickers() throws Exception {
+        givenCedearChangesWithCurrencyDependentOrder();
 
         var expectedJson = """
                 [
                   {
                     "id": "AAPL",
                     "percentageChange24h": {
-                      "ars": 0.85,
-                      "usd": 0.4
+                      "ars": 1.0,
+                      "usd": 5.0
                     },
                     "currentPrice": {
                       "ars": "158000",
@@ -191,8 +185,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   {
                     "id": "SPY",
                     "percentageChange24h": {
-                      "ars": 1.25,
-                      "usd": 0.75
+                      "ars": 5.0,
+                      "usd": 1.0
                     },
                     "currentPrice": {
                       "ars": "50000",
@@ -202,7 +196,50 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 ]
                 """;
 
+        var usdResponse = given()
+                .when()
+                .get("/v1/insights/cedears/change")
+                .then()
+                .extract()
+                .response();
+
+        assertEquals(200, usdResponse.statusCode());
+        assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(usdResponse.asString()));
+    }
+
+    @Test
+    void shouldSortCedearChangesByArsWhenRequested() throws Exception {
+        givenCedearChangesWithCurrencyDependentOrder();
+
+        var expectedJson = """
+                [
+                  {
+                    "id": "SPY",
+                    "percentageChange24h": {
+                      "ars": 5.0,
+                      "usd": 1.0
+                    },
+                    "currentPrice": {
+                      "ars": "50000",
+                      "usd": "33"
+                    }
+                  },
+                  {
+                    "id": "AAPL",
+                    "percentageChange24h": {
+                      "ars": 1.0,
+                      "usd": 5.0
+                    },
+                    "currentPrice": {
+                      "ars": "158000",
+                      "usd": "131.60"
+                    }
+                  }
+                ]
+                """;
+
         var response = given()
+                .queryParam("currency", "ARS")
                 .when()
                 .get("/v1/insights/cedears/change")
                 .then()
@@ -1857,6 +1894,40 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     new CedearEntity(UUID.randomUUID(), ticker, 1L, broker)
             ));
         });
+    }
+
+    private void givenCedearChangesWithCurrencyDependentOrder() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
+            var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
+            brokerRepository.persist(balanz);
+            brokerRepository.persist(iol);
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "SPY", 10L, iol));
+            cedearRepository.persist(new CedearEntity(UUID.randomUUID(), "AAPL", 5L, balanz));
+        });
+
+        var date = LocalDateTime.of(2025, Month.SEPTEMBER, 26, 16, 0);
+        var spyResponse = new CedearClientResponse(
+                "SPY",
+                "SPDR S&P 500 ETF Trust",
+                new Price("50000", "33"),
+                new LastDayChange(new BigDecimal("5.0"), new BigDecimal("1.0")),
+                20L,
+                "RAVA",
+                date
+        );
+        var aaplResponse = new CedearClientResponse(
+                "AAPL",
+                "Apple Inc.",
+                new Price("158000", "131.60"),
+                new LastDayChange(new BigDecimal("1.0"), new BigDecimal("5.0")),
+                20L,
+                "RAVA",
+                date
+        );
+
+        when(cedearsServiceClient.findAllByTickers(anyCollection())).thenReturn(List.of(spyResponse, aaplResponse));
     }
 
     /**

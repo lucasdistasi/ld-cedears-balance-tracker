@@ -4,6 +4,7 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.mapper.CedearInsightsMapper;
+import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.AveragePriceResponse;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearCurrentPriceRequest;
@@ -310,7 +311,7 @@ class CedearInsightsServiceTest {
     void shouldReturnEmptyListWhenNoOwnedCedearsForChanges() {
         when(cedearServiceMock.findAll()).thenReturn(Collections.emptyList());
 
-        var result = cedearInsightsService.retrieveCedearsChange();
+        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
 
         assertTrue(result.isEmpty());
         verify(cedearServiceMock).findAll();
@@ -318,7 +319,7 @@ class CedearInsightsServiceTest {
     }
 
     @Test
-    void shouldReturnDistinctCedearChangesOrderedByTicker() {
+    void shouldReturnDistinctCedearChangesOrderedByUsdPercentageDescending() {
         var balanz = new BrokerEntity(UUID.randomUUID(), "Balanz");
         var iol = new BrokerEntity(UUID.randomUUID(), "IOL");
         var spyBalanz = new CedearEntity(UUID.randomUUID(), "SPY", 20L, balanz);
@@ -337,7 +338,7 @@ class CedearInsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(spyBalanz, spyIol, aaplBalanz));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL"))).thenReturn(List.of(TestUtils.cedear(), aaplResponse));
 
-        var result = cedearInsightsService.retrieveCedearsChange();
+        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
 
         assertEquals(2, result.size());
         assertEquals("AAPL", result.getFirst().id());
@@ -350,11 +351,29 @@ class CedearInsightsServiceTest {
     }
 
     @Test
+    void shouldSortCedearChangesByUsdDescendingThenTicker() {
+        givenCedearChangesWithCurrencyDependentOrder();
+
+        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
+
+        assertEquals(List.of("AAPL", "MSFT", "SPY"), result.stream().map(CedearChangeResponse::id).toList());
+    }
+
+    @Test
+    void shouldSortCedearChangesByArsDescendingThenTicker() {
+        givenCedearChangesWithCurrencyDependentOrder();
+
+        var result = cedearInsightsService.retrieveCedearsChange(Currency.ARS);
+
+        assertEquals(List.of("SPY", "AAPL", "MSFT"), result.stream().map(CedearChangeResponse::id).toList());
+    }
+
+    @Test
     void shouldReturnBothCurrenciesForCedearChanges() {
         when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(TestUtils.cedear()));
 
-        var result = cedearInsightsService.retrieveCedearsChange();
+        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
 
         assertEquals(List.of(new CedearChangeResponse(
                 "SPY",
@@ -388,7 +407,7 @@ class CedearInsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(List.of(firstResponse, duplicateResponse));
 
-        var result = cedearInsightsService.retrieveCedearsChange();
+        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
 
         assertEquals(List.of(new CedearChangeResponse(
                 "SPY",
@@ -415,7 +434,7 @@ class CedearInsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL"))).thenReturn(List.of(spyResponse, aaplResponse));
 
-        var result = cedearInsightsService.retrieveCedearsChange();
+        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
         var expected = List.of(
                 new CedearChangeResponse(
                         "AAPL",
@@ -433,7 +452,7 @@ class CedearInsightsServiceTest {
         when(cedearServiceMock.findAll()).thenReturn(List.of(TestUtils.cedearEntity()));
         when(cedearsClientMock.findAllByTickers(Set.of("SPY"))).thenReturn(Collections.emptyList());
 
-        var result = cedearInsightsService.retrieveCedearsChange();
+        var result = cedearInsightsService.retrieveCedearsChange(Currency.USD);
 
         assertTrue(result.isEmpty());
         verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
@@ -597,5 +616,29 @@ class CedearInsightsServiceTest {
         assertEquals(new CurrentPrice(null, null), result.cedearInfo().price());
         assertEquals(new PercentageChange(0.0, 0.0), result.cedearInfo().lastDayChange());
         assertEquals(new Balance("0.00", "0.00"), result.balance());
+    }
+
+    private void givenCedearChangesWithCurrencyDependentOrder() {
+        var broker = TestUtils.brokerEntity();
+        var spy = new CedearEntity(UUID.randomUUID(), "SPY", 1L, broker);
+        var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 1L, broker);
+        var msft = new CedearEntity(UUID.randomUUID(), "MSFT", 1L, broker);
+        var date = LocalDateTime.of(2025, Month.OCTOBER, 14, 16, 0);
+        var spyResponse = new CedearClientResponse(
+                "SPY", "SPDR S&P 500 ETF Trust", new Price("50000", "33"),
+                new LastDayChange(new BigDecimal("5.0"), new BigDecimal("1.0")), 20L, "RAVA", date
+        );
+        var aaplResponse = new CedearClientResponse(
+                "AAPL", "Apple Inc.", new Price("20000", "14"),
+                new LastDayChange(new BigDecimal("1.0"), new BigDecimal("5.0")), 20L, "RAVA", date
+        );
+        var msftResponse = new CedearClientResponse(
+                "MSFT", "Microsoft Corporation", new Price("10000", "7"),
+                new LastDayChange(new BigDecimal("1.0"), new BigDecimal("5.0")), 20L, "RAVA", date
+        );
+
+        when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl, msft));
+        when(cedearsClientMock.findAllByTickers(Set.of("SPY", "AAPL", "MSFT")))
+                .thenReturn(List.of(spyResponse, aaplResponse, msftResponse));
     }
 }

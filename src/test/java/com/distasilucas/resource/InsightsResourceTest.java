@@ -1,6 +1,7 @@
 package com.distasilucas.resource;
 
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.Currency;
 import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
@@ -102,25 +103,25 @@ class InsightsResourceTest {
                 new CurrentPrice("50000", "33")
         ));
 
-        when(cedearInsightsService.retrieveCedearsChange()).thenReturn(expectedResponse);
+        when(cedearInsightsService.retrieveCedearsChange(Currency.ARS)).thenReturn(expectedResponse);
 
-        try (Response response = insightsResource.retrieveCedearsChange()) {
+        try (Response response = insightsResource.retrieveCedearsChange(Currency.ARS)) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(cedearInsightsService).retrieveCedearsChange();
+        verify(cedearInsightsService).retrieveCedearsChange(Currency.ARS);
     }
 
     @Test
     void shouldReturnNoContentWhenCedearChangesAreEmpty() {
-        when(cedearInsightsService.retrieveCedearsChange()).thenReturn(Collections.emptyList());
+        when(cedearInsightsService.retrieveCedearsChange(Currency.USD)).thenReturn(Collections.emptyList());
 
-        try (Response response = insightsResource.retrieveCedearsChange()) {
+        try (Response response = insightsResource.retrieveCedearsChange(Currency.USD)) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
         }
 
-        verify(cedearInsightsService).retrieveCedearsChange();
+        verify(cedearInsightsService).retrieveCedearsChange(Currency.USD);
     }
 
     @Test
