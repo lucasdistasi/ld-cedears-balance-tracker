@@ -3,6 +3,7 @@ package com.distasilucas.service;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.exception.ApiException;
 import com.distasilucas.mapper.CedearInsightsMapper;
+import com.distasilucas.model.Currency;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.CedearCurrentPriceRequest;
 import com.distasilucas.model.external.CedearTopGainerResponse;
@@ -101,8 +102,8 @@ public class CedearInsightsService {
     }
 
     @CacheResult(cacheName = INSIGHTS_CEDEARS_CHANGE_CACHE)
-    public List<CedearChangeResponse> retrieveCedearsChange() {
-        log.debug("Retrieving cedears 24h changes");
+    public List<CedearChangeResponse> retrieveCedearsChange(Currency currency) {
+        log.debug("Retrieving cedear 24h changes ordered by {}", currency);
 
         var ownedTickers = cedearService.findAll()
                 .stream()
@@ -121,8 +122,18 @@ public class CedearInsightsService {
                 .map(cedearsByTicker::get)
                 .filter(Objects::nonNull)
                 .map(cedearInsightsMapper::toCedearChangeResponse)
-                .sorted(Comparator.comparing(CedearChangeResponse::id))
+                .sorted(Comparator
+                        .comparingDouble((CedearChangeResponse change) -> percentageChange(change, currency))
+                        .reversed()
+                        .thenComparing(CedearChangeResponse::id))
                 .toList();
+    }
+
+    private double percentageChange(CedearChangeResponse change, Currency currency) {
+        return switch (currency) {
+            case ARS -> change.percentageChange24h().ars();
+            case USD -> change.percentageChange24h().usd();
+        };
     }
 
     @CacheResult(cacheName = INSIGHTS_TOP_GAINER_CACHE)
