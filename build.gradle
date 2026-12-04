@@ -9,7 +9,7 @@ ext {
     mockitoCoreVersion = "5.24.0"
     testcontainersVersion = "2.0.5"
     postgresVersion = "18"
-    loggingManagerVersion = "3.4.2"
+    loggingManagerVersion = "4.0.0"
     javacrumbsShedlockVersion = "7.11.0"
 }
 
