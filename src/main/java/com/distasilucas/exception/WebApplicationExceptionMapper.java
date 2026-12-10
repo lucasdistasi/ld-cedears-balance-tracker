@@ -1,7 +1,7 @@
 package com.distasilucas.exception;
 
 import com.distasilucas.model.response.ErrorResponse;
-import com.fasterxml.jackson.databind.JsonMappingException;
+import tools.jackson.core.JacksonException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
@@ -51,12 +51,12 @@ public class WebApplicationExceptionMapper implements ExceptionMapper<WebApplica
     private List<String> extractErrors(WebApplicationException exception) {
         var cause = exception.getCause();
 
-        if (cause instanceof JsonMappingException jme) {
+        if (cause instanceof JacksonException jacksonException) {
             var errors = new ArrayList<String>();
 
-            if (jme.getPath() != null && !jme.getPath().isEmpty()) {
-                jme.getPath().forEach(ref -> {
-                    var fieldName = ref.getFieldName();
+            if (jacksonException.getPath() != null && !jacksonException.getPath().isEmpty()) {
+                jacksonException.getPath().forEach(ref -> {
+                    var fieldName = ref.getPropertyName();
 
                     if (fieldName != null && !fieldName.isBlank()) {
                         errors.add(String.format("Invalid value for field '%s'", fieldName));

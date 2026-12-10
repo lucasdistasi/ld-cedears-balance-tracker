@@ -4,7 +4,7 @@ import com.distasilucas.entity.OutboxEntity;
 import com.distasilucas.model.TransactionEvent;
 import com.distasilucas.model.TransactionType;
 import com.distasilucas.repository.OutboxEventRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,7 +1,7 @@
 package com.distasilucas.exception;
 
 import com.distasilucas.model.response.ErrorResponse;
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.InvalidFormatException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
@@ -32,7 +32,7 @@ public class InvalidFormatExceptionMapper implements ExceptionMapper<InvalidForm
 
         if (exception.getPath() != null && !exception.getPath().isEmpty()) {
             exception.getPath().forEach(ref -> {
-                var fieldName = ref.getFieldName();
+                var fieldName = ref.getPropertyName();
 
                 if (fieldName != null && !fieldName.isBlank()) {
                     var targetType = exception.getTargetType();

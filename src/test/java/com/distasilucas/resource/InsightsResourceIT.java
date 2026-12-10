@@ -17,7 +17,7 @@ import com.distasilucas.repository.DateBalanceRepository;
 import com.distasilucas.service.CacheService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.distasilucas.service.external.TransactionServiceClient;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.quarkus.cache.CacheManager;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
@@ -582,7 +582,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var actualJson = objectMapper.readTree(getResponse.asString());
         assertEquals(objectMapper.readTree(expectedJson), actualJson.get("ars"));
         assertEquals(10, actualJson.get("usd").size());
-        assertTrue(actualJson.get("usd").findValuesAsText("ticker").contains("T01"));
+        assertTrue(actualJson.get("usd").findValuesAsString("ticker").contains("T01"));
     }
 
     @Test
@@ -665,7 +665,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var actualJson = objectMapper.readTree(getResponse.asString());
         assertEquals(objectMapper.readTree(expectedJson), actualJson.get("ars"));
         assertEquals(11, actualJson.get("usd").size());
-        assertEquals("Others", actualJson.get("usd").get(10).get("ticker").asText());
+        assertEquals("Others", actualJson.get("usd").get(10).get("ticker").asString());
     }
 
     @Test
@@ -900,7 +900,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(404, getResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asString());
         assertEquals("Broker with id '" + BROKER_ID + "' not found", getResponse.jsonPath().getString("errors[0]"));
     }
 
@@ -915,7 +915,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, getResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asString());
     }
 
     @Test
@@ -1013,7 +1013,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(404, responseAfterDelete.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, responseAfterDelete.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(responseAfterDelete.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(responseAfterDelete.asString()).get("type").asString());
     }
 
     @Test
@@ -1161,7 +1161,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(404, getResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 
@@ -1770,7 +1770,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, getResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, getResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(getResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
     }
 

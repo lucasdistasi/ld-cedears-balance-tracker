@@ -2,18 +2,17 @@ package com.distasilucas.exception;
 
 import com.distasilucas.model.TransactionType;
 import com.distasilucas.model.response.ErrorResponse;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import jakarta.ws.rs.core.UriInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 import java.net.URI;
 import java.util.Collections;
-import java.util.LinkedList;
 import java.util.List;
 
 import static com.distasilucas.constants.Constants.DEFAULT_PROBLEM_TYPE;
@@ -37,7 +36,7 @@ class InvalidFormatExceptionMapperTest {
     @Test
     void shouldHandleInvalidFormatExceptionWithEnum() {
         var fieldName = "type";
-        var reference = new JsonMappingException.Reference(null, fieldName);
+        var reference = new JacksonException.Reference(null, fieldName);
         var path = List.of(reference);
         var exception = new InvalidFormatException(
                 null,
@@ -66,7 +65,7 @@ class InvalidFormatExceptionMapperTest {
     @Test
     void shouldHandleInvalidFormatExceptionWithNonEnumField() {
         var fieldName = "age";
-        var reference = new JsonMappingException.Reference(null, fieldName);
+        var reference = new JacksonException.Reference(null, fieldName);
         var path = List.of(reference);
         var exception = new InvalidFormatException(
                 null,
@@ -94,7 +93,7 @@ class InvalidFormatExceptionMapperTest {
 
     @Test
     void shouldHandleInvalidFormatExceptionWithNullFieldName() {
-        var reference = new JsonMappingException.Reference(null, "");
+        var reference = new JacksonException.Reference(null, 0);
         var path = List.of(reference);
         var exception = new InvalidFormatException(
                 null,
@@ -122,7 +121,7 @@ class InvalidFormatExceptionMapperTest {
 
     @Test
     void shouldHandleInvalidFormatExceptionWithBlankFieldName() {
-        var reference = new JsonMappingException.Reference(null, "   ");
+        var reference = new JacksonException.Reference(null, "   ");
         var path = List.of(reference);
         var exception = new InvalidFormatException(
                 null,
@@ -203,7 +202,7 @@ class InvalidFormatExceptionMapperTest {
     @Test
     void shouldHandleInvalidFormatExceptionWithNullTargetType() {
         var fieldName = "unknownField";
-        var reference = new JsonMappingException.Reference(null, fieldName);
+        var reference = new JacksonException.Reference(null, fieldName);
         var path = List.of(reference);
         var exception = new InvalidFormatException(
                 null,
@@ -236,7 +235,7 @@ class InvalidFormatExceptionMapperTest {
         uriInfoField.set(invalidFormatExceptionMapper, null);
 
         var fieldName = "field";
-        var reference = new JsonMappingException.Reference(null, fieldName);
+        var reference = new JacksonException.Reference(null, fieldName);
         var path = List.of(reference);
         var exception = new InvalidFormatException(
                 null,
@@ -262,8 +261,8 @@ class InvalidFormatExceptionMapperTest {
 
     @Test
     void shouldHandleInvalidFormatExceptionWithMultipleReferencesInPath() {
-        var reference1 = new JsonMappingException.Reference(null, "firstField");
-        var reference2 = new JsonMappingException.Reference(null, "secondField");
+        var reference1 = new JacksonException.Reference(null, "firstField");
+        var reference2 = new JacksonException.Reference(null, "secondField");
         var path = List.of(reference1, reference2);
         var exception = new InvalidFormatException(
                 null,
@@ -289,18 +288,18 @@ class InvalidFormatExceptionMapperTest {
         }
     }
 
-    private void setPath(InvalidFormatException exception, List<JsonMappingException.Reference> path) {
-        try {
-            var pathField = JsonMappingException.class.getDeclaredField("_path");
-            pathField.setAccessible(true);
+    private void setPath(InvalidFormatException exception, List<JacksonException.Reference> path) {
+        if (path == null) {
+            return;
+        }
 
-            if (path == null) {
-                pathField.set(exception, null);
+        for (int i = path.size() - 1; i >= 0; i--) {
+            var reference = path.get(i);
+            if (reference.getPropertyName() == null) {
+                exception.prependPath(reference.from(), reference.getIndex());
             } else {
-                pathField.set(exception, new LinkedList<>(path));
+                exception.prependPath(reference.from(), reference.getPropertyName());
             }
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to set instance", e);
         }
     }
 }

@@ -10,7 +10,7 @@ import com.distasilucas.repository.CedearTransactionIdempotencyRepository;
 import com.distasilucas.repository.OutboxEventRepository;
 import com.distasilucas.service.external.ArsDollarServiceClient;
 import com.distasilucas.service.external.CedearsServiceClient;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.quarkus.cache.CacheManager;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
@@ -189,7 +189,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
         var conflictResponse = postTransaction(idempotencyKey, changedRequestBody);
         assertEquals(409, conflictResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, conflictResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(conflictResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(conflictResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(conflictResponse.asString()));
 
         QuarkusTransaction.requiringNew().run(() -> {
@@ -229,7 +229,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -252,7 +252,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -275,7 +275,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -317,7 +317,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -357,7 +357,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -397,7 +397,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -440,7 +440,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -481,7 +481,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -521,7 +521,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -561,7 +561,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -601,7 +601,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -644,7 +644,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -687,7 +687,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -730,7 +730,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -773,7 +773,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -818,7 +818,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -863,7 +863,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -906,7 +906,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -948,7 +948,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -991,7 +991,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -1034,7 +1034,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -1078,7 +1078,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
@@ -1126,7 +1126,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
