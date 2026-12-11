@@ -38,7 +38,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithBrokerById() throws Exception {
+    void shouldReturnOkWithBrokerById() {
         var requestBody = """
                 {
                   "name": "Balanz"
@@ -78,7 +78,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenBrokerByIdDoesNotExist() throws Exception {
+    void shouldReturnNotFoundWhenBrokerByIdDoesNotExist() {
         var nonExistentId = "00000000-0000-4000-8000-000000000099";
         var expectedJson = """
                 {
@@ -106,7 +106,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenFindingBrokerByInvalidUuid() throws Exception {
+    void shouldReturnBadRequestWhenFindingBrokerByInvalidUuid() {
         var expectedJson = """
                 {
                   "type": "about:blank",
@@ -134,7 +134,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithAllBrokers() throws Exception {
+    void shouldReturnOkWithAllBrokers() {
         // add brokers
         var balanzPostResponse = given()
                 .contentType(ContentType.JSON)
@@ -207,7 +207,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
 
 
     @Test
-    void shouldReturnCreatedWithSavedBroker() throws Exception {
+    void shouldReturnCreatedWithSavedBroker() {
         var requestBody = """
                 {
                   "name": "Balanz"
@@ -236,7 +236,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenSavingBrokerWithEmptyName() throws Exception {
+    void shouldReturnBadRequestWhenSavingBrokerWithEmptyName() {
         var requestBody = """
                 {
                   "name": ""
@@ -272,7 +272,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenSavingBrokerWithNameOf33Characters() throws Exception {
+    void shouldReturnBadRequestWhenSavingBrokerWithNameOf33Characters() {
         var name = "A".repeat(33);
         var requestBody = """
                 {
@@ -308,7 +308,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenSavingAlreadyExistingBroker() throws Exception {
+    void shouldReturnBadRequestWhenSavingAlreadyExistingBroker() {
         var requestBody = """
                 {
                   "name": "Balanz"
@@ -350,7 +350,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithUpdatedBroker() throws Exception {
+    void shouldReturnOkWithUpdatedBroker() {
         // add broker
         var postResponse = given()
                 .contentType(ContentType.JSON)
@@ -394,7 +394,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWhenUpdatingBrokerWithoutChangingItsName() throws Exception {
+    void shouldReturnOkWhenUpdatingBrokerWithoutChangingItsName() {
         var postResponse = given()
                 .contentType(ContentType.JSON)
                 .body("""
@@ -436,7 +436,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWhenUpdatingBrokerWithAssociatedCedearsWithoutChangingItsName() throws Exception {
+    void shouldReturnOkWhenUpdatingBrokerWithAssociatedCedearsWithoutChangingItsName() {
         var postResponse = given()
                 .contentType(ContentType.JSON)
                 .body("""
@@ -483,7 +483,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenUpdatingNonExistentBroker() throws Exception {
+    void shouldReturnNotFoundWhenUpdatingNonExistentBroker() {
         var nonExistentId = "00000000-0000-4000-8000-000000000099";
         var requestBody = """
                 {
@@ -518,7 +518,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenUpdatingBrokerWithInvalidUuid() throws Exception {
+    void shouldReturnBadRequestWhenUpdatingBrokerWithInvalidUuid() {
         var requestBody = """
                 {
                   "name": "Balanz"
@@ -553,7 +553,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenUpdatingBrokerWithAlreadyExistingName() throws Exception {
+    void shouldReturnBadRequestWhenUpdatingBrokerWithAlreadyExistingName() {
         // add brokers
         var balanzPostResponse = given()
                 .contentType(ContentType.JSON)
@@ -612,7 +612,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnNoContentWhenDeletingBroker() throws Exception {
+    void shouldReturnNoContentWhenDeletingBroker() {
         // add broker
         var postResponse = given()
                 .contentType(ContentType.JSON)
@@ -643,7 +643,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenDeletingBrokerWithInvalidUuid() throws Exception {
+    void shouldReturnBadRequestWhenDeletingBrokerWithInvalidUuid() {
         var expectedJson = """
                 {
                   "type": "about:blank",
@@ -671,7 +671,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnConflictWhenDeletingBrokerWithAssociatedCedears() throws Exception {
+    void shouldReturnConflictWhenDeletingBrokerWithAssociatedCedears() {
         var postResponse = given()
                 .contentType(ContentType.JSON)
                 .body("""
@@ -720,7 +720,7 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnConflictWhenUpdatingBrokerWithAssociatedCedears() throws Exception {
+    void shouldReturnConflictWhenUpdatingBrokerWithAssociatedCedears() {
         var postResponse = given()
                 .contentType(ContentType.JSON)
                 .body("""

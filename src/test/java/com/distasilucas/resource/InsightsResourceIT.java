@@ -102,7 +102,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithCedearsInsights() throws Exception {
+    void shouldReturnOkWithCedearsInsights() {
         // seed broker and cedear
         QuarkusTransaction.requiringNew().run(() -> {
             var broker = new BrokerEntity(BROKER_ID, "Balanz");
@@ -166,7 +166,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldDefaultCedearChangeOrderingToUsdAndDeduplicateTickers() throws Exception {
+    void shouldDefaultCedearChangeOrderingToUsdAndDeduplicateTickers() {
         givenCedearChangesWithCurrencyDependentOrder();
 
         var expectedJson = """
@@ -208,7 +208,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldSortCedearChangesByArsWhenRequested() throws Exception {
+    void shouldSortCedearChangesByArsWhenRequested() {
         givenCedearChangesWithCurrencyDependentOrder();
 
         var expectedJson = """
@@ -263,7 +263,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithTotalBalance() throws Exception {
+    void shouldReturnOkWithTotalBalance() {
         // seed broker and cedear (SPY qty=20)
         QuarkusTransaction.requiringNew().run(() -> {
             var broker = new BrokerEntity(BROKER_ID, "Balanz");
@@ -306,7 +306,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithZeroTotalBalanceWhenNoCedears() throws Exception {
+    void shouldReturnOkWithZeroTotalBalanceWhenNoCedears() {
         // no cedears in DB → service returns BalanceSummaryResponse.zero()
         var expectedJson = """
                 {
@@ -337,7 +337,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithTop24hGainer() throws Exception {
+    void shouldReturnOkWithTop24hGainer() {
         // seed broker and cedear
         QuarkusTransaction.requiringNew().run(() -> {
             var broker = new BrokerEntity(BROKER_ID, "Balanz");
@@ -393,7 +393,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithTopCedearsInArsAndUsd() throws Exception {
+    void shouldReturnOkWithTopCedearsInArsAndUsd() {
         var aaplId = UUID.fromString("aaaaaaaa-0000-4000-8000-000000000001");
         QuarkusTransaction.requiringNew().run(() -> {
             var broker = new BrokerEntity(BROKER_ID, "Balanz");
@@ -451,7 +451,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithTopCedearsWithDifferentCurrencyRankings() throws Exception {
+    void shouldReturnOkWithTopCedearsWithDifferentCurrencyRankings() {
         // USD: SPY=33*1=33, AAPL=100*5=500 → total=533 → AAPL ranks first
         var aaplId = UUID.fromString("aaaaaaaa-0000-4000-8000-000000000002");
         QuarkusTransaction.requiringNew().run(() -> {
@@ -509,7 +509,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnTenCedearsWithNoOthersWhenExactlyTenOwned() throws Exception {
+    void shouldReturnTenCedearsWithNoOthersWhenExactlyTenOwned() {
         // T01 has highest ARS price (10000), T10 has lowest (1000), total = 55000
         var tickers = List.of("T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10");
         seedCedears(tickers);
@@ -586,7 +586,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnElevenElementsWithOthersWhenMoreThanTenOwned() throws Exception {
+    void shouldReturnElevenElementsWithOthersWhenMoreThanTenOwned() {
         // T01 has highest ARS price (11000), T11 has lowest (1000), total = 66000
         // Top 10: T01–T10; Others: T11 (balance=1000.00, percentage=1.52)
         var tickers = List.of("T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11");
@@ -681,7 +681,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithBrokerDistributionInBothCurrencies() throws Exception {
+    void shouldReturnOkWithBrokerDistributionInBothCurrencies() {
         var iolId = UUID.fromString("bbbbbbbb-0000-4000-8000-000000000001");
         QuarkusTransaction.requiringNew().run(() -> {
             var balanz = new BrokerEntity(BROKER_ID, "Balanz");
@@ -738,7 +738,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithBrokerDistributionInBothCurrenciesForAnotherPortfolio() throws Exception {
+    void shouldReturnOkWithBrokerDistributionInBothCurrenciesForAnotherPortfolio() {
         var iolId = UUID.fromString("bbbbbbbb-0000-4000-8000-000000000002");
         QuarkusTransaction.requiringNew().run(() -> {
             var balanz = new BrokerEntity(BROKER_ID, "Balanz");
@@ -807,7 +807,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBrokerPortfolioInsightsWithBalancesAndAllocations() throws Exception {
+    void shouldReturnBrokerPortfolioInsightsWithBalancesAndAllocations() {
         var iolId = UUID.fromString("bbbbbbbb-0000-4000-8000-000000000003");
         QuarkusTransaction.requiringNew().run(() -> {
             var balanz = new BrokerEntity(BROKER_ID, "Balanz");
@@ -890,7 +890,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenBrokerDoesNotExist() throws Exception {
+    void shouldReturnNotFoundWhenBrokerDoesNotExist() {
         var getResponse = given()
                 .when()
                 .get("/v1/insights/brokers/" + BROKER_ID)
@@ -905,7 +905,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenBrokerIdIsNotAUuid() throws Exception {
+    void shouldReturnBadRequestWhenBrokerIdIsNotAUuid() {
         var getResponse = given()
                 .when()
                 .get("/v1/insights/brokers/not-a-uuid")
@@ -989,7 +989,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldInvalidateCachedBrokerPortfolioWhenBrokerChanges() throws Exception {
+    void shouldInvalidateCachedBrokerPortfolioWhenBrokerChanges() {
         QuarkusTransaction.requiringNew().run(() -> brokerRepository.persist(new BrokerEntity(BROKER_ID, "Balanz")));
 
         var initialResponse = given()
@@ -1017,7 +1017,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithCedearDetailsForSingleBroker() throws Exception {
+    void shouldReturnOkWithCedearDetailsForSingleBroker() {
         QuarkusTransaction.requiringNew().run(() -> {
             var broker = new BrokerEntity(BROKER_ID, "Balanz");
             brokerRepository.persist(broker);
@@ -1072,7 +1072,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnOkWithCedearDetailsForMultipleBrokers() throws Exception {
+    void shouldReturnOkWithCedearDetailsForMultipleBrokers() {
         var broker2Id = UUID.fromString("b2767d88-1f8f-4245-87fc-ac10cb2ffb6c");
         var cedear2Id = UUID.fromString("2733baaf-f676-48b1-b7a0-5f6597e1ba7e");
 
@@ -1141,7 +1141,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenCedearTickerDoesNotExist() throws Exception {
+    void shouldReturnNotFoundWhenCedearTickerDoesNotExist() {
         var expectedJson = """
                 {
                   "type": "about:blank",
@@ -1182,7 +1182,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @Test
     @DisplayName("LAST_DAY: should return 200 with historical balances when data exists")
-    void shouldReturnOkWithHistoricalBalancesForLastDay() throws Exception {
+    void shouldReturnOkWithHistoricalBalancesForLastDay() {
         // LAST_DAY: days=1, targetPoints=2 → sample offsets: [0, 1]
         // 2 records: from and today
         var today = LocalDate.now(clock);
@@ -1236,7 +1236,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @Test
     @DisplayName("THREE_DAYS: should return 200 with historical balances when data exists")
-    void shouldReturnOkWithHistoricalBalancesForThreeDays() throws Exception {
+    void shouldReturnOkWithHistoricalBalancesForThreeDays() {
         // THREE_DAYS: days=3, targetPoints=3 → sample offsets: [0, 2, 3]
         // 3 records: from, from+2, today
         var today = LocalDate.now(clock);
@@ -1299,7 +1299,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @Test
     @DisplayName("ONE_WEEK: should return 200 with historical balances when data exists")
-    void shouldReturnOkWithHistoricalBalancesForOneWeek() throws Exception {
+    void shouldReturnOkWithHistoricalBalancesForOneWeek() {
         // ONE_WEEK: days=7, targetPoints=7 → sample offsets: [0, 1, 2, 4, 5, 6, 7]
         // 4 records: from, from+2, from+5, today
         var today = LocalDate.now(clock);
@@ -1371,7 +1371,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @Test
     @DisplayName("ONE_MONTH: should return 200 with historical balances when data exists")
-    void shouldReturnOkWithHistoricalBalancesForOneMonth() throws Exception {
+    void shouldReturnOkWithHistoricalBalancesForOneMonth() {
         // ONE_MONTH: days=30, targetPoints=10 → sample offsets: [0, 3, 7, 10, 13, 17, 20, 23, 27, 30]
         // 5 records: from, from+7, from+13, from+23, today
         var today = LocalDate.now(clock);
@@ -1452,7 +1452,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @Test
     @DisplayName("THREE_MONTHS: should return 200 with historical balances when data exists")
-    void shouldReturnOkWithHistoricalBalancesForThreeMonths() throws Exception {
+    void shouldReturnOkWithHistoricalBalancesForThreeMonths() {
         // THREE_MONTHS: days=90, targetPoints=12 → sample offsets: [0, 8, 16, 25, 33, 41, 49, 57, 65, 74, 82, 90]
         // 6 records: from, from+16, from+33, from+57, from+82, today
         var today = LocalDate.now(clock);
@@ -1542,7 +1542,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @Test
     @DisplayName("SIX_MONTHS: should return 200 with historical balances when data exists")
-    void shouldReturnOkWithHistoricalBalancesForSixMonths() throws Exception {
+    void shouldReturnOkWithHistoricalBalancesForSixMonths() {
         // SIX_MONTHS: days=180, targetPoints=15 → sample offsets: [0, 13, 26, 39, 51, 64, 77, 90, 103, 116, 129, 141, 154, 167, 180]
         // 7 records: from, from+26, from+51, from+90, from+129, from+167, today
         var today = LocalDate.now(clock);
@@ -1641,7 +1641,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @Test
     @DisplayName("ONE_YEAR: should return 200 with historical balances when data exists")
-    void shouldReturnOkWithHistoricalBalancesForOneYear() throws Exception {
+    void shouldReturnOkWithHistoricalBalancesForOneYear() {
         // ONE_YEAR: days=365, targetPoints=20 → sample offsets: [0, 19, 38, 58, 77, 96, 115, 134, 154, 173, 192, 211, 231, 250, 269, 288, 307, 327, 346, 365]
         // 8 records: from, from+38, from+77, from+134, from+192, from+250, from+327, today
         var today = LocalDate.now(clock);
@@ -1748,7 +1748,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenDateRangeIsInvalid() throws Exception {
+    void shouldReturnBadRequestWhenDateRangeIsInvalid() {
         var expectedJson = """
                 {
                   "type": "about:blank",
@@ -1776,7 +1776,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
     @Test
     @DisplayName("ALL: should return 200 with historical balances spanning all stored history")
-    void shouldReturnOkWithHistoricalBalancesForAll() throws Exception {
+    void shouldReturnOkWithHistoricalBalancesForAll() {
         // ALL: targetPoints=20, from=today-100, to=today
         // totalDays=100, points=20 → sample offsets: [0, 5, 11, 16, 21, 26, 32, 37, 42, 47, 53, 58, 63, 68, 74, 79, 84, 89, 95, 100]
         // 8 records seeded on indices 0, 2, 5, 7, 10, 13, 16, 19 (offsets 0, 11, 26, 37, 53, 68, 84, 100)

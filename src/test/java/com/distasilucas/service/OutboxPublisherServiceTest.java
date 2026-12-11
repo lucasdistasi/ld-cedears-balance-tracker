@@ -43,7 +43,7 @@ class OutboxPublisherServiceTest {
     }
 
     @Test
-    void shouldPersistOutboxEventWithBuyTransactionType() throws Exception {
+    void shouldPersistOutboxEventWithBuyTransactionType() {
         var objectMapper = new ObjectMapper();
 
         var transactionEvent = new TransactionEvent(
@@ -88,7 +88,7 @@ class OutboxPublisherServiceTest {
     }
 
     @Test
-    void shouldPersistOutboxEventWithSellTransactionType() throws Exception {
+    void shouldPersistOutboxEventWithSellTransactionType() {
         var objectMapper = new ObjectMapper();
 
         var transactionEvent = new TransactionEvent(
@@ -126,7 +126,7 @@ class OutboxPublisherServiceTest {
     }
 
     @Test
-    void shouldThrowRuntimeExceptionWhenSerializationFails() throws Exception {
+    void shouldThrowRuntimeExceptionWhenSerializationFails() {
         var objectMapper = mock(ObjectMapper.class);
         outboxPublisherService = new OutboxPublisherService(FIXED_CLOCK, objectMapper, outboxEventRepository);
 
