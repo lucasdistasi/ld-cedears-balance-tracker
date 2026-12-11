@@ -35,16 +35,9 @@ class InvalidFormatExceptionMapperTest {
 
     @Test
     void shouldHandleInvalidFormatExceptionWithEnum() {
-        var fieldName = "type";
-        var reference = new JacksonException.Reference(null, fieldName);
-        var path = List.of(reference);
-        var exception = new InvalidFormatException(
-                null,
-                "Invalid enum value",
-                "INVALID_VALUE",
-                TransactionType.class
-        );
-        setPath(exception, path);
+        var reference = new JacksonException.Reference(null, "type");
+        var exception = new InvalidFormatException(null, "Invalid enum value", "INVALID_VALUE", TransactionType.class);
+        setPath(exception, List.of(reference));
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
@@ -64,16 +57,9 @@ class InvalidFormatExceptionMapperTest {
 
     @Test
     void shouldHandleInvalidFormatExceptionWithNonEnumField() {
-        var fieldName = "age";
-        var reference = new JacksonException.Reference(null, fieldName);
-        var path = List.of(reference);
-        var exception = new InvalidFormatException(
-                null,
-                "Invalid integer value",
-                "invalid",
-                Integer.class
-        );
-        setPath(exception, path);
+        var reference = new JacksonException.Reference(null, "age");
+        var exception = new InvalidFormatException(null, "Invalid integer value", "invalid", Integer.class);
+        setPath(exception, List.of(reference));
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
@@ -94,14 +80,8 @@ class InvalidFormatExceptionMapperTest {
     @Test
     void shouldHandleInvalidFormatExceptionWithNullFieldName() {
         var reference = new JacksonException.Reference(null, 0);
-        var path = List.of(reference);
-        var exception = new InvalidFormatException(
-                null,
-                "Invalid value",
-                "invalid",
-                String.class
-        );
-        setPath(exception, path);
+        var exception = new InvalidFormatException(null, "Invalid value", "invalid", String.class);
+        setPath(exception, List.of(reference));
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
@@ -122,40 +102,8 @@ class InvalidFormatExceptionMapperTest {
     @Test
     void shouldHandleInvalidFormatExceptionWithBlankFieldName() {
         var reference = new JacksonException.Reference(null, "   ");
-        var path = List.of(reference);
-        var exception = new InvalidFormatException(
-                null,
-                "Invalid value",
-                "invalid",
-                String.class
-        );
-        setPath(exception, path);
-
-        when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
-
-        try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
-            var errorResponse = (ErrorResponse) response.getEntity();
-
-            assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
-            assertEquals(DEFAULT_PROBLEM_TYPE, errorResponse.type());
-            assertEquals("Invalid data", errorResponse.title());
-            assertEquals(400, errorResponse.status());
-            assertEquals(EXPECTED_DETAIL, errorResponse.detail());
-            assertEquals(List.of("Invalid request payload"), errorResponse.errors());
-            assertEquals(PATH, errorResponse.instance());
-            assertInstanceOf(ErrorResponse.class, response.getEntity());
-        }
-    }
-
-    @Test
-    void shouldHandleInvalidFormatExceptionWithNullPath() {
-        var exception = new InvalidFormatException(
-                null,
-                "Invalid value",
-                "invalid",
-                String.class
-        );
-        setPath(exception, null);
+        var exception = new InvalidFormatException(null, "Invalid value", "invalid", String.class);
+        setPath(exception, List.of(reference));
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
@@ -175,12 +123,7 @@ class InvalidFormatExceptionMapperTest {
 
     @Test
     void shouldHandleInvalidFormatExceptionWithEmptyPath() {
-        var exception = new InvalidFormatException(
-                null,
-                "Invalid value",
-                "invalid",
-                String.class
-        );
+        var exception = new InvalidFormatException(null, "Invalid value", "invalid", String.class);
         setPath(exception, Collections.emptyList());
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
@@ -201,16 +144,9 @@ class InvalidFormatExceptionMapperTest {
 
     @Test
     void shouldHandleInvalidFormatExceptionWithNullTargetType() {
-        var fieldName = "unknownField";
-        var reference = new JacksonException.Reference(null, fieldName);
-        var path = List.of(reference);
-        var exception = new InvalidFormatException(
-                null,
-                "Invalid value",
-                "invalid",
-                null
-        );
-        setPath(exception, path);
+        var reference = new JacksonException.Reference(null, "unknownField");
+        var exception = new InvalidFormatException(null, "Invalid value", "invalid", null);
+        setPath(exception, List.of(reference));
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
@@ -234,16 +170,9 @@ class InvalidFormatExceptionMapperTest {
         uriInfoField.setAccessible(true);
         uriInfoField.set(invalidFormatExceptionMapper, null);
 
-        var fieldName = "field";
-        var reference = new JacksonException.Reference(null, fieldName);
-        var path = List.of(reference);
-        var exception = new InvalidFormatException(
-                null,
-                "Invalid value",
-                "invalid",
-                String.class
-        );
-        setPath(exception, path);
+        var reference = new JacksonException.Reference(null, "field");
+        var exception = new InvalidFormatException(null, "Invalid value", "invalid", String.class);
+        setPath(exception, List.of(reference));
 
         try (var response = invalidFormatExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
@@ -263,14 +192,8 @@ class InvalidFormatExceptionMapperTest {
     void shouldHandleInvalidFormatExceptionWithMultipleReferencesInPath() {
         var reference1 = new JacksonException.Reference(null, "firstField");
         var reference2 = new JacksonException.Reference(null, "secondField");
-        var path = List.of(reference1, reference2);
-        var exception = new InvalidFormatException(
-                null,
-                "Invalid value",
-                "invalid",
-                String.class
-        );
-        setPath(exception, path);
+        var exception = new InvalidFormatException(null, "Invalid value", "invalid", String.class);
+        setPath(exception, List.of(reference1, reference2));
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create(PATH));
 
@@ -289,12 +212,9 @@ class InvalidFormatExceptionMapperTest {
     }
 
     private void setPath(InvalidFormatException exception, List<JacksonException.Reference> path) {
-        if (path == null) {
-            return;
-        }
-
         for (int i = path.size() - 1; i >= 0; i--) {
             var reference = path.get(i);
+
             if (reference.getPropertyName() == null) {
                 exception.prependPath(reference.from(), reference.getIndex());
             } else {

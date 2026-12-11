@@ -30,7 +30,7 @@ public class InvalidFormatExceptionMapper implements ExceptionMapper<InvalidForm
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
         List<String> errors = new ArrayList<>();
 
-        if (exception.getPath() != null && !exception.getPath().isEmpty()) {
+        if (!exception.getPath().isEmpty()) {
             exception.getPath().forEach(ref -> {
                 var fieldName = ref.getPropertyName();
 
