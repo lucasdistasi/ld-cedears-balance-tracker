@@ -1,14 +1,13 @@
 package com.distasilucas.exception;
 
 import com.distasilucas.model.response.ErrorResponse;
-import com.fasterxml.jackson.core.JsonParseException;
+import tools.jackson.core.exc.StreamReadException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import lombok.extern.slf4j.Slf4j;
-
 
 import java.util.Collections;
 
@@ -17,14 +16,14 @@ import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 
 @Slf4j
 @Provider
-public class JsonParseExceptionMapper implements ExceptionMapper<JsonParseException> {
+public class StreamReadExceptionMapper implements ExceptionMapper<StreamReadException> {
 
     @Context
     private UriInfo uriInfo;
 
     @Override
-    public Response toResponse(JsonParseException exception) {
-        log.info("A JsonParseException has occurred", exception);
+    public Response toResponse(StreamReadException exception) {
+        log.info("A StreamReadException has occurred", exception);
 
         var path = uriInfo != null ? uriInfo.getAbsolutePath().toString() : "unknown";
         var errorResponse = new ErrorResponse(

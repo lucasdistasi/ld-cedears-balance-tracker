@@ -10,7 +10,7 @@ import com.distasilucas.repository.CedearTransactionIdempotencyRepository;
 import com.distasilucas.repository.OutboxEventRepository;
 import com.distasilucas.service.external.ArsDollarServiceClient;
 import com.distasilucas.service.external.CedearsServiceClient;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.quarkus.cache.CacheManager;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
@@ -166,7 +166,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldApplyTransactionOnlyOnceWhenIdempotencyKeyIsReused() throws Exception {
+    void shouldApplyTransactionOnlyOnceWhenIdempotencyKeyIsReused() {
         var idempotencyKey = "cedear-transaction-retry";
         var requestBody = validTransactionRequestBody();
         var changedRequestBody = requestBody.replace("\"quantity\": 10", "\"quantity\": 11");
@@ -189,7 +189,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
         var conflictResponse = postTransaction(idempotencyKey, changedRequestBody);
         assertEquals(409, conflictResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, conflictResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(conflictResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(conflictResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(conflictResponse.asString()));
 
         QuarkusTransaction.requiringNew().run(() -> {
@@ -204,7 +204,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
-    void shouldRequireIdempotencyKeyHeader() throws Exception {
+    void shouldRequireIdempotencyKeyHeader() {
         var expectedJson = """
                 {
                   "type": "about:blank",
@@ -229,12 +229,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldRejectBlankIdempotencyKeyHeader() throws Exception {
+    void shouldRejectBlankIdempotencyKeyHeader() {
         var expectedJson = """
                 {
                   "type": "about:blank",
@@ -252,12 +252,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldRejectIdempotencyKeyLongerThan255Characters() throws Exception {
+    void shouldRejectIdempotencyKeyLongerThan255Characters() {
         var expectedJson = """
                 {
                   "type": "about:blank",
@@ -275,12 +275,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenTickerIsBlank() throws Exception {
+    void shouldReturnBadRequestWhenTickerIsBlank() {
         var requestBody = """
                 {
                   "ticker": "",
@@ -317,12 +317,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenTickerHas13Characters() throws Exception {
+    void shouldReturnBadRequestWhenTickerHas13Characters() {
         var requestBody = """
                 {
                   "ticker": "ABCDEFGHIJKLM",
@@ -357,12 +357,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenTickerDoesNotMatchPattern() throws Exception {
+    void shouldReturnBadRequestWhenTickerDoesNotMatchPattern() {
         var requestBody = """
                 {
                   "ticker": "CEDEAR$#",
@@ -397,12 +397,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenQuantityIsNull() throws Exception {
+    void shouldReturnBadRequestWhenQuantityIsNull() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -440,13 +440,13 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @ParameterizedTest
     @ValueSource(longs = {0, -1})
-    void shouldReturnBadRequestWhenQuantityIsZeroOrNegative(long invalidQuantity) throws Exception {
+    void shouldReturnBadRequestWhenQuantityIsZeroOrNegative(long invalidQuantity) {
         var requestBody = String.format("""
                 {
                   "ticker": "SPY",
@@ -481,12 +481,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenQuantityExceedsDigitsLimit() throws Exception {
+    void shouldReturnBadRequestWhenQuantityExceedsDigitsLimit() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -521,12 +521,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenQuantityExceedsLongMaxValue() throws Exception {
+    void shouldReturnBadRequestWhenQuantityExceedsLongMaxValue() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -561,12 +561,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenSubtotalExceedsDigitsLimit() throws Exception {
+    void shouldReturnBadRequestWhenSubtotalExceedsDigitsLimit() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -601,12 +601,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenTaxExceedsDigitsLimit() throws Exception {
+    void shouldReturnBadRequestWhenTaxExceedsDigitsLimit() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -644,12 +644,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenTypeIsNull() throws Exception {
+    void shouldReturnBadRequestWhenTypeIsNull() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -687,12 +687,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenTypeIsInvalid() throws Exception {
+    void shouldReturnBadRequestWhenTypeIsInvalid() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -730,12 +730,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenSubtotalIsNull() throws Exception {
+    void shouldReturnBadRequestWhenSubtotalIsNull() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -773,13 +773,13 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @ParameterizedTest
     @ValueSource(doubles = {0.0, 0.001, -5.0})
-    void shouldReturnBadRequestWhenSubtotalIsTooLow(double invalidSubtotal) throws Exception {
+    void shouldReturnBadRequestWhenSubtotalIsTooLow(double invalidSubtotal) {
         var requestBody = String.format("""
                 {
                   "ticker": "SPY",
@@ -818,13 +818,13 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @ParameterizedTest
     @ValueSource(doubles = {0.0, -2.5})
-    void shouldReturnBadRequestWhenAnyTaxIsZeroOrNegative(double invalidTax) throws Exception {
+    void shouldReturnBadRequestWhenAnyTaxIsZeroOrNegative(double invalidTax) {
         var requestBody = String.format("""
                 {
                   "ticker": "SPY",
@@ -863,12 +863,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenBrokerIdIsNull() throws Exception {
+    void shouldReturnBadRequestWhenBrokerIdIsNull() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -906,12 +906,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenBrokerIdIsNotPresent() throws Exception {
+    void shouldReturnBadRequestWhenBrokerIdIsNotPresent() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -948,12 +948,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenBrokerIdIsInvalid() throws Exception {
+    void shouldReturnBadRequestWhenBrokerIdIsInvalid() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -991,12 +991,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenDateIsNull() throws Exception {
+    void shouldReturnBadRequestWhenDateIsNull() {
         var requestBody = """
                 {
                   "ticker": "SPY",
@@ -1034,12 +1034,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnBadRequestWhenDateIsInTheFuture() throws Exception {
+    void shouldReturnBadRequestWhenDateIsInTheFuture() {
         var futureDate = LocalDateTime.now().plusDays(1);
         var requestBody = """
                 {
@@ -1078,12 +1078,12 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 
     @Test
-    void shouldReturnAllValidationMessagesWhenMultipleErrors() throws Exception {
+    void shouldReturnAllValidationMessagesWhenMultipleErrors() {
         var futureDate = LocalDateTime.now().plusDays(1);
         var requestBody = """
                 {
@@ -1126,7 +1126,7 @@ class TransactionResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(400, postResponse.statusCode());
         assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, postResponse.getContentType());
-        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asText());
+        assertEquals("about:blank", objectMapper.readTree(postResponse.asString()).get("type").asString());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(postResponse.asString()));
     }
 

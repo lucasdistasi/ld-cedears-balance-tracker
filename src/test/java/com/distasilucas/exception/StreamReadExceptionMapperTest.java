@@ -1,13 +1,13 @@
 package com.distasilucas.exception;
 
 import com.distasilucas.model.response.ErrorResponse;
-import com.fasterxml.jackson.core.JsonParseException;
 import jakarta.ws.rs.core.UriInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.core.exc.StreamReadException;
 
 import java.net.URI;
 import java.util.List;
@@ -19,21 +19,21 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class JsonParseExceptionMapperTest {
+class StreamReadExceptionMapperTest {
 
     @Mock
     private UriInfo uriInfo;
 
     @InjectMocks
-    private JsonParseExceptionMapper jsonParseExceptionMapper;
+    private StreamReadExceptionMapper streamReadExceptionMapper;
 
     @Test
     void shouldReturnBadRequestWithProperErrorResponse() {
-        var exception = new JsonParseException(null, "Unexpected character ('}' (code 125)): was expecting a colon to separate field name and value");
+        var exception = new StreamReadException(null, "Unexpected character ('}' (code 125)): was expecting a colon to separate field name and value");
 
         when(uriInfo.getAbsolutePath()).thenReturn(URI.create("http://localhost:8080/test"));
 
-        try (var response = jsonParseExceptionMapper.toResponse(exception)) {
+        try (var response = streamReadExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
             assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
@@ -49,12 +49,12 @@ class JsonParseExceptionMapperTest {
 
     @Test
     void shouldReturnBadRequestWithUnknownPathWhenUriInfoIsNull() throws Exception {
-        var uriInfoField = JsonParseExceptionMapper.class.getDeclaredField("uriInfo");
+        var uriInfoField = StreamReadExceptionMapper.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
-        uriInfoField.set(jsonParseExceptionMapper, null);
-        var exception = new JsonParseException(null, "Malformed JSON");
+        uriInfoField.set(streamReadExceptionMapper, null);
+        var exception = new StreamReadException(null, "Malformed JSON");
 
-        try (var response = jsonParseExceptionMapper.toResponse(exception)) {
+        try (var response = streamReadExceptionMapper.toResponse(exception)) {
             var errorResponse = (ErrorResponse) response.getEntity();
 
             assertEquals(PROBLEM_DETAILS_MEDIA_TYPE, response.getMediaType().toString());
