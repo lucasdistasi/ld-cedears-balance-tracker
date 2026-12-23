@@ -33,8 +33,8 @@ class PortfolioInsightsMapperTest {
     @Test
     void shouldMapBalanceSummary() {
         var expected = new BalanceSummaryResponse(
-                new Balance("1000.00", "10.00"),
-                new NetChange("100.00", "1.00"),
+                new Balance(new BigDecimal("1000.00"), new BigDecimal("10.00")),
+                new NetChange(new BigDecimal("100.00"), new BigDecimal("1.00")),
                 new PercentageChange(11.11, 10.0)
         );
 
@@ -52,7 +52,7 @@ class PortfolioInsightsMapperTest {
 
     @Test
     void shouldMapTopCedearAndRoundBalanceToTwoPlaces() {
-        var expectedSpy = new TopCedearResponse("SPY", "123.46", 7.5);
+        var expectedSpy = new TopCedearResponse("SPY", new BigDecimal("123.46"), 7.5);
 
         var topCedear = mapper.toTopCedearResponse(
                 new BalanceShare("SPY", new BigDecimal("123.455"), new BigDecimal("7.5"))
@@ -63,7 +63,7 @@ class PortfolioInsightsMapperTest {
 
     @Test
     void shouldMapOthersTopCedearWithZeroBalance() {
-        var expectedOthers = new TopCedearResponse("Others", "0.00", 0.0);
+        var expectedOthers = new TopCedearResponse("Others", new BigDecimal("0.00"), 0.0);
 
         var others = mapper.toTopCedearResponse("Others", BigDecimal.ZERO, BigDecimal.ZERO);
 
@@ -74,7 +74,7 @@ class PortfolioInsightsMapperTest {
     void shouldMapBrokerBalanceAndRoundBalanceToTwoPlaces() {
         var expected = new BrokerBalanceResponse(
                 "Balanz",
-                new Balance("45.68", "12.35"),
+                new Balance(new BigDecimal("45.68"), new BigDecimal("12.35")),
                 new PercentageAllocation(12.5, 50.0)
         );
 
@@ -101,7 +101,7 @@ class PortfolioInsightsMapperTest {
         var expected = new BrokerCedearHolding(
                 "SPY",
                 20L,
-                new Balance("123.46", "12.35"),
+                new Balance(new BigDecimal("123.46"), new BigDecimal("12.35")),
                 new PercentageAllocation(75.5, 50.0)
         );
 
@@ -116,12 +116,12 @@ class PortfolioInsightsMapperTest {
         var holding = new BrokerCedearHolding(
                 "SPY",
                 20L,
-                new Balance("100.00", "10.00"),
+                new Balance(new BigDecimal("100.00"), new BigDecimal("10.00")),
                 new PercentageAllocation(100.0, 100.0)
         );
         var expected = new BrokerPortfolioInsightsResponse(
                 new BrokerResponse(broker.getId(), "Balanz"),
-                new Balance("100.01", "10.01"),
+                new Balance(new BigDecimal("100.01"), new BigDecimal("10.01")),
                 List.of(holding)
         );
 
@@ -145,7 +145,7 @@ class PortfolioInsightsMapperTest {
         );
         var expected = new HistoricalBalanceResponse.DateBalanceEntry(
                 "2026-04-25",
-                new Balance("123.46", "45.67")
+                new Balance(new BigDecimal("123.46"), new BigDecimal("45.67"))
         );
 
         var historicalBalanceEntry = mapper.toHistoricalBalanceEntry(dateBalance);
@@ -155,11 +155,11 @@ class PortfolioInsightsMapperTest {
 
     @Test
     void shouldMapHistoricalBalanceSummaryChangesAndDifferences() {
-        var entry = new HistoricalBalanceResponse.DateBalanceEntry("2026-04-25", new Balance("100.00", "10.00"));
+        var entry = new HistoricalBalanceResponse.DateBalanceEntry("2026-04-25", new Balance(new BigDecimal("100.00"), new BigDecimal("10.00")));
         var expected = new HistoricalBalanceResponse(
                 List.of(entry),
                 new HistoricalBalanceResponse.BalanceChange(12.5, -2.0),
-                new HistoricalBalanceResponse.PriceDifference("25.00", "-1.00")
+                new HistoricalBalanceResponse.PriceDifference(new BigDecimal("25.00"), new BigDecimal("-1.00"))
         );
 
         var historicalBalance = mapper.toHistoricalBalanceResponse(

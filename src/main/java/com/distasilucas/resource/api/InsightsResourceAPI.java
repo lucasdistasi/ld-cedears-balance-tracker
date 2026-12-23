@@ -53,12 +53,12 @@ public interface InsightsResourceAPI {
                                           "usd": 65.5
                                         },
                                         "balance": {
-                                          "ars": "1500000.00",
-                                          "usd": "1250.00"
+                                          "ars": "1500000",
+                                          "usd": "1250"
                                         },
                                         "currentPrice": {
                                           "ars": "75000",
-                                          "usd": "62.50"
+                                          "usd": "62.5"
                                         },
                                         "lastDayPercentageChange": {
                                           "ars": 1.25,
@@ -69,11 +69,11 @@ public interface InsightsResourceAPI {
                                           "averageBuySellPrice": {
                                             "averageBuyPrice": {
                                               "ars": "45000",
-                                              "usd": "30.50"
+                                              "usd": "30.5"
                                             },
                                             "averageSellPrice": {
                                               "ars": "48000",
-                                              "usd": "32.50"
+                                              "usd": "32.5"
                                             }
                                           },
                                           "historicalPnl": {
@@ -100,12 +100,12 @@ public interface InsightsResourceAPI {
                                           "usd": 34.5
                                         },
                                         "balance": {
-                                          "ars": "790000.00",
-                                          "usd": "658.00"
+                                          "ars": "790000",
+                                          "usd": "658"
                                         },
                                         "currentPrice": {
                                           "ars": "158000",
-                                          "usd": "131.60"
+                                          "usd": "131.6"
                                         },
                                         "lastDayPercentageChange": {
                                           "ars": 0.85,
@@ -116,11 +116,11 @@ public interface InsightsResourceAPI {
                                           "averageBuySellPrice": {
                                             "averageBuyPrice": {
                                               "ars": "140000",
-                                              "usd": "116.50"
+                                              "usd": "116.5"
                                             },
                                             "averageSellPrice": {
                                               "ars": "150000",
-                                              "usd": "125.00"
+                                              "usd": "125"
                                             }
                                           },
                                           "historicalPnl": {
@@ -224,11 +224,11 @@ public interface InsightsResourceAPI {
                             value = """
                                     {
                                       "balance": {
-                                        "ars": "2290000.00",
-                                        "usd": "1908.00"
+                                        "ars": "2290000",
+                                        "usd": "1908"
                                       },
                                       "netChange24h": {
-                                        "ars": "-26735.00",
+                                        "ars": "-26735",
                                         "usd": "37.75"
                                       },
                                       "percentChange24h": {
@@ -298,15 +298,15 @@ public interface InsightsResourceAPI {
                                     {
                                       "arsGainer": {
                                         "ticker": "SPY",
-                                        "price": 50000,
+                                        "price": "50000",
                                         "percentageLastDayChange": 1.25,
-                                        "netLastDayChange": 625
+                                        "netLastDayChange": "625"
                                       },
                                       "usdGainer": {
                                         "ticker": "AAPL",
-                                        "price": 33,
+                                        "price": "33",
                                         "percentageLastDayChange": 0.75,
-                                        "netLastDayChange": 0.25
+                                        "netLastDayChange": "0.25"
                                       }
                                     }
                                     """
@@ -356,29 +356,29 @@ public interface InsightsResourceAPI {
                                       "ars": [
                                         {
                                           "ticker": "SPY",
-                                          "balance": "1000000.00",
+                                          "balance": "1000000",
                                           "percentage": 65.5
                                         },
                                         {
                                           "ticker": "AAPL",
-                                          "balance": "500000.00",
+                                          "balance": "500000",
                                           "percentage": 32.75
                                         },
                                         {
                                           "ticker": "Others",
-                                          "balance": "28500.00",
+                                          "balance": "28500",
                                           "percentage": 1.75
                                         }
                                       ],
                                       "usd": [
                                         {
                                           "ticker": "SPY",
-                                          "balance": "830.00",
+                                          "balance": "830",
                                           "percentage": 65.5
                                         },
                                         {
                                           "ticker": "AAPL",
-                                          "balance": "415.00",
+                                          "balance": "415",
                                           "percentage": 32.75
                                         },
                                         {
@@ -446,16 +446,16 @@ public interface InsightsResourceAPI {
                                         }
                                       },
                                       "balance": {
-                                        "ars": "1000000.00",
-                                        "usd": "660.00"
+                                        "ars": "1000000",
+                                        "usd": "660"
                                       },
                                       "brokers": [
                                         {
                                           "name": "BALANZ",
                                           "quantity": 10,
                                           "balance": {
-                                            "ars": "500000.00",
-                                            "usd": "330.00"
+                                            "ars": "500000",
+                                            "usd": "330"
                                           },
                                           "percentage": 50.0
                                         },
@@ -463,8 +463,8 @@ public interface InsightsResourceAPI {
                                           "name": "IOL",
                                           "quantity": 10,
                                           "balance": {
-                                            "ars": "500000.00",
-                                            "usd": "330.00"
+                                            "ars": "500000",
+                                            "usd": "330"
                                           },
                                           "percentage": 50.0
                                         }
@@ -538,14 +538,14 @@ public interface InsightsResourceAPI {
                                     {
                                       "date": "2026-05-01",
                                       "balance": {
-                                        "ars": "5000.00",
-                                        "usd": "50.00"
+                                        "ars": "5000",
+                                        "usd": "50"
                                       }
                                     },
                                     {
                                       "date": "2026-05-02",
                                       "balance": {
-                                        "ars": "5115.40",
+                                        "ars": "5115.4",
                                         "usd": "51.15"
                                       }
                                     },
@@ -634,8 +634,8 @@ public interface InsightsResourceAPI {
                                       {
                                         "name": "BALANZ",
                                         "balance": {
-                                          "ars": "1500000.00",
-                                          "usd": "1250.00"
+                                          "ars": "1500000",
+                                          "usd": "1250"
                                         },
                                         "percentage": {
                                           "ars": 62.5,
@@ -645,8 +645,8 @@ public interface InsightsResourceAPI {
                                       {
                                         "name": "IOL",
                                         "balance": {
-                                          "ars": "900000.00",
-                                          "usd": "750.00"
+                                          "ars": "900000",
+                                          "usd": "750"
                                         },
                                         "percentage": {
                                           "ars": 37.5,
@@ -703,16 +703,16 @@ public interface InsightsResourceAPI {
                                         "name": "Balanz"
                                       },
                                       "balance": {
-                                        "ars": "2290000.00",
-                                        "usd": "1908.00"
+                                        "ars": "2290000",
+                                        "usd": "1908"
                                       },
                                       "cedears": [
                                         {
                                           "ticker": "SPY",
                                           "quantity": 20,
                                           "balance": {
-                                            "ars": "1500000.00",
-                                            "usd": "1250.00"
+                                            "ars": "1500000",
+                                            "usd": "1250"
                                           },
                                           "percentageAllocation": {
                                             "ars": 65.5,
@@ -723,8 +723,8 @@ public interface InsightsResourceAPI {
                                           "ticker": "QQQ",
                                           "quantity": 5,
                                           "balance": {
-                                            "ars": "790000.00",
-                                            "usd": "658.00"
+                                            "ars": "790000",
+                                            "usd": "658"
                                           },
                                           "percentageAllocation": {
                                             "ars": 34.5,

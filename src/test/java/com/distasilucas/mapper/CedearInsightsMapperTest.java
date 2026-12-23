@@ -42,35 +42,35 @@ class CedearInsightsMapperTest {
     void shouldMapCedearInsightsWithPricesChangesAndHistoricalSummary() {
         var cedearEntity = cedearEntity();
         var cedear = cedear(
-                new Price("50000", "33"),
+                new Price(new BigDecimal("50000"), new BigDecimal("33")),
                 new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75"))
         );
         var historicalSummary = new HistoricalCedearSummaryResponse(
                 new HistoricalAverageBuySellPriceResponse(
-                        new AveragePriceResponse("45000", "30.50"),
-                        new AveragePriceResponse("48000", "32.50")
+                        new AveragePriceResponse(new BigDecimal("45000"), new BigDecimal("30.50")),
+                        new AveragePriceResponse(new BigDecimal("48000"), new BigDecimal("32.50"))
                 ),
                 new HistoricalPnlResponse(
-                        new PnlByCurrency("3000", "6.67", "5000", "11.11"),
-                        new PnlByCurrency("2", "6.56", "3.73", "12.23")
+                        new PnlByCurrency(new BigDecimal("3000"), "6.67", new BigDecimal("5000"), "11.11"),
+                        new PnlByCurrency(new BigDecimal("2"), "6.56", new BigDecimal("3.73"), "12.23")
                 )
         );
         var expected = new CedearsInsightsResponse(
                 "SPY",
                 20L,
                 new PercentageAllocation(100.0, 100.0),
-                new Balance("1000000.00", "660.00"),
-                new CurrentPrice("50000", "33"),
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33")),
                 new PercentageChange(1.25, 0.75),
                 20L,
                 new CedearHistoricalSummary(
                         new HistoricalAverageBuySellPrice(
-                                new HistoricalAveragePrice("45000", "30.50"),
-                                new HistoricalAveragePrice("48000", "32.50")
+                                new HistoricalAveragePrice(new BigDecimal("45000"), new BigDecimal("30.50")),
+                                new HistoricalAveragePrice(new BigDecimal("48000"), new BigDecimal("32.50"))
                         ),
                         new HistoricalPnl(
-                                new HistoricalPnlByCurrency("3000", "6.67", "5000", "11.11"),
-                                new HistoricalPnlByCurrency("2", "6.56", "3.73", "12.23")
+                                new HistoricalPnlByCurrency(new BigDecimal("3000"), "6.67", new BigDecimal("5000"), "11.11"),
+                                new HistoricalPnlByCurrency(new BigDecimal("2"), "6.56", new BigDecimal("3.73"), "12.23")
                         )
                 )
         );
@@ -94,7 +94,7 @@ class CedearInsightsMapperTest {
                 "SPY",
                 20L,
                 new PercentageAllocation(0.0, 0.0),
-                new Balance((String) null, null),
+                new Balance(null, null),
                 new CurrentPrice(null, null),
                 new PercentageChange(0.0, 0.0),
                 20L,
@@ -119,27 +119,27 @@ class CedearInsightsMapperTest {
         var historicalSummaryInput = new HistoricalCedearSummaryResponse(
                 new HistoricalAverageBuySellPriceResponse(
                         null,
-                        new AveragePriceResponse("48000", "32.50")
+                        new AveragePriceResponse(new BigDecimal("48000"), new BigDecimal("32.50"))
                 ),
                 new HistoricalPnlResponse(
                         null,
-                        new PnlByCurrency("2", "6.56", "3.73", "12.23")
+                        new PnlByCurrency(new BigDecimal("2"), "6.56", new BigDecimal("3.73"), "12.23")
                 )
         );
         var expected = new CedearHistoricalSummary(
                 new HistoricalAverageBuySellPrice(
                         null,
-                        new HistoricalAveragePrice("48000", "32.50")
+                        new HistoricalAveragePrice(new BigDecimal("48000"), new BigDecimal("32.50"))
                 ),
                 new HistoricalPnl(
                         null,
-                        new HistoricalPnlByCurrency("2", "6.56", "3.73", "12.23")
+                        new HistoricalPnlByCurrency(new BigDecimal("2"), "6.56", new BigDecimal("3.73"), "12.23")
                 )
         );
 
         var cedearInsights = mapper.toCedearsInsightsResponse(
                 cedearEntity(),
-                cedear(new Price("50000", "33"), null),
+                cedear(new Price(new BigDecimal("50000"), new BigDecimal("33")), null),
                 BigDecimal.ZERO,
                 BigDecimal.ZERO,
                 0.0,
@@ -174,7 +174,7 @@ class CedearInsightsMapperTest {
         var holding = new BrokerHolding(
                 "Balanz",
                 20L,
-                new Balance("1000000.00", "660.00"),
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
                 100.0
         );
         var expected = new CedearDetailsResponse(
@@ -182,17 +182,17 @@ class CedearInsightsMapperTest {
                         "SPY",
                         "SPDR S&P 500 ETF Trust",
                         20L,
-                        new CurrentPrice("50000", "33"),
+                        new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33")),
                         new PercentageChange(1.25, 0.75)
                 ),
-                new Balance("1000000.00", "660.00"),
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
                 List.of(holding)
         );
 
         var cedearDetails = mapper.toCedearDetailsResponse(
                 "SPY",
                 cedear(
-                        new Price("50000", "33"),
+                        new Price(new BigDecimal("50000"), new BigDecimal("33")),
                         new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75"))
                 ),
                 new BigDecimal("1000000.00"),
@@ -213,7 +213,7 @@ class CedearInsightsMapperTest {
                         new CurrentPrice(null, null),
                         new PercentageChange(0.0, 0.0)
                 ),
-                new Balance("0", "0"),
+                new Balance(BigDecimal.ZERO, BigDecimal.ZERO),
                 Collections.emptyList()
         );
 
@@ -234,14 +234,14 @@ class CedearInsightsMapperTest {
                 "SPY",
                 "SPDR S&P 500 ETF Trust",
                 20L,
-                new CurrentPrice(null, "33"),
+                new CurrentPrice(null, new BigDecimal("33")),
                 new PercentageChange(0.0, 0.75)
         );
 
         var cedearDetails = mapper.toCedearDetailsResponse(
                 "SPY",
                 cedear(
-                        new Price(null, "33"),
+                        new Price(null, new BigDecimal("33")),
                         new LastDayChange(null, new BigDecimal("0.75"))
                 ),
                 BigDecimal.ZERO,
@@ -255,7 +255,7 @@ class CedearInsightsMapperTest {
     @Test
     void shouldMapBrokerHoldingFieldsAndBalances() {
         var cedearEntity = cedearEntity();
-        var expected = new BrokerHolding("Balanz", 20L, new Balance("1000000.00", "660.00"), 100.0);
+        var expected = new BrokerHolding("Balanz", 20L, new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")), 100.0);
 
         var brokerHolding = mapper.toBrokerHolding(
                 cedearEntity,
@@ -270,13 +270,13 @@ class CedearInsightsMapperTest {
     @Test
     void shouldMapBothCurrenciesForCedearChange() {
         var cedear = cedear(
-                new Price("50000", "33"),
+                new Price(new BigDecimal("50000"), new BigDecimal("33")),
                 new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75"))
         );
         var expected = new CedearChangeResponse(
                 "SPY",
                 new PercentageChange(1.25, 0.75),
-                new CurrentPrice("50000", "33")
+                new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33"))
         );
 
         var cedearChange = mapper.toCedearChangeResponse(cedear);
@@ -287,13 +287,13 @@ class CedearInsightsMapperTest {
     @Test
     void shouldDefaultMissingCurrencyChangeAndPriceToZeroAndNull() {
         var cedear = cedear(
-                new Price(null, "33"),
+                new Price(null, new BigDecimal("33")),
                 new LastDayChange(null, new BigDecimal("2.5"))
         );
         var expected = new CedearChangeResponse(
                 "SPY",
                 new PercentageChange(0.0, 2.5),
-                new CurrentPrice(null, "33")
+                new CurrentPrice(null, new BigDecimal("33"))
         );
 
         var cedearChange = mapper.toCedearChangeResponse(cedear);
@@ -317,11 +317,11 @@ class CedearInsightsMapperTest {
 
     @Test
     void shouldPreserveSelectedPriceWhenDayChangeIsAbsent() {
-        var cedear = cedear(new Price("50000", "33"), null);
+        var cedear = cedear(new Price(new BigDecimal("50000"), new BigDecimal("33")), null);
         var expected = new CedearChangeResponse(
                 "SPY",
                 new PercentageChange(0.0, 0.0),
-                new CurrentPrice("50000", "33")
+                new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33"))
         );
 
         var cedearChange = mapper.toCedearChangeResponse(cedear);

@@ -1,9 +1,11 @@
 package com.distasilucas.model.external;
 
+import java.math.BigDecimal;
+
 public record PnlByCurrency(
-        String realizedNet,
+        BigDecimal realizedNet,
         String realizedPct,
-        String unrealizedNet,
+        BigDecimal unrealizedNet,
         String unrealizedPct
 ) {
 }

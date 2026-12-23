@@ -1,5 +1,9 @@
 package com.distasilucas.model.response.insights;
 
+import com.distasilucas.serialization.NormalizedBigDecimal;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -22,12 +26,13 @@ public record HistoricalBalanceResponse(
     }
 
     public record PriceDifference(
-            String arsDifference,
-            String usdDifference
-    ) {
+            @NormalizedBigDecimal
+            @Schema(type = SchemaType.STRING, examples = "230.75")
+            BigDecimal arsDifference,
 
-        public PriceDifference(BigDecimal arsDifference, BigDecimal usdDifference) {
-            this(arsDifference.toPlainString(), usdDifference.toPlainString());
-        }
+            @NormalizedBigDecimal
+            @Schema(type = SchemaType.STRING, examples = "2.31")
+            BigDecimal usdDifference
+    ) {
     }
 }

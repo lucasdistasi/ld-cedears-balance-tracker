@@ -22,8 +22,8 @@ public class PortfolioValuationService {
 
         for (var cedear : userCedears) {
             var cedearPrice = cedearsMap.get(cedear.getTicker());
-            var arsPrice = "0";
-            var usdPrice = "0";
+            var arsPrice = BigDecimal.ZERO;
+            var usdPrice = BigDecimal.ZERO;
 
             if (cedearPrice != null && cedearPrice.price() != null) {
                 arsPrice = cedearPrice.price().ars();
@@ -31,20 +31,20 @@ public class PortfolioValuationService {
 
                 if (arsPrice == null) {
                     log.warn("ARS price missing for ticker {}, defaulting to 0", cedear.getTicker());
-                    arsPrice = "0";
+                    arsPrice = BigDecimal.ZERO;
                 }
 
                 if (usdPrice == null) {
                     log.warn("USD price missing for ticker {}, defaulting to 0", cedear.getTicker());
-                    usdPrice = "0";
+                    usdPrice = BigDecimal.ZERO;
                 }
             } else {
                 log.warn("No price data found for ticker {}, defaulting to 0", cedear.getTicker());
             }
 
             var cedearQuantity = BigDecimal.valueOf(cedear.getQuantity());
-            arsTotalBalance = arsTotalBalance.add(new BigDecimal(arsPrice).multiply(cedearQuantity));
-            usdTotalBalance = usdTotalBalance.add(new BigDecimal(usdPrice).multiply(cedearQuantity));
+            arsTotalBalance = arsTotalBalance.add(arsPrice.multiply(cedearQuantity));
+            usdTotalBalance = usdTotalBalance.add(usdPrice.multiply(cedearQuantity));
         }
 
         arsTotalBalance = arsTotalBalance.setScale(2, RoundingMode.HALF_UP);

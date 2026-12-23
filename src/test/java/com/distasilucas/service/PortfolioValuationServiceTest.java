@@ -47,7 +47,7 @@ class PortfolioValuationServiceTest {
         var aaplCedear = new CedearClientResponse(
                 "AAPL",
                 "Apple Inc.",
-                new Price("20000", "14"),
+                new Price(new BigDecimal("20000"), new BigDecimal("14")),
                 new LastDayChange(BigDecimal.ZERO, BigDecimal.ZERO),
                 20L,
                 "RAVA",
@@ -80,8 +80,8 @@ class PortfolioValuationServiceTest {
     @Test
     void shouldDefaultMissingCurrencyPricesToZero() {
         var aaplEntity = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
-        var spyCedear = new CedearClientResponse("SPY", "SPDR S&P 500 ETF Trust", new Price(null, "3"), null, null, null, null);
-        var aaplCedear = new CedearClientResponse("AAPL", "Apple Inc.", new Price("7", null), null, null, null, null);
+        var spyCedear = new CedearClientResponse("SPY", "SPDR S&P 500 ETF Trust", new Price(null, new BigDecimal("3")), null, null, null, null);
+        var aaplCedear = new CedearClientResponse("AAPL", "Apple Inc.", new Price(new BigDecimal("7"), null), null, null, null, null);
 
         var result = portfolioValuationService.calculateTotalBalances(
                 List.of(TestUtils.cedearEntity(), aaplEntity),

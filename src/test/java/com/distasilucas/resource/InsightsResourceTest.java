@@ -66,8 +66,8 @@ class InsightsResourceTest {
                         "SPY",
                         20L,
                         new PercentageAllocation(100.0, 100.0),
-                        new Balance("1000000.00", "660.00"),
-                        new CurrentPrice("50000", "33"),
+                        new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                        new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33")),
                         new PercentageChange(1.25, 0.75),
                         20L,
                         null
@@ -100,7 +100,7 @@ class InsightsResourceTest {
         var expectedResponse = List.of(new CedearChangeResponse(
                 "SPY",
                 new PercentageChange(1.25, 0.75),
-                new CurrentPrice("50000", "33")
+                new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33"))
         ));
 
         when(cedearInsightsService.retrieveCedearsChange(Currency.ARS)).thenReturn(expectedResponse);
@@ -127,8 +127,8 @@ class InsightsResourceTest {
     @Test
     void shouldReturnOkWithBalanceSummary() {
         var expectedResponse = new BalanceSummaryResponse(
-                new Balance("1000000.00", "660.00"),
-                new NetChange("5000.00", "3.30"),
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                new NetChange(new BigDecimal("5000.00"), new BigDecimal("3.30")),
                 new PercentageChange(1.25, 0.75)
         );
 
@@ -173,12 +173,12 @@ class InsightsResourceTest {
     @Test
     void shouldReturnOkWithTopCedearsInBothCurrencies() {
         List<TopCedearResponse> topArs = List.of(
-                new TopCedearResponse("SPY", "1000000.00", 58.66),
-                new TopCedearResponse("QQQ", "500000.00", 29.33)
+                new TopCedearResponse("SPY", new BigDecimal("1000000.00"), 58.66),
+                new TopCedearResponse("QQQ", new BigDecimal("500000.00"), 29.33)
         );
         List<TopCedearResponse> topUsd = List.of(
-                new TopCedearResponse("SPY", "660.00", 66.67),
-                new TopCedearResponse("QQQ", "330.00", 33.33)
+                new TopCedearResponse("SPY", new BigDecimal("660.00"), 66.67),
+                new TopCedearResponse("QQQ", new BigDecimal("330.00"), 33.33)
         );
         var expectedResponse = new TopCedearsResponse(topArs, topUsd);
 
@@ -210,12 +210,12 @@ class InsightsResourceTest {
         var expectedResponse = List.of(
                 new BrokerBalanceResponse(
                         "Balanz",
-                        new Balance("1000000.00", "660.00"),
+                        new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
                         new PercentageAllocation(66.67, 78.57)
                 ),
                 new BrokerBalanceResponse(
                         "IOL",
-                        new Balance("500000.00", "180.00"),
+                        new Balance(new BigDecimal("500000.00"), new BigDecimal("180.00")),
                         new PercentageAllocation(33.33, 21.43)
                 )
         );
@@ -245,11 +245,11 @@ class InsightsResourceTest {
     void shouldReturnOkWithBrokerPortfolioInsights() {
         var expectedResponse = new BrokerPortfolioInsightsResponse(
                 new BrokerResponse(BROKER_ID, "Balanz"),
-                new Balance("1000000.00", "660.00"),
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
                 List.of(new BrokerCedearHolding(
                         "SPY",
                         20L,
-                        new Balance("1000000.00", "660.00"),
+                        new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
                         new PercentageAllocation(100.0, 100.0)
                 ))
         );
@@ -277,9 +277,9 @@ class InsightsResourceTest {
     @Test
     void shouldReturnOkWithCedearDetails() {
         var expectedResponse = new CedearDetailsResponse(
-                new CedearInfo("SPY", "SPDR S&P 500 ETF Trust", 20L, new CurrentPrice("50000", "33"), new PercentageChange(1.25, 0.75)),
-                new Balance("1000000.00", "660.00"),
-                List.of(new BrokerHolding("Balanz", 20L, new Balance("1000000.00", "660.00"), 100.0))
+                new CedearInfo("SPY", "SPDR S&P 500 ETF Trust", 20L, new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33")), new PercentageChange(1.25, 0.75)),
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                List.of(new BrokerHolding("Balanz", 20L, new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")), 100.0))
         );
 
         when(cedearInsightsService.retrieveCedearDetails("SPY")).thenReturn(expectedResponse);
@@ -294,11 +294,11 @@ class InsightsResourceTest {
 
     @Test
     void shouldReturnOkWithHistoricalBalances() {
-        var entry = new HistoricalBalanceResponse.DateBalanceEntry("2026-04-25", new Balance("1200.00", "12.00"));
+        var entry = new HistoricalBalanceResponse.DateBalanceEntry("2026-04-25", new Balance(new BigDecimal("1200.00"), new BigDecimal("12.00")));
         var expectedResponse = new HistoricalBalanceResponse(
                 List.of(entry),
                 new HistoricalBalanceResponse.BalanceChange(20.0, 20.0),
-                new HistoricalBalanceResponse.PriceDifference("200.00", "2.00")
+                new HistoricalBalanceResponse.PriceDifference(new BigDecimal("200.00"), new BigDecimal("2.00"))
         );
 
         when(portfolioInsightsService.retrieveHistoricalBalances(DateRange.ONE_WEEK)).thenReturn(Optional.of(expectedResponse));

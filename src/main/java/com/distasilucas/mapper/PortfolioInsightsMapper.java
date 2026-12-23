@@ -46,7 +46,11 @@ public class PortfolioInsightsMapper {
     }
 
     public TopCedearResponse toTopCedearResponse(String name, BigDecimal balance, BigDecimal percentage) {
-        return new TopCedearResponse(name, balance.setScale(2, RoundingMode.HALF_UP), percentage);
+        return new TopCedearResponse(
+                name,
+                balance.setScale(2, RoundingMode.HALF_UP),
+                percentage != null ? percentage.doubleValue() : 0.0
+        );
     }
 
     public BrokerBalanceResponse toBrokerBalanceResponse(
