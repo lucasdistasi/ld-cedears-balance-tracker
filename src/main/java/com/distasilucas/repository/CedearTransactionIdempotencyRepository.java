@@ -27,10 +27,10 @@ public class CedearTransactionIdempotencyRepository implements PanacheRepository
                 """;
 
         return getEntityManager()
-                .createNativeQuery(query)
+                .createNativeStatement(query)
                 .setParameter("idempotencyKey", idempotencyKey)
                 .setParameter("requestFingerprint", requestFingerprint)
-                .executeUpdate();
+                .execute();
     }
 
     public long deleteCreatedAtOrBefore(LocalDateTime cutoff) {
