@@ -236,9 +236,9 @@ class PortfolioInsightsServiceTest {
         assertEquals("SPY", result.getFirst().ticker());
         assertEquals("QQQ", result.get(1).ticker());
         assertEquals("AAPL", result.get(2).ticker());
-        assertEquals("1000000.00", result.getFirst().balance());
-        assertEquals("400000.00", result.get(1).balance());
-        assertEquals("100000.00", result.get(2).balance());
+        assertEquals(new BigDecimal("1000000.00"), result.getFirst().balance());
+        assertEquals(new BigDecimal("400000.00"), result.get(1).balance());
+        assertEquals(new BigDecimal("100000.00"), result.get(2).balance());
         assertEquals(66.67, result.getFirst().percentage());
         assertEquals(26.67, result.get(1).percentage());
         assertEquals(6.67, result.get(2).percentage());
@@ -300,7 +300,7 @@ class PortfolioInsightsServiceTest {
         assertEquals("A", result.getFirst().ticker());
         assertEquals("J", result.get(9).ticker());
         assertEquals("Others", result.get(10).ticker());
-        assertEquals("1000.00", result.get(10).balance());
+        assertEquals(new BigDecimal("1000.00"), result.get(10).balance());
         assertEquals(1.52, result.get(10).percentage()); // 1000/66000*100 ≈ 1.52
         verify(cedearServiceMock).findAll();
         verify(cedearsClientMock).retrieveCedearPrices(Set.copyOf(tickers));
@@ -344,7 +344,7 @@ class PortfolioInsightsServiceTest {
 
         assertEquals(1, result.size());
         assertEquals("SPY", result.getFirst().ticker());
-        assertEquals("1500000.00", result.getFirst().balance());
+        assertEquals(new BigDecimal("1500000.00"), result.getFirst().balance());
         assertEquals(100.0, result.getFirst().percentage());
         verify(cedearServiceMock).findAll();
         verify(cedearsClientMock).retrieveCedearPrices(Set.of("SPY"));
@@ -367,7 +367,7 @@ class PortfolioInsightsServiceTest {
 
         assertEquals(1, result.size());
         assertEquals("SPY", result.getFirst().ticker());
-        assertEquals("990.00", result.getFirst().balance());
+        assertEquals(new BigDecimal("990.00"), result.getFirst().balance());
         assertEquals(100.0, result.getFirst().percentage());
         verify(cedearServiceMock).findAll();
         verify(cedearsClientMock).retrieveCedearPrices(Set.of("SPY"));
@@ -404,15 +404,15 @@ class PortfolioInsightsServiceTest {
 
         assertEquals(3, result.size());
         assertEquals("SPY", result.getFirst().ticker());
-        assertEquals("1500000.00", result.getFirst().balance());
+        assertEquals(new BigDecimal("1500000.00"), result.getFirst().balance());
         assertEquals(65.22, result.getFirst().percentage());
 
         assertEquals("TSLA", result.get(1).ticker());
-        assertEquals("500000.00", result.get(1).balance());
+        assertEquals(new BigDecimal("500000.00"), result.get(1).balance());
         assertEquals(21.74, result.get(1).percentage());
 
         assertEquals("AAPL", result.get(2).ticker());
-        assertEquals("300000.00", result.get(2).balance());
+        assertEquals(new BigDecimal("300000.00"), result.get(2).balance());
         assertEquals(13.04, result.get(2).percentage());
 
         var sumPercentages = result.stream().mapToDouble(TopCedearResponse::percentage).sum();
@@ -452,17 +452,17 @@ class PortfolioInsightsServiceTest {
 
         // SPY's precise value is 0.005 + 0.005 = 0.01 before rounding for display.
         assertEquals("SPY", topCedears.getFirst().ticker());
-        assertEquals("0.01", topCedears.getFirst().balance());
+        assertEquals(new BigDecimal("0.01"), topCedears.getFirst().balance());
         assertEquals(66.67, topCedears.getFirst().percentage());
-        assertEquals("0.01", topCedears.get(1).balance());
+        assertEquals(new BigDecimal("0.01"), topCedears.get(1).balance());
         assertEquals(33.33, topCedears.get(1).percentage());
 
         // Balanz's precise value is 0.005 + 0.005 = 0.01 before rounding for display.
         assertEquals("Balanz", brokerDistribution.getFirst().name());
-        assertEquals(new Balance("0.01", "0.01"), brokerDistribution.getFirst().balance());
+        assertEquals(new Balance(new BigDecimal("0.01"), new BigDecimal("0.01")), brokerDistribution.getFirst().balance());
         assertEquals(new PercentageAllocation(66.67, 66.67), brokerDistribution.getFirst().percentage());
         assertEquals("IOL", brokerDistribution.get(1).name());
-        assertEquals(new Balance("0.01", "0.01"), brokerDistribution.get(1).balance());
+        assertEquals(new Balance(new BigDecimal("0.01"), new BigDecimal("0.01")), brokerDistribution.get(1).balance());
         assertEquals(new PercentageAllocation(33.33, 33.33), brokerDistribution.get(1).percentage());
 
         var inOrder = inOrder(cedearServiceMock, cedearsClientMock);
@@ -490,8 +490,8 @@ class PortfolioInsightsServiceTest {
         assertEquals(2, result.size());
         assertEquals("Balanz", result.getFirst().name());
         assertEquals("IOL", result.get(1).name());
-        assertEquals(new Balance("1000000.00", "660.00"), result.getFirst().balance());
-        assertEquals(new Balance("500000.00", "330.00"), result.get(1).balance());
+        assertEquals(new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")), result.getFirst().balance());
+        assertEquals(new Balance(new BigDecimal("500000.00"), new BigDecimal("330.00")), result.get(1).balance());
         assertEquals(new PercentageAllocation(66.67, 66.67), result.getFirst().percentage());
         assertEquals(new PercentageAllocation(33.33, 33.33), result.get(1).percentage());
         verify(cedearServiceMock).findAll();
@@ -517,10 +517,10 @@ class PortfolioInsightsServiceTest {
 
         assertEquals(2, result.size());
         assertEquals("Balanz", result.getFirst().name());
-        assertEquals(new Balance("40.00", "6.00"), result.getFirst().balance());
+        assertEquals(new Balance(new BigDecimal("40.00"), new BigDecimal("6.00")), result.getFirst().balance());
         assertEquals(new PercentageAllocation(66.67, 75.0), result.getFirst().percentage());
         assertEquals("IOL", result.get(1).name());
-        assertEquals(new Balance("20.00", "2.00"), result.get(1).balance());
+        assertEquals(new Balance(new BigDecimal("20.00"), new BigDecimal("2.00")), result.get(1).balance());
         assertEquals(new PercentageAllocation(33.33, 25.0), result.get(1).percentage());
         verify(cedearServiceMock).findAll();
         verify(cedearsClientMock).retrieveCedearPrices(Set.of("SPY", "AAPL", "QQQ"));
@@ -547,8 +547,8 @@ class PortfolioInsightsServiceTest {
         assertEquals(2, result.size());
         assertEquals("Balanz", result.getFirst().name());
         assertEquals("IOL", result.get(1).name());
-        assertEquals(new Balance("1000000.00", "660.00"), result.getFirst().balance());
-        assertEquals(new Balance("100000.00", "180.00"), result.get(1).balance());
+        assertEquals(new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")), result.getFirst().balance());
+        assertEquals(new Balance(new BigDecimal("100000.00"), new BigDecimal("180.00")), result.get(1).balance());
         assertEquals(new PercentageAllocation(90.91, 78.57), result.getFirst().percentage());
         assertEquals(new PercentageAllocation(9.09, 21.43), result.get(1).percentage());
         verify(cedearServiceMock).findAll();

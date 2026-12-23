@@ -13,7 +13,6 @@ import com.distasilucas.model.response.insights.CedearDetailsResponse;
 import com.distasilucas.model.response.insights.CedearsInsightsResponse;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.distasilucas.service.external.TransactionServiceClient;
-
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -177,16 +176,16 @@ public class CedearInsightsService {
             log.warn("USD price missing for ticker {}", ticker);
         }
 
-        var priceArsForCalc = priceArs != null ? priceArs : "0";
-        var priceUsdForCalc = priceUsd != null ? priceUsd : "0";
+        var priceArsForCalc = priceArs != null ? priceArs : BigDecimal.ZERO;
+        var priceUsdForCalc = priceUsd != null ? priceUsd : BigDecimal.ZERO;
 
         var totalQuantity = cedears.stream().mapToLong(CedearEntity::getQuantity).sum();
         var totalArs = BigDecimal.ZERO;
         var totalUsd = BigDecimal.ZERO;
 
         for (var cedear : cedears) {
-            totalArs = totalArs.add(new BigDecimal(priceArsForCalc).multiply(BigDecimal.valueOf(cedear.getQuantity())));
-            totalUsd = totalUsd.add(new BigDecimal(priceUsdForCalc).multiply(BigDecimal.valueOf(cedear.getQuantity())));
+            totalArs = totalArs.add(priceArsForCalc.multiply(BigDecimal.valueOf(cedear.getQuantity())));
+            totalUsd = totalUsd.add(priceUsdForCalc.multiply(BigDecimal.valueOf(cedear.getQuantity())));
         }
 
         totalArs = totalArs.setScale(2, RoundingMode.HALF_UP);
@@ -194,10 +193,10 @@ public class CedearInsightsService {
 
         var brokers = cedears.stream()
                 .map(cedear -> {
-                    var arsBalance = new BigDecimal(priceArsForCalc)
+                    var arsBalance = priceArsForCalc
                             .multiply(BigDecimal.valueOf(cedear.getQuantity()))
                             .setScale(2, RoundingMode.HALF_UP);
-                    var usdBalance = new BigDecimal(priceUsdForCalc)
+                    var usdBalance = priceUsdForCalc
                             .multiply(BigDecimal.valueOf(cedear.getQuantity()))
                             .setScale(2, RoundingMode.HALF_UP);
                     var percentage = BigDecimal.valueOf(cedear.getQuantity())
@@ -265,8 +264,8 @@ public class CedearInsightsService {
                 .forEach(ticker -> {
                     var price = cedearsMap.get(ticker).price();
                     currentPricesByTicker.put(ticker, new CedearCurrentPriceRequest(
-                            price != null && price.ars() != null ? new BigDecimal(price.ars()) : null,
-                            price != null && price.usd() != null ? new BigDecimal(price.usd()) : null
+                            price != null ? price.ars() : null,
+                            price != null ? price.usd() : null
                     ));
                 });
 
@@ -300,13 +299,12 @@ public class CedearInsightsService {
         }
     }
 
-    private BigDecimal calculateBalance(String price, Long quantity) {
+    private BigDecimal calculateBalance(BigDecimal price, Long quantity) {
         if (price == null) {
             return null;
         }
 
-        return new BigDecimal(price)
-                .multiply(new BigDecimal(quantity))
+        return price.multiply(new BigDecimal(quantity))
                 .setScale(2, RoundingMode.HALF_UP);
     }
 

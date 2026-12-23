@@ -105,30 +105,30 @@ class CedearInsightsServiceTest {
         var request = Map.of("SPY", new CedearCurrentPriceRequest(new BigDecimal("50000"), new BigDecimal("33")));
         var historicalSummary = new HistoricalCedearSummaryResponse(
                 new HistoricalAverageBuySellPriceResponse(
-                        new AveragePriceResponse("45000", "30.50"),
-                        new AveragePriceResponse("48000", "32.50")
+                        new AveragePriceResponse(new BigDecimal("45000"), new BigDecimal("30.50")),
+                        new AveragePriceResponse(new BigDecimal("48000"), new BigDecimal("32.50"))
                 ),
                 new HistoricalPnlResponse(
-                        new PnlByCurrency("3000", "6.67", "5000", "11.11"),
-                        new PnlByCurrency("2", "6.56", "3.73", "12.23")
+                        new PnlByCurrency(new BigDecimal("3000"), "6.67", new BigDecimal("5000"), "11.11"),
+                        new PnlByCurrency(new BigDecimal("2"), "6.56", new BigDecimal("3.73"), "12.23")
                 )
         );
         var expected = new CedearsInsightsResponse(
                 "SPY",
                 20L,
                 new PercentageAllocation(100.0, 100.0),
-                new Balance("1000000.00", "660.00"),
-                new CurrentPrice("50000", "33"),
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33")),
                 new PercentageChange(1.25, 0.75),
                 20L,
                 new CedearHistoricalSummary(
                         new HistoricalAverageBuySellPrice(
-                                new HistoricalAveragePrice("45000", "30.50"),
-                                new HistoricalAveragePrice("48000", "32.50")
+                                new HistoricalAveragePrice(new BigDecimal("45000"), new BigDecimal("30.50")),
+                                new HistoricalAveragePrice(new BigDecimal("48000"), new BigDecimal("32.50"))
                         ),
                         new HistoricalPnl(
-                                new HistoricalPnlByCurrency("3000", "6.67", "5000", "11.11"),
-                                new HistoricalPnlByCurrency("2", "6.56", "3.73", "12.23")
+                                new HistoricalPnlByCurrency(new BigDecimal("3000"), "6.67", new BigDecimal("5000"), "11.11"),
+                                new HistoricalPnlByCurrency(new BigDecimal("2"), "6.56", new BigDecimal("3.73"), "12.23")
                         )
                 )
         );
@@ -154,7 +154,7 @@ class CedearInsightsServiceTest {
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
         var spyResponse = TestUtils.cedear();
         var aaplResponse = new CedearClientResponse(
-                "AAPL", "Apple Inc.", new Price("20000", "14"), null, 20L, "RAVA", null
+                "AAPL", "Apple Inc.", new Price(new BigDecimal("20000"), new BigDecimal("14")), null, 20L, "RAVA", null
         );
         var request = Map.of(
                 "SPY", new CedearCurrentPriceRequest(new BigDecimal("50000"), new BigDecimal("33")),
@@ -189,7 +189,7 @@ class CedearInsightsServiceTest {
         var aaplResponse = new CedearClientResponse(
                 "AAPL",
                 "Apple Inc.",
-                new Price("20000", "14"),
+                new Price(new BigDecimal("20000"), new BigDecimal("14")),
                 new LastDayChange(BigDecimal.ONE, BigDecimal.ONE),
                 20L,
                 "RAVA",
@@ -215,11 +215,11 @@ class CedearInsightsServiceTest {
         assertEquals("AAPL", result.getFirst().ticker());
         assertEquals("QQQ", result.get(1).ticker());
         assertEquals("SPY", result.get(2).ticker());
-        assertEquals(new Balance((String) null, null), result.get(1).balance());
+        assertEquals(new Balance(null, null), result.get(1).balance());
         assertEquals(new CurrentPrice(null, null), result.get(1).currentPrice());
         assertEquals(new PercentageChange(0.0, 0.0), result.get(1).lastDayPercentageChange());
         assertEquals(new PercentageAllocation(0.0, 0.0), result.get(1).percentage());
-        assertEquals(new Balance((String) null, null), result.get(2).balance());
+        assertEquals(new Balance(null, null), result.get(2).balance());
         assertEquals(new CurrentPrice(null, null), result.get(2).currentPrice());
         assertEquals(new PercentageChange(0.0, 0.0), result.get(2).lastDayPercentageChange());
         assertTrue(result.stream().allMatch(response -> response.historicalSummary() == null));
@@ -251,7 +251,7 @@ class CedearInsightsServiceTest {
         var aapl = new CedearEntity(UUID.randomUUID(), "AAPL", 5L, TestUtils.brokerEntity());
         var spyResponse = TestUtils.cedear();
         var aaplResponse = new CedearClientResponse(
-                "AAPL", "Apple Inc.", new Price("20000", "14"), null, 20L, "RAVA", null
+                "AAPL", "Apple Inc.", new Price(new BigDecimal("20000"), new BigDecimal("14")), null, 20L, "RAVA", null
         );
         var cedearResponses = List.of(spyResponse, aaplResponse);
         var request = Map.of(
@@ -328,7 +328,7 @@ class CedearInsightsServiceTest {
         var aaplResponse = new CedearClientResponse(
                 "AAPL",
                 "Apple Inc.",
-                new Price("20000", "14.00"),
+                new Price(new BigDecimal("20000"), new BigDecimal("14.00")),
                 new LastDayChange(new BigDecimal("2.50"), new BigDecimal("3.25")),
                 20L,
                 "RAVA",
@@ -343,10 +343,10 @@ class CedearInsightsServiceTest {
         assertEquals(2, result.size());
         assertEquals("AAPL", result.getFirst().id());
         assertEquals(3.25, result.getFirst().percentageChange24h().usd());
-        assertEquals("14.00", result.getFirst().currentPrice().usd());
+        assertEquals(new BigDecimal("14.00"), result.getFirst().currentPrice().usd());
         assertEquals("SPY", result.get(1).id());
         assertEquals(0.75, result.get(1).percentageChange24h().usd());
-        assertEquals("33", result.get(1).currentPrice().usd());
+        assertEquals(new BigDecimal("33"), result.get(1).currentPrice().usd());
         verify(cedearsClientMock).findAllByTickers(Set.of("SPY", "AAPL"));
     }
 
@@ -378,7 +378,7 @@ class CedearInsightsServiceTest {
         assertEquals(List.of(new CedearChangeResponse(
                 "SPY",
                 new PercentageChange(1.25, 0.75),
-                new CurrentPrice("50000", "33")
+                new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33"))
         )), result);
         verify(cedearsClientMock).findAllByTickers(Set.of("SPY"));
     }
@@ -388,7 +388,7 @@ class CedearInsightsServiceTest {
         var firstResponse = new CedearClientResponse(
                 "SPY",
                 "SPDR S&P 500 ETF Trust",
-                new Price("50000", "33"),
+                new Price(new BigDecimal("50000"), new BigDecimal("33")),
                 new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75")),
                 20L,
                 "RAVA",
@@ -397,7 +397,7 @@ class CedearInsightsServiceTest {
         var duplicateResponse = new CedearClientResponse(
                 "SPY",
                 "SPDR S&P 500 ETF Trust",
-                new Price("51000", "34"),
+                new Price(new BigDecimal("51000"), new BigDecimal("34")),
                 new LastDayChange(new BigDecimal("9.25"), new BigDecimal("8.75")),
                 20L,
                 "RAVA",
@@ -412,7 +412,7 @@ class CedearInsightsServiceTest {
         assertEquals(List.of(new CedearChangeResponse(
                 "SPY",
                 new PercentageChange(1.25, 0.75),
-                new CurrentPrice("50000", "33")
+                new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33"))
         )), result);
     }
 
@@ -424,7 +424,7 @@ class CedearInsightsServiceTest {
         var aaplResponse = new CedearClientResponse(
                 "AAPL",
                 "Apple Inc.",
-                new Price("20000", "14"),
+                new Price(new BigDecimal("20000"), new BigDecimal("14")),
                 new LastDayChange(null, new BigDecimal("3.25")),
                 20L,
                 "RAVA",
@@ -439,7 +439,7 @@ class CedearInsightsServiceTest {
                 new CedearChangeResponse(
                         "AAPL",
                         new PercentageChange(0.0, 3.25),
-                        new CurrentPrice("20000", "14")
+                        new CurrentPrice(new BigDecimal("20000"), new BigDecimal("14"))
                 ),
                 new CedearChangeResponse("SPY", new PercentageChange(0.0, 0.0), new CurrentPrice(null, null))
         );
@@ -468,7 +468,7 @@ class CedearInsightsServiceTest {
         var aaplResponse = new CedearClientResponse(
                 "AAPL",
                 "Apple Inc.",
-                new Price("20000", "14"),
+                new Price(new BigDecimal("20000"), new BigDecimal("14")),
                 new LastDayChange(BigDecimal.ZERO, BigDecimal.ZERO),
                 20L,
                 "RAVA",
@@ -541,11 +541,11 @@ class CedearInsightsServiceTest {
                 "SPY",
                 "SPDR S&P 500 ETF Trust",
                 20L,
-                new CurrentPrice("50000", "33"),
+                new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33")),
                 new PercentageChange(1.25, 0.75)
         );
-        var expectedBalances = new Balance("1000000.00", "660.00");
-        var expectedBrokerHolding = new BrokerHolding("Balanz", 20L, new Balance("1000000.00", "660.00"), 100.0);
+        var expectedBalances = new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00"));
+        var expectedBrokerHolding = new BrokerHolding("Balanz", 20L, new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")), 100.0);
 
         assertEquals(expectedCedearInfo, result.cedearInfo());
         assertEquals(expectedBalances, result.balance());
@@ -569,18 +569,18 @@ class CedearInsightsServiceTest {
 
         var result = cedearInsightsService.retrieveCedearDetails("SPY");
 
-        assertEquals(new Balance("1000000.00", "660.00"), result.balance());
+        assertEquals(new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")), result.balance());
         assertEquals(2, result.brokers().size());
 
         var balanz = result.brokers().stream().filter(b -> b.name().equals("Balanz")).findFirst().orElseThrow();
         var iol = result.brokers().stream().filter(b -> b.name().equals("IOL")).findFirst().orElseThrow();
 
         assertEquals(10L, balanz.quantity());
-        assertEquals(new Balance("500000.00", "330.00"), balanz.balance());
+        assertEquals(new Balance(new BigDecimal("500000.00"), new BigDecimal("330.00")), balanz.balance());
         assertEquals(50.0, balanz.percentage());
 
         assertEquals(10L, iol.quantity());
-        assertEquals(new Balance("500000.00", "330.00"), iol.balance());
+        assertEquals(new Balance(new BigDecimal("500000.00"), new BigDecimal("330.00")), iol.balance());
         assertEquals(50.0, iol.percentage());
     }
 
@@ -598,9 +598,9 @@ class CedearInsightsServiceTest {
                 new CedearInfo("SPY", "SPDR S&P 500 ETF Trust", 20L, new CurrentPrice(null, null), new PercentageChange(0.0, 0.0)),
                 result.cedearInfo()
         );
-        assertEquals(new Balance("0.00", "0.00"), result.balance());
+        assertEquals(new Balance(new BigDecimal("0.00"), new BigDecimal("0.00")), result.balance());
         assertEquals(
-                new BrokerHolding("Balanz", 20L, new Balance("0.00", "0.00"), 100.0),
+                new BrokerHolding("Balanz", 20L, new Balance(new BigDecimal("0.00"), new BigDecimal("0.00")), 100.0),
                 result.brokers().getFirst()
         );
     }
@@ -615,7 +615,7 @@ class CedearInsightsServiceTest {
 
         assertEquals(new CurrentPrice(null, null), result.cedearInfo().price());
         assertEquals(new PercentageChange(0.0, 0.0), result.cedearInfo().lastDayChange());
-        assertEquals(new Balance("0.00", "0.00"), result.balance());
+        assertEquals(new Balance(new BigDecimal("0.00"), new BigDecimal("0.00")), result.balance());
     }
 
     private void givenCedearChangesWithCurrencyDependentOrder() {
@@ -625,16 +625,31 @@ class CedearInsightsServiceTest {
         var msft = new CedearEntity(UUID.randomUUID(), "MSFT", 1L, broker);
         var date = LocalDateTime.of(2025, Month.OCTOBER, 14, 16, 0);
         var spyResponse = new CedearClientResponse(
-                "SPY", "SPDR S&P 500 ETF Trust", new Price("50000", "33"),
-                new LastDayChange(new BigDecimal("5.0"), new BigDecimal("1.0")), 20L, "RAVA", date
+                "SPY",
+                "SPDR S&P 500 ETF Trust",
+                new Price(new BigDecimal("50000"), new BigDecimal("33")),
+                new LastDayChange(new BigDecimal("5.0"), new BigDecimal("1.0")),
+                20L,
+                "RAVA",
+                date
         );
         var aaplResponse = new CedearClientResponse(
-                "AAPL", "Apple Inc.", new Price("20000", "14"),
-                new LastDayChange(new BigDecimal("1.0"), new BigDecimal("5.0")), 20L, "RAVA", date
+                "AAPL",
+                "Apple Inc.",
+                new Price(new BigDecimal("20000"), new BigDecimal("14")),
+                new LastDayChange(new BigDecimal("1.0"), new BigDecimal("5.0")),
+                20L,
+                "RAVA",
+                date
         );
         var msftResponse = new CedearClientResponse(
-                "MSFT", "Microsoft Corporation", new Price("10000", "7"),
-                new LastDayChange(new BigDecimal("1.0"), new BigDecimal("5.0")), 20L, "RAVA", date
+                "MSFT",
+                "Microsoft Corporation",
+                new Price(new BigDecimal("10000"), new BigDecimal("7")),
+                new LastDayChange(new BigDecimal("1.0"), new BigDecimal("5.0")),
+                20L,
+                "RAVA",
+                date
         );
 
         when(cedearServiceMock.findAll()).thenReturn(List.of(spy, aapl, msft));

@@ -1,7 +1,9 @@
 package com.distasilucas.model.external;
 
+import java.math.BigDecimal;
+
 public record Price(
-        String ars,
-        String usd
+        BigDecimal ars,
+        BigDecimal usd
 ) {
 }

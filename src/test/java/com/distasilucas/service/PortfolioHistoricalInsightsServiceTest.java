@@ -136,8 +136,8 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals("2026-04-22", balances.balances().get(1).date());
         assertEquals("2026-04-25", balances.balances().get(2).date());
 
-        assertEquals("1200.00", balances.balances().get(2).balance().ars());
-        assertEquals("12.00", balances.balances().get(2).balance().usd());
+        assertEquals(new BigDecimal("1200.00"), balances.balances().get(2).balance().ars());
+        assertEquals(new BigDecimal("12.00"), balances.balances().get(2).balance().usd());
 
         // arsChange = (1200 - 1000) / 1000 * 100 = 20.00
         assertEquals(20.0, balances.change().arsChange());
@@ -145,9 +145,9 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(20.0, balances.change().usdChange());
 
         // arsDifference = 1200 - 1000 = 200.00
-        assertEquals("200.00", balances.priceDifference().arsDifference());
+        assertEquals(new BigDecimal("200.00"), balances.priceDifference().arsDifference());
         // usdDifference = 12 - 10 = 2.00
-        assertEquals("2.00", balances.priceDifference().usdDifference());
+        assertEquals(new BigDecimal("2.00"), balances.priceDifference().usdDifference());
         verifyFindByDates(DateRange.ONE_WEEK);
     }
 
@@ -171,13 +171,13 @@ class PortfolioHistoricalInsightsServiceTest {
         assertEquals(2, balances.balances().size());
         assertEquals("2026-04-24", balances.balances().getFirst().date());
         assertEquals("2026-04-25", balances.balances().get(1).date());
-        assertEquals("1100.00", balances.balances().get(1).balance().ars());
-        assertEquals("11.00", balances.balances().get(1).balance().usd());
+        assertEquals(new BigDecimal("1100.00"), balances.balances().get(1).balance().ars());
+        assertEquals(new BigDecimal("11.00"), balances.balances().get(1).balance().usd());
         // arsChange = (1100 - 1000) / 1000 * 100 = 10.00
         assertEquals(10.0, balances.change().arsChange());
         assertEquals(10.0, balances.change().usdChange());
-        assertEquals("100.00", balances.priceDifference().arsDifference());
-        assertEquals("1.00", balances.priceDifference().usdDifference());
+        assertEquals(new BigDecimal("100.00"), balances.priceDifference().arsDifference());
+        assertEquals(new BigDecimal("1.00"), balances.priceDifference().usdDifference());
         verifyFindByDates(DateRange.LAST_DAY);
     }
 
@@ -205,8 +205,8 @@ class PortfolioHistoricalInsightsServiceTest {
         // arsChange = (1080 - 900) / 900 * 100 = 20.00
         assertEquals(20.0, balances.change().arsChange());
         assertEquals(20.0, balances.change().usdChange());
-        assertEquals("180.00", balances.priceDifference().arsDifference());
-        assertEquals("1.80", balances.priceDifference().usdDifference());
+        assertEquals(new BigDecimal("180.00"), balances.priceDifference().arsDifference());
+        assertEquals(new BigDecimal("1.80"), balances.priceDifference().usdDifference());
         verifyFindByDates(DateRange.THREE_DAYS);
     }
 
@@ -242,8 +242,8 @@ class PortfolioHistoricalInsightsServiceTest {
         // arsChange = (1000 - 800) / 800 * 100 = 25.00
         assertEquals(25.0, balances.change().arsChange());
         assertEquals(25.0, balances.change().usdChange());
-        assertEquals("200.00", balances.priceDifference().arsDifference());
-        assertEquals("2.00", balances.priceDifference().usdDifference());
+        assertEquals(new BigDecimal("200.00"), balances.priceDifference().arsDifference());
+        assertEquals(new BigDecimal("2.00"), balances.priceDifference().usdDifference());
         verifyFindByDates(DateRange.ONE_MONTH);
     }
 
@@ -281,8 +281,8 @@ class PortfolioHistoricalInsightsServiceTest {
         // arsChange = (1000 - 500) / 500 * 100 = 100.00
         assertEquals(100.0, balances.change().arsChange());
         assertEquals(100.0, balances.change().usdChange());
-        assertEquals("500.00", balances.priceDifference().arsDifference());
-        assertEquals("5.00", balances.priceDifference().usdDifference());
+        assertEquals(new BigDecimal("500.00"), balances.priceDifference().arsDifference());
+        assertEquals(new BigDecimal("5.00"), balances.priceDifference().usdDifference());
         verifyFindByDates(DateRange.THREE_MONTHS);
     }
 
@@ -323,8 +323,8 @@ class PortfolioHistoricalInsightsServiceTest {
         // arsChange = (600 - 400) / 400 * 100 = 50.00
         assertEquals(50.0, balances.change().arsChange());
         assertEquals(50.0, balances.change().usdChange());
-        assertEquals("200.00", balances.priceDifference().arsDifference());
-        assertEquals("2.00", balances.priceDifference().usdDifference());
+        assertEquals(new BigDecimal("200.00"), balances.priceDifference().arsDifference());
+        assertEquals(new BigDecimal("2.00"), balances.priceDifference().usdDifference());
         verifyFindByDates(DateRange.SIX_MONTHS);
     }
 
@@ -370,8 +370,8 @@ class PortfolioHistoricalInsightsServiceTest {
         // arsChange = (1000 - 200) / 200 * 100 = 400.00
         assertEquals(400.0, balances.change().arsChange());
         assertEquals(400.0, balances.change().usdChange());
-        assertEquals("800.00", balances.priceDifference().arsDifference());
-        assertEquals("8.00", balances.priceDifference().usdDifference());
+        assertEquals(new BigDecimal("800.00"), balances.priceDifference().arsDifference());
+        assertEquals(new BigDecimal("8.00"), balances.priceDifference().usdDifference());
         verifyFindByDates(DateRange.ONE_YEAR);
     }
 
@@ -458,13 +458,13 @@ class PortfolioHistoricalInsightsServiceTest {
         // ASC order: oldest first
         assertEquals(today.toString(), balances.balances().get(1).date());
         assertEquals(from.toString(), balances.balances().getFirst().date());
-        assertEquals("1200.00", balances.balances().get(1).balance().ars());
-        assertEquals("12.00", balances.balances().get(1).balance().usd());
+        assertEquals(new BigDecimal("1200.00"), balances.balances().get(1).balance().ars());
+        assertEquals(new BigDecimal("12.00"), balances.balances().get(1).balance().usd());
 
         assertEquals(20.0, balances.change().arsChange());
         assertEquals(20.0, balances.change().usdChange());
-        assertEquals("200.00", balances.priceDifference().arsDifference());
-        assertEquals("2.00", balances.priceDifference().usdDifference());
+        assertEquals(new BigDecimal("200.00"), balances.priceDifference().arsDifference());
+        assertEquals(new BigDecimal("2.00"), balances.priceDifference().usdDifference());
         verify(dateBalanceServiceMock).findByDates(sampleDates);
     }
 
@@ -597,16 +597,16 @@ class PortfolioHistoricalInsightsServiceTest {
 
         assertEquals(2, balances.balances().size());
         assertEquals(from.toString(), firstBalance.date());
-        assertEquals("1000.00", firstBalance.balance().ars());
-        assertEquals("10.00", firstBalance.balance().usd());
+        assertEquals(new BigDecimal("1000.00"), firstBalance.balance().ars());
+        assertEquals(new BigDecimal("10.00"), firstBalance.balance().usd());
         assertEquals(to.toString(), secondBalance.date());
-        assertEquals("1500.00", secondBalance.balance().ars());
-        assertEquals("15.00", secondBalance.balance().usd());
+        assertEquals(new BigDecimal("1500.00"), secondBalance.balance().ars());
+        assertEquals(new BigDecimal("15.00"), secondBalance.balance().usd());
 
         assertEquals(50.0, balances.change().arsChange());
         assertEquals(50.0, balances.change().usdChange());
-        assertEquals("500.00", balances.priceDifference().arsDifference());
-        assertEquals("5.00", balances.priceDifference().usdDifference());
+        assertEquals(new BigDecimal("500.00"), balances.priceDifference().arsDifference());
+        assertEquals(new BigDecimal("5.00"), balances.priceDifference().usdDifference());
 
         var inOrder = inOrder(dateBalanceServiceMock);
         inOrder.verify(dateBalanceServiceMock).findEarliestDate();

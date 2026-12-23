@@ -17,6 +17,7 @@ import com.distasilucas.repository.DateBalanceRepository;
 import com.distasilucas.service.CacheService;
 import com.distasilucas.service.external.CedearsServiceClient;
 import com.distasilucas.service.external.TransactionServiceClient;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import io.quarkus.cache.CacheManager;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -102,6 +103,27 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
     }
 
     @Test
+    void shouldExposeMonetaryFieldsAsStringsInOpenApi() {
+        var response = given()
+                .accept("application/json")
+                .when()
+                .get("/q/openapi?format=JSON")
+                .then()
+                .statusCode(200)
+                .extract()
+                .asString();
+        var schemas = objectMapper.readTree(response).get("components").get("schemas");
+
+        assertStringSchema(schemas.get("Balance").get("properties").get("ars"));
+        assertStringSchema(schemas.get("CurrentPrice").get("properties").get("usd"));
+        assertStringSchema(schemas.get("HistoricalAveragePrice").get("properties").get("ars"));
+        assertStringSchema(schemas.get("HistoricalPnlByCurrency").get("properties").get("realizedNet"));
+        assertStringSchema(schemas.get("PriceDifference").get("properties").get("arsDifference"));
+        assertStringSchema(schemas.get("TopCedearResponse").get("properties").get("balance"));
+        assertStringSchema(schemas.get("CedearSummaryResponse").get("properties").get("price"));
+    }
+
+    @Test
     void shouldReturnOkWithCedearsInsights() {
         // seed broker and cedear
         QuarkusTransaction.requiringNew().run(() -> {
@@ -121,8 +143,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                       "usd": 100.0
                     },
                     "balance": {
-                      "ars": "1000000.00",
-                      "usd": "660.00"
+                      "ars": "1000000",
+                      "usd": "660"
                     },
                     "currentPrice": {
                       "ars": "50000",
@@ -179,7 +201,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     },
                     "currentPrice": {
                       "ars": "158000",
-                      "usd": "131.60"
+                      "usd": "131.6"
                     }
                   },
                   {
@@ -232,7 +254,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     },
                     "currentPrice": {
                       "ars": "158000",
-                      "usd": "131.60"
+                      "usd": "131.6"
                     }
                   }
                 ]
@@ -280,12 +302,12 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "balance": {
-                    "ars": "1000000.00",
-                    "usd": "660.00"
+                    "ars": "1000000",
+                    "usd": "660"
                   },
                   "netChange24h": {
-                    "ars": "1000000.00",
-                    "usd": "660.00"
+                    "ars": "1000000",
+                    "usd": "660"
                   },
                   "percentChange24h": {
                     "ars": 100.0,
@@ -356,15 +378,15 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 {
                   "arsGainer": {
                     "ticker": "SPY",
-                    "price": 50000,
+                    "price": "50000",
                     "percentageLastDayChange": 1.25,
-                    "netLastDayChange": 625
+                    "netLastDayChange": "625"
                   },
                   "usdGainer": {
                     "ticker": "AAPL",
-                    "price": 33,
+                    "price": "33",
                     "percentageLastDayChange": 0.75,
-                    "netLastDayChange": 0.25
+                    "netLastDayChange": "0.25"
                   }
                 }
                 """;
@@ -415,24 +437,24 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   "ars": [
                     {
                       "ticker": "SPY",
-                      "balance": "1000000.00",
+                      "balance": "1000000",
                       "percentage": 90.91
                     },
                     {
                       "ticker": "AAPL",
-                      "balance": "100000.00",
+                      "balance": "100000",
                       "percentage": 9.09
                     }
                   ],
                   "usd": [
                     {
                       "ticker": "SPY",
-                      "balance": "660.00",
+                      "balance": "660",
                       "percentage": 90.41
                     },
                     {
                       "ticker": "AAPL",
-                      "balance": "70.00",
+                      "balance": "70",
                       "percentage": 9.59
                     }
                   ]
@@ -473,24 +495,24 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   "ars": [
                     {
                       "ticker": "AAPL",
-                      "balance": "100000.00",
+                      "balance": "100000",
                       "percentage": 66.67
                     },
                     {
                       "ticker": "SPY",
-                      "balance": "50000.00",
+                      "balance": "50000",
                       "percentage": 33.33
                     }
                   ],
                   "usd": [
                     {
                       "ticker": "AAPL",
-                      "balance": "500.00",
+                      "balance": "500",
                       "percentage": 93.81
                     },
                     {
                       "ticker": "SPY",
-                      "balance": "33.00",
+                      "balance": "33",
                       "percentage": 6.19
                     }
                   ]
@@ -520,52 +542,52 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 [
                   {
                     "ticker": "T01",
-                    "balance": "10000.00",
+                    "balance": "10000",
                     "percentage": 18.18
                   },
                   {
                     "ticker": "T02",
-                    "balance": "9000.00",
+                    "balance": "9000",
                     "percentage": 16.36
                   },
                   {
                     "ticker": "T03",
-                    "balance": "8000.00",
+                    "balance": "8000",
                     "percentage": 14.55
                   },
                   {
                     "ticker": "T04",
-                    "balance": "7000.00",
+                    "balance": "7000",
                     "percentage": 12.73
                   },
                   {
                     "ticker": "T05",
-                    "balance": "6000.00",
+                    "balance": "6000",
                     "percentage": 10.91
                   },
                   {
                     "ticker": "T06",
-                    "balance": "5000.00",
+                    "balance": "5000",
                     "percentage": 9.09
                   },
                   {
                     "ticker": "T07",
-                    "balance": "4000.00",
+                    "balance": "4000",
                     "percentage": 7.27
                   },
                   {
                     "ticker": "T08",
-                    "balance": "3000.00",
+                    "balance": "3000",
                     "percentage": 5.45
                   },
                   {
                     "ticker": "T09",
-                    "balance": "2000.00",
+                    "balance": "2000",
                     "percentage": 3.64
                   },
                   {
                     "ticker": "T10",
-                    "balance": "1000.00",
+                    "balance": "1000",
                     "percentage": 1.82
                   }
                 ]
@@ -598,57 +620,57 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 [
                   {
                     "ticker": "T01",
-                    "balance": "11000.00",
+                    "balance": "11000",
                     "percentage": 16.67
                   },
                   {
                     "ticker": "T02",
-                    "balance": "10000.00",
+                    "balance": "10000",
                     "percentage": 15.15
                   },
                   {
                     "ticker": "T03",
-                    "balance": "9000.00",
+                    "balance": "9000",
                     "percentage": 13.64
                   },
                   {
                     "ticker": "T04",
-                    "balance": "8000.00",
+                    "balance": "8000",
                     "percentage": 12.12
                   },
                   {
                     "ticker": "T05",
-                    "balance": "7000.00",
+                    "balance": "7000",
                     "percentage": 10.61
                   },
                   {
                     "ticker": "T06",
-                    "balance": "6000.00",
+                    "balance": "6000",
                     "percentage": 9.09
                   },
                   {
                     "ticker": "T07",
-                    "balance": "5000.00",
+                    "balance": "5000",
                     "percentage": 7.58
                   },
                   {
                     "ticker": "T08",
-                    "balance": "4000.00",
+                    "balance": "4000",
                     "percentage": 6.06
                   },
                   {
                     "ticker": "T09",
-                    "balance": "3000.00",
+                    "balance": "3000",
                     "percentage": 4.55
                   },
                   {
                     "ticker": "T10",
-                    "balance": "2000.00",
+                    "balance": "2000",
                     "percentage": 3.03
                   },
                   {
                     "ticker": "Others",
-                    "balance": "1000.00",
+                    "balance": "1000",
                     "percentage": 1.52
                   }
                 ]
@@ -704,8 +726,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   {
                     "name": "Balanz",
                     "balance": {
-                      "ars": "1100000.00",
-                      "usd": "730.00"
+                      "ars": "1100000",
+                      "usd": "730"
                     },
                     "percentage": {
                       "ars": 73.33,
@@ -715,8 +737,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   {
                     "name": "IOL",
                     "balance": {
-                      "ars": "400000.00",
-                      "usd": "250.00"
+                      "ars": "400000",
+                      "usd": "250"
                     },
                     "percentage": {
                       "ars": 26.67,
@@ -761,8 +783,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   {
                     "name": "Balanz",
                     "balance": {
-                      "ars": "1100000.00",
-                      "usd": "730.00"
+                      "ars": "1100000",
+                      "usd": "730"
                     },
                     "percentage": {
                       "ars": 73.33,
@@ -772,8 +794,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   {
                     "name": "IOL",
                     "balance": {
-                      "ars": "400000.00",
-                      "usd": "250.00"
+                      "ars": "400000",
+                      "usd": "250"
                     },
                     "percentage": {
                       "ars": 26.67,
@@ -832,16 +854,16 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     "name": "Balanz"
                   },
                   "balance": {
-                    "ars": "2290000.00",
-                    "usd": "1908.00"
+                    "ars": "2290000",
+                    "usd": "1908"
                   },
                   "cedears": [
                     {
                       "ticker": "SPY",
                       "quantity": 20,
                       "balance": {
-                        "ars": "1500000.00",
-                        "usd": "1250.00"
+                        "ars": "1500000",
+                        "usd": "1250"
                       },
                       "percentageAllocation": {
                         "ars": 65.5,
@@ -852,8 +874,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                       "ticker": "QQQ",
                       "quantity": 5,
                       "balance": {
-                        "ars": "790000.00",
-                        "usd": "658.00"
+                        "ars": "790000",
+                        "usd": "658"
                       },
                       "percentageAllocation": {
                         "ars": 34.5,
@@ -958,7 +980,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(200, firstHoldingsResponse.statusCode());
-        assertEquals("200.00", firstHoldingsResponse.jsonPath().getString("balance.ars"));
+        assertEquals("200", firstHoldingsResponse.jsonPath().getString("balance.ars"));
 
         QuarkusTransaction.requiringNew().run(() -> {
             var holding = cedearRepository.findById(CEDEAR_ID);
@@ -973,7 +995,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(200, cachedHoldingsResponse.statusCode());
-        assertEquals("200.00", cachedHoldingsResponse.jsonPath().getString("balance.ars"));
+        assertEquals("200", cachedHoldingsResponse.jsonPath().getString("balance.ars"));
 
         cacheService.evictInsightsCachesOnTransaction("SPY");
 
@@ -985,7 +1007,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                 .response();
 
         assertEquals(200, updatedHoldingsResponse.statusCode());
-        assertEquals("300.00", updatedHoldingsResponse.jsonPath().getString("balance.ars"));
+        assertEquals("300", updatedHoldingsResponse.jsonPath().getString("balance.ars"));
     }
 
     @Test
@@ -1043,16 +1065,16 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     }
                   },
                   "balance": {
-                    "ars": "1000000.00",
-                    "usd": "660.00"
+                    "ars": "1000000",
+                    "usd": "660"
                   },
                   "brokers": [
                     {
                       "name": "Balanz",
                       "quantity": 20,
                       "balance": {
-                        "ars": "1000000.00",
-                        "usd": "660.00"
+                        "ars": "1000000",
+                        "usd": "660"
                       },
                       "percentage": 100.0
                     }
@@ -1103,16 +1125,16 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     }
                   },
                   "balance": {
-                    "ars": "1000000.00",
-                    "usd": "660.00"
+                    "ars": "1000000",
+                    "usd": "660"
                   },
                   "brokers": [
                     {
                       "name": "Balanz",
                       "quantity": 10,
                       "balance": {
-                        "ars": "500000.00",
-                        "usd": "330.00"
+                        "ars": "500000",
+                        "usd": "330"
                       },
                       "percentage": 50.0
                     },
@@ -1120,8 +1142,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                       "name": "IOL",
                       "quantity": 10,
                       "balance": {
-                        "ars": "500000.00",
-                        "usd": "330.00"
+                        "ars": "500000",
+                        "usd": "330"
                       },
                       "percentage": 50.0
                     }
@@ -1199,15 +1221,15 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1000.00",
-                        "usd": "10.00"
+                        "ars": "1000",
+                        "usd": "10"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1200.00",
-                        "usd": "12.00"
+                        "ars": "1200",
+                        "usd": "12"
                       }
                     }
                   ],
@@ -1216,8 +1238,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     "usdChange": 20.0
                   },
                   "priceDifference": {
-                    "arsDifference": "200.00",
-                    "usdDifference": "2.00"
+                    "arsDifference": "200",
+                    "usdDifference": "2"
                   }
                 }
                 """.formatted(from, today);
@@ -1255,22 +1277,22 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "800.00",
-                        "usd": "8.00"
+                        "ars": "800",
+                        "usd": "8"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1000.00",
-                        "usd": "10.00"
+                        "ars": "1000",
+                        "usd": "10"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1200.00",
-                        "usd": "12.00"
+                        "ars": "1200",
+                        "usd": "12"
                       }
                     }
                   ],
@@ -1279,8 +1301,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     "usdChange": 50.0
                   },
                   "priceDifference": {
-                    "arsDifference": "400.00",
-                    "usdDifference": "4.00"
+                    "arsDifference": "400",
+                    "usdDifference": "4"
                   }
                 }
                 """.formatted(from, d1, today);
@@ -1320,29 +1342,29 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "600.00",
-                        "usd": "6.00"
+                        "ars": "600",
+                        "usd": "6"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "800.00",
-                        "usd": "8.00"
+                        "ars": "800",
+                        "usd": "8"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1000.00",
-                        "usd": "10.00"
+                        "ars": "1000",
+                        "usd": "10"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1200.00",
-                        "usd": "12.00"
+                        "ars": "1200",
+                        "usd": "12"
                       }
                     }
                   ],
@@ -1351,8 +1373,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     "usdChange": 100.0
                   },
                   "priceDifference": {
-                    "arsDifference": "600.00",
-                    "usdDifference": "6.00"
+                    "arsDifference": "600",
+                    "usdDifference": "6"
                   }
                 }
                 """.formatted(from, d1, d2, today);
@@ -1394,36 +1416,36 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "500.00",
-                        "usd": "5.00"
+                        "ars": "500",
+                        "usd": "5"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "700.00",
-                        "usd": "7.00"
+                        "ars": "700",
+                        "usd": "7"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "900.00",
-                        "usd": "9.00"
+                        "ars": "900",
+                        "usd": "9"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1100.00",
-                        "usd": "11.00"
+                        "ars": "1100",
+                        "usd": "11"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1500.00",
-                        "usd": "15.00"
+                        "ars": "1500",
+                        "usd": "15"
                       }
                     }
                   ],
@@ -1432,8 +1454,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     "usdChange": 200.0
                   },
                   "priceDifference": {
-                    "arsDifference": "1000.00",
-                    "usdDifference": "10.00"
+                    "arsDifference": "1000",
+                    "usdDifference": "10"
                   }
                 }
                 """.formatted(from, d1, d2, d3, today);
@@ -1477,43 +1499,43 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "400.00",
-                        "usd": "4.00"
+                        "ars": "400",
+                        "usd": "4"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "600.00",
-                        "usd": "6.00"
+                        "ars": "600",
+                        "usd": "6"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "800.00",
-                        "usd": "8.00"
+                        "ars": "800",
+                        "usd": "8"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1000.00",
-                        "usd": "10.00"
+                        "ars": "1000",
+                        "usd": "10"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1200.00",
-                        "usd": "12.00"
+                        "ars": "1200",
+                        "usd": "12"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1600.00",
-                        "usd": "16.00"
+                        "ars": "1600",
+                        "usd": "16"
                       }
                     }
                   ],
@@ -1522,8 +1544,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     "usdChange": 300.0
                   },
                   "priceDifference": {
-                    "arsDifference": "1200.00",
-                    "usdDifference": "12.00"
+                    "arsDifference": "1200",
+                    "usdDifference": "12"
                   }
                 }
                 """.formatted(from, d1, d2, d3, d4, today);
@@ -1569,50 +1591,50 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "300.00",
-                        "usd": "3.00"
+                        "ars": "300",
+                        "usd": "3"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "500.00",
-                        "usd": "5.00"
+                        "ars": "500",
+                        "usd": "5"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "700.00",
-                        "usd": "7.00"
+                        "ars": "700",
+                        "usd": "7"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "900.00",
-                        "usd": "9.00"
+                        "ars": "900",
+                        "usd": "9"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1100.00",
-                        "usd": "11.00"
+                        "ars": "1100",
+                        "usd": "11"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1300.00",
-                        "usd": "13.00"
+                        "ars": "1300",
+                        "usd": "13"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1800.00",
-                        "usd": "18.00"
+                        "ars": "1800",
+                        "usd": "18"
                       }
                     }
                   ],
@@ -1621,8 +1643,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     "usdChange": 500.0
                   },
                   "priceDifference": {
-                    "arsDifference": "1500.00",
-                    "usdDifference": "15.00"
+                    "arsDifference": "1500",
+                    "usdDifference": "15"
                   }
                 }
                 """.formatted(from, d1, d2, d3, d4, d5, today);
@@ -1670,57 +1692,57 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "200.00",
-                        "usd": "2.00"
+                        "ars": "200",
+                        "usd": "2"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "400.00",
-                        "usd": "4.00"
+                        "ars": "400",
+                        "usd": "4"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "600.00",
-                        "usd": "6.00"
+                        "ars": "600",
+                        "usd": "6"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "800.00",
-                        "usd": "8.00"
+                        "ars": "800",
+                        "usd": "8"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1000.00",
-                        "usd": "10.00"
+                        "ars": "1000",
+                        "usd": "10"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1200.00",
-                        "usd": "12.00"
+                        "ars": "1200",
+                        "usd": "12"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1400.00",
-                        "usd": "14.00"
+                        "ars": "1400",
+                        "usd": "14"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1800.00",
-                        "usd": "18.00"
+                        "ars": "1800",
+                        "usd": "18"
                       }
                     }
                   ],
@@ -1729,8 +1751,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     "usdChange": 800.0
                   },
                   "priceDifference": {
-                    "arsDifference": "1600.00",
-                    "usdDifference": "16.00"
+                    "arsDifference": "1600",
+                    "usdDifference": "16"
                   }
                 }
                 """.formatted(from, d1, d2, d3, d4, d5, d6, today);
@@ -1808,57 +1830,57 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "200.00",
-                        "usd": "2.00"
+                        "ars": "200",
+                        "usd": "2"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "400.00",
-                        "usd": "4.00"
+                        "ars": "400",
+                        "usd": "4"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "600.00",
-                        "usd": "6.00"
+                        "ars": "600",
+                        "usd": "6"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "800.00",
-                        "usd": "8.00"
+                        "ars": "800",
+                        "usd": "8"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1000.00",
-                        "usd": "10.00"
+                        "ars": "1000",
+                        "usd": "10"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1200.00",
-                        "usd": "12.00"
+                        "ars": "1200",
+                        "usd": "12"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1400.00",
-                        "usd": "14.00"
+                        "ars": "1400",
+                        "usd": "14"
                       }
                     },
                     {
                       "date": "%s",
                       "balance": {
-                        "ars": "1800.00",
-                        "usd": "18.00"
+                        "ars": "1800",
+                        "usd": "18"
                       }
                     }
                   ],
@@ -1867,8 +1889,8 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                     "usdChange": 800.0
                   },
                   "priceDifference": {
-                    "arsDifference": "1600.00",
-                    "usdDifference": "16.00"
+                    "arsDifference": "1600",
+                    "usdDifference": "16"
                   }
                 }
                 """.formatted(from, d1, d2, d3, d4, d5, d6, today);
@@ -1883,6 +1905,15 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
 
         assertEquals(200, response.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(response.asString()));
+    }
+
+    private void assertStringSchema(JsonNode schema) {
+        var type = schema.get("type");
+        assertTrue(
+                type != null && (type.isString() && "string".equals(type.stringValue())
+                        || type.isArray() && type.toString().contains("\"string\"")),
+                () -> "Expected string schema, got: " + schema
+        );
     }
 
     private void seedCedears(List<String> tickers) {
@@ -1911,7 +1942,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var spyResponse = new CedearClientResponse(
                 "SPY",
                 "SPDR S&P 500 ETF Trust",
-                new Price("50000", "33"),
+                new Price(new BigDecimal("50000"), new BigDecimal("33")),
                 new LastDayChange(new BigDecimal("5.0"), new BigDecimal("1.0")),
                 20L,
                 "RAVA",
@@ -1920,7 +1951,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         var aaplResponse = new CedearClientResponse(
                 "AAPL",
                 "Apple Inc.",
-                new Price("158000", "131.60"),
+                new Price(new BigDecimal("158000"), new BigDecimal("131.60")),
                 new LastDayChange(new BigDecimal("1.0"), new BigDecimal("5.0")),
                 20L,
                 "RAVA",

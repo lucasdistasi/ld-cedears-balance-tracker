@@ -39,22 +39,22 @@ class TransactionServiceClientTest {
     private static final Map<String, HistoricalCedearSummaryResponse> HISTORICAL_SUMMARIES = Map.of(
             "SPY", new HistoricalCedearSummaryResponse(
                     new HistoricalAverageBuySellPriceResponse(
-                            new AveragePriceResponse("45000", "30.50"),
-                            new AveragePriceResponse("48000", "32.50")
+                            new AveragePriceResponse(new BigDecimal("45000"), new BigDecimal("30.50")),
+                            new AveragePriceResponse(new BigDecimal("48000"), new BigDecimal("32.50"))
                     ),
                     new HistoricalPnlResponse(
-                            new PnlByCurrency("3000", "6.67", "5000", "11.11"),
-                            new PnlByCurrency("2", "6.56", "3.73", "12.23")
+                            new PnlByCurrency(new BigDecimal("3000"), "6.67", new BigDecimal("5000"), "11.11"),
+                            new PnlByCurrency(new BigDecimal("2"), "6.56", new BigDecimal("3.73"), "12.23")
                     )
             ),
             "IWM", new HistoricalCedearSummaryResponse(
                     new HistoricalAverageBuySellPriceResponse(
-                            new AveragePriceResponse("42000", "27.60"),
-                            new AveragePriceResponse("45000", "29.10")
+                            new AveragePriceResponse(new BigDecimal("42000"), new BigDecimal("27.60")),
+                            new AveragePriceResponse(new BigDecimal("45000"), new BigDecimal("29.10"))
                     ),
                     new HistoricalPnlResponse(
-                            new PnlByCurrency("3000", "7.14", "2320", "5.52"),
-                            new PnlByCurrency("1.50", "5.43", "0.64", "2.15")
+                            new PnlByCurrency(new BigDecimal("3000"), "7.14", new BigDecimal("2320"), "5.52"),
+                            new PnlByCurrency(new BigDecimal("1.50"), "5.43", new BigDecimal("0.64"), "2.15")
                     )
             )
     );

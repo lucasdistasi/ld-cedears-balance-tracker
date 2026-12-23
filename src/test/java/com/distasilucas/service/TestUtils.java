@@ -23,7 +23,7 @@ public class TestUtils {
         return new CedearClientResponse(
                 "SPY",
                 "SPDR S&P 500 ETF Trust",
-                new Price("50000", "33"),
+                new Price(new BigDecimal("50000"), new BigDecimal("33")),
                 new LastDayChange(new BigDecimal("1.25"), new BigDecimal("0.75")),
                 20L,
                 "RAVA",
@@ -35,7 +35,7 @@ public class TestUtils {
         return new CedearClientResponse(
                 "AAPL",
                 "Apple Inc.",
-                new Price("158000", "131.60"),
+                new Price(new BigDecimal("158000"), new BigDecimal("131.60")),
                 new LastDayChange(new BigDecimal("0.85"), new BigDecimal("0.40")),
                 10L,
                 "RAVA",
