@@ -50,6 +50,14 @@ quarkus:
     category:
       "com.distasilucas":
         level: INFO
+  # Temporary workaround for the Quarkus 4 split-package warning introduced by
+  # quarkus-cache-api. Remove this once the upstream fix is included in our Quarkus version.
+  # This only suppresses the warning; it does not fix the upstream split package.
+  # Issue: https://github.com/quarkusio/quarkus/issues/58780
+  # PR: https://github.com/quarkusio/quarkus/pull/59058
+  arc:
+    ignored-split-packages:
+      - io.quarkus.cache
   micrometer:
     export:
       prometheus:
@@ -58,7 +66,13 @@ quarkus:
       http-server:
         enabled: true
       jvm: true
+  # Quarkus 4 enables OpenTelemetry metrics by default. Keep Micrometer/Prometheus
+  # as this service's metrics pipeline and use OpenTelemetry for traces only.
+  # https://quarkus.io/blog/quarkus-4-0-released/
+  # https://quarkus.io/guides/opentelemetry-metrics/
   otel:
+    metrics:
+      enabled: false
     sdk:
       disabled: true
     service:

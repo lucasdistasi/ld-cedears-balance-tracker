@@ -39,8 +39,7 @@ class RedisCacheInvalidationServiceTest {
     private KeyCommands<String> keyCommandsMock;
 
     @Mock
-    @SuppressWarnings("rawtypes")
-    private KeyScanCursor cursorMock;
+    private KeyScanCursor<String> cursorMock;
 
     private RedisCacheInvalidationService service;
 
@@ -206,8 +205,7 @@ class RedisCacheInvalidationServiceTest {
         return set;
     }
 
-    @SuppressWarnings({"rawtypes"})
-    private void stubScanBatches(List<Set> batches) {
+    private void stubScanBatches(List<Set<String>> batches) {
         var booleans = batches.stream().map(b -> !b.isEmpty()).toList();
         var size = Math.max(booleans.size(), 1);
         var hasNext = new Boolean[size];

@@ -35,12 +35,12 @@ public class DateBalanceRepository implements PanacheRepositoryBase<DateBalanceE
                 """;
 
         getEntityManager()
-                .createNativeQuery(query)
+                .createNativeStatement(query)
                 .setParameter("id", entity.getId())
                 .setParameter("balance", entity.getBalance())
                 .setParameter("usdBalance", entity.getUsdBalance())
                 .setParameter("date", entity.getDate())
-                .executeUpdate();
+                .execute();
 
         log.debug("Upserted DateBalanceEntity {}", entity);
     }

@@ -48,12 +48,12 @@ public class CedearRepository implements PanacheRepositoryBase<CedearEntity, UUI
                 """;
 
         getEntityManager()
-                .createNativeQuery(query)
+                .createNativeStatement(query)
                 .setParameter("id", UUID.randomUUID())
                 .setParameter("ticker", ticker)
                 .setParameter("quantity", quantity)
                 .setParameter("brokerId", brokerId)
-                .executeUpdate();
+                .execute();
     }
 
     /**
@@ -78,10 +78,10 @@ public class CedearRepository implements PanacheRepositoryBase<CedearEntity, UUI
                 """;
 
         return getEntityManager()
-                .createNativeQuery(query)
+                .createNativeStatement(query)
                 .setParameter("ticker", ticker)
                 .setParameter("quantity", quantity)
                 .setParameter("brokerId", brokerId)
-                .executeUpdate();
+                .execute();
     }
 }

@@ -39,7 +39,7 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
             FROM brokers b
             WHERE b.id = :brokerId
             FOR UPDATE
-            """)
+            """, Integer.class)
                 .setParameter("brokerId", brokerId)
                 .getResultList();
 
@@ -47,7 +47,7 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
             return false;
         }
 
-        return ((Number) results.getFirst()).intValue() == 1;
+        return results.getFirst() == 1;
     }
 
     public void validateNameDoesNotExists(String name) {
