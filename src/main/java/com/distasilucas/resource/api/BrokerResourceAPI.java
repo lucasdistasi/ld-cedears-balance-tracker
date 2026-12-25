@@ -1,7 +1,7 @@
 package com.distasilucas.resource.api;
 
 import com.distasilucas.model.request.BrokerRequest;
-import com.distasilucas.model.response.BrokerResponse;
+import com.distasilucas.model.response.BrokerManagementResponse;
 import com.distasilucas.model.response.ErrorResponse;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -36,13 +36,15 @@ public interface BrokerResourceAPI {
             description = "Broker found",
             content = @Content(
                     mediaType = "application/json",
-                    schema = @Schema(implementation = BrokerResponse.class),
+                    schema = @Schema(implementation = BrokerManagementResponse.class),
                     examples = @ExampleObject(
                             name = "Broker found",
                             value = """
                                     {
                                       "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
-                                      "name": "Balanz"
+                                      "name": "Balanz",
+                                      "canEdit": true,
+                                      "canDelete": true
                                     }
                                     """
                     )
@@ -129,18 +131,22 @@ public interface BrokerResourceAPI {
             description = "Retrieve all brokers",
             content = @Content(
                     mediaType = "application/json",
-                    schema = @Schema(implementation = BrokerResponse[].class),
+                    schema = @Schema(implementation = BrokerManagementResponse[].class),
                     examples = @ExampleObject(
                             name = "Brokers list",
                             value = """
                                     [
                                       {
                                         "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
-                                        "name": "Balanz"
+                                        "name": "Balanz",
+                                        "canEdit": true,
+                                        "canDelete": true
                                       },
                                       {
                                         "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-                                        "name": "IOL"
+                                        "name": "IOL",
+                                        "canEdit": true,
+                                        "canDelete": true
                                       }
                                     ]
                                     """
@@ -176,13 +182,15 @@ public interface BrokerResourceAPI {
             description = "Broker created successfully",
             content = @Content(
                     mediaType = "application/json",
-                    schema = @Schema(implementation = BrokerResponse.class),
+                    schema = @Schema(implementation = BrokerManagementResponse.class),
                     examples = @ExampleObject(
                             name = "Broker created",
                             value = """
                                     {
                                       "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
-                                      "name": "Balanz"
+                                      "name": "Balanz",
+                                      "canEdit": true,
+                                      "canDelete": true
                                     }
                                     """
                     )
@@ -259,13 +267,15 @@ public interface BrokerResourceAPI {
             description = "Broker updated successfully",
             content = @Content(
                     mediaType = "application/json",
-                    schema = @Schema(implementation = BrokerResponse.class),
+                    schema = @Schema(implementation = BrokerManagementResponse.class),
                     examples = @ExampleObject(
                             name = "Broker updated",
                             value = """
                                     {
                                       "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
-                                      "name": "Balanz"
+                                      "name": "Balanz",
+                                      "canEdit": true,
+                                      "canDelete": true
                                     }
                                     """
                     )

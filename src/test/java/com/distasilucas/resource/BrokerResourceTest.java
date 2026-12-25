@@ -1,6 +1,6 @@
 package com.distasilucas.resource;
 
-import com.distasilucas.entity.BrokerEntity;
+import com.distasilucas.model.response.BrokerManagementResponse;
 import com.distasilucas.service.BrokerService;
 import com.distasilucas.service.TestUtils;
 import jakarta.ws.rs.core.Response;
@@ -11,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.distasilucas.service.TestUtils.BROKER_ID;
 import static com.distasilucas.service.TestUtils.brokerEntity;
@@ -38,9 +39,10 @@ class BrokerResourceTest {
     @Test
     void shouldReturnOkWithBrokerById() {
         var expectedBroker = brokerEntity();
-        var expectedResponse = expectedBroker.toResponse();
+        var expectedResponse = new BrokerManagementResponse(BROKER_ID, "BALANZ", true, true);
 
         when(brokerService.findById(BROKER_ID)).thenReturn(expectedBroker);
+        when(brokerService.hasAssociatedCedearsForRead(BROKER_ID)).thenReturn(false);
 
         try (Response response = brokerResource.findById(BROKER_ID_STRING)) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
@@ -48,16 +50,16 @@ class BrokerResourceTest {
         }
 
         verify(brokerService).findById(BROKER_ID);
+        verify(brokerService).hasAssociatedCedearsForRead(BROKER_ID);
     }
 
     @Test
     void shouldReturnOkWithAllBrokers() {
         var expectedBrokers = List.of(brokerEntity());
-        var expectedResponse = expectedBrokers.stream()
-                .map(BrokerEntity::toResponse)
-                .toList();
+        var expectedResponse = List.of(new BrokerManagementResponse(BROKER_ID, "BALANZ", true, true));
 
         when(brokerService.findAll()).thenReturn(expectedBrokers);
+        when(brokerService.findBrokerIdsWithAssociatedCedears(List.of(BROKER_ID))).thenReturn(Set.of());
 
         try (Response response = brokerResource.findAll()) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
@@ -65,6 +67,7 @@ class BrokerResourceTest {
         }
 
         verify(brokerService).findAll();
+        verify(brokerService).findBrokerIdsWithAssociatedCedears(List.of(BROKER_ID));
     }
 
     @Test
@@ -83,9 +86,10 @@ class BrokerResourceTest {
     void shouldReturnCreatedWithSavedBroker() {
         var request = brokerRequest();
         var expectedBroker = brokerEntity();
-        var expectedResponse = expectedBroker.toResponse();
+        var expectedResponse = new BrokerManagementResponse(BROKER_ID, "BALANZ", true, true);
 
         when(brokerService.save(request)).thenReturn(expectedBroker);
+        when(brokerService.hasAssociatedCedearsForRead(BROKER_ID)).thenReturn(false);
 
         try (var response = brokerResource.save(request)) {
             assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
@@ -93,15 +97,17 @@ class BrokerResourceTest {
         }
 
         verify(brokerService).save(request);
+        verify(brokerService).hasAssociatedCedearsForRead(BROKER_ID);
     }
 
     @Test
     void shouldReturnOkWithUpdatedBroker() {
         var request = brokerRequest();
         var expectedBroker = brokerEntity();
-        var expectedResponse = expectedBroker.toResponse();
+        var expectedResponse = new BrokerManagementResponse(BROKER_ID, "BALANZ", true, true);
 
         when(brokerService.update(BROKER_ID, request)).thenReturn(expectedBroker);
+        when(brokerService.hasAssociatedCedearsForRead(BROKER_ID)).thenReturn(false);
 
         try (var response = brokerResource.update(BROKER_ID_STRING, request)) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
@@ -109,6 +115,7 @@ class BrokerResourceTest {
         }
 
         verify(brokerService).update(BROKER_ID, request);
+        verify(brokerService).hasAssociatedCedearsForRead(BROKER_ID);
     }
 
     @Test

@@ -4,18 +4,20 @@ import com.distasilucas.AbstractRedisIntegrationTest;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
-import tools.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import static com.distasilucas.constants.Constants.CONSTRAINT_VIOLATION_DETAIL;
 import static com.distasilucas.constants.Constants.PROBLEM_DETAILS_MEDIA_TYPE;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
 class BrokerResourceIT extends AbstractRedisIntegrationTest {
@@ -68,7 +70,9 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "id": "%s",
-                  "name": "BALANZ"
+                  "name": "BALANZ",
+                  "canEdit": true,
+                  "canDelete": true
                 }
                 """.formatted(id);
 
@@ -177,11 +181,15 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
                 [
                   {
                     "id": "%s",
-                    "name": "BALANZ"
+                    "name": "BALANZ",
+                    "canEdit": true,
+                    "canDelete": true
                   },
                   {
                     "id": "%s",
-                    "name": "IOL"
+                    "name": "IOL",
+                    "canEdit": true,
+                    "canDelete": true
                   }
                 ]
                 """.formatted(balanzId, iolId);
@@ -190,6 +198,44 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
         assertEquals(201, iolPostResponse.statusCode());
         assertEquals(200, getResponse.statusCode());
         assertEquals(objectMapper.readTree(expectedJson), objectMapper.readTree(getResponse.asString()));
+    }
+
+    @Test
+    void shouldReturnFreshEditAndDeleteCapabilitiesWhenCachedBrokerHasAssociatedCedears() {
+        var requestBody = """
+                {
+                  "name": "Balanz"
+                }
+                """;
+        var postResponse = given()
+                .contentType(ContentType.JSON)
+                .body(requestBody)
+                .when()
+                .post("/v1/brokers")
+                .then()
+                .extract()
+                .response();
+        var id = objectMapper.readTree(postResponse.asString()).get("id").asString();
+
+        var initialListResponse = given().when().get("/v1/brokers").then().extract().response();
+        assertTrue(objectMapper.readTree(initialListResponse.asString()).get(0).get("canEdit").asBoolean());
+        assertTrue(objectMapper.readTree(initialListResponse.asString()).get(0).get("canDelete").asBoolean());
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            var broker = brokerRepository.findById(java.util.UUID.fromString(id));
+            cedearRepository.persist(new CedearEntity("SPY", 1L, broker));
+        });
+
+        var updatedListResponse = given().when().get("/v1/brokers").then().extract().response();
+        var updatedBrokerResponse = objectMapper.readTree(updatedListResponse.asString()).get(0);
+
+        assertFalse(updatedBrokerResponse.get("canEdit").asBoolean());
+        assertFalse(updatedBrokerResponse.get("canDelete").asBoolean());
+
+        var getByIdResponse = given().when().get("/v1/brokers/" + id).then().extract().response();
+        var brokerByIdResponse = objectMapper.readTree(getByIdResponse.asString());
+        assertFalse(brokerByIdResponse.get("canEdit").asBoolean());
+        assertFalse(brokerByIdResponse.get("canDelete").asBoolean());
     }
 
     @Test
@@ -227,7 +273,9 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "id": "%s",
-                  "name": "BALANZ"
+                  "name": "BALANZ",
+                  "canEdit": true,
+                  "canDelete": true
                 }
                 """.formatted(id);
 
@@ -384,7 +432,9 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "id": "%s",
-                  "name": "IOL"
+                  "name": "IOL",
+                  "canEdit": true,
+                  "canDelete": true
                 }
                 """.formatted(id);
 
@@ -426,7 +476,9 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "id": "%s",
-                  "name": "BALANZ"
+                  "name": "BALANZ",
+                  "canEdit": true,
+                  "canDelete": true
                 }
                 """.formatted(id);
 
@@ -473,7 +525,9 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
         var expectedJson = """
                 {
                   "id": "%s",
-                  "name": "BALANZ"
+                  "name": "BALANZ",
+                  "canEdit": false,
+                  "canDelete": false
                 }
                 """.formatted(id);
 
