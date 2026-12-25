@@ -14,7 +14,9 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.distasilucas.constants.Constants.BROKER_NOT_FOUND;
@@ -39,6 +41,14 @@ public class BrokerService {
 
                     return new ApiException(message, Response.Status.NOT_FOUND);
                 });
+    }
+
+    public boolean hasAssociatedCedearsForRead(UUID brokerId) {
+        return brokerRepository.hasAssociatedCedearsForRead(brokerId);
+    }
+
+    public Set<UUID> findBrokerIdsWithAssociatedCedears(Collection<UUID> brokerIds) {
+        return brokerRepository.findBrokerIdsWithAssociatedCedears(brokerIds);
     }
 
     @Transactional

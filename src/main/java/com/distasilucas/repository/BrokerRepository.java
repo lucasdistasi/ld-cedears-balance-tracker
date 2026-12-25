@@ -7,12 +7,44 @@ import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.core.Response;
 
+import java.util.Collection;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.distasilucas.constants.Constants.BROKER_NOT_FOUND;
 
 @ApplicationScoped
 public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUID> {
+
+    public boolean hasAssociatedCedearsForRead(UUID brokerId) {
+        String query = """
+                SELECT cedear.id
+                FROM CedearEntity cedear
+                WHERE cedear.broker.id = :brokerId
+                """;
+        return !getEntityManager()
+                .createQuery(query, UUID.class)
+                .setParameter("brokerId", brokerId)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
+    public Set<UUID> findBrokerIdsWithAssociatedCedears(Collection<UUID> brokerIds) {
+        if (brokerIds.isEmpty()) {
+            return Set.of();
+        }
+
+        var query = """
+                SELECT DISTINCT cedear.broker.id
+                FROM CedearEntity cedear
+                WHERE cedear.broker.id IN :brokerIds
+                """;
+        return Set.copyOf(getEntityManager()
+                .createQuery(query, UUID.class)
+                .setParameter("brokerIds", brokerIds)
+                .getResultList());
+    }
 
     /**
      * Returns whether the broker has any associated cedears, while holding a
@@ -31,15 +63,17 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
      * being more efficient than a full COUNT.
      */
     public boolean hasAssociatedCedears(UUID brokerId) {
-        var results = getEntityManager().createNativeQuery("""
-            SELECT CASE 
-                     WHEN EXISTS (SELECT 1 FROM cedears WHERE broker_id = :brokerId) THEN 1 
-                     ELSE 0 
-                   END
-            FROM brokers b
-            WHERE b.id = :brokerId
-            FOR UPDATE
-            """, Integer.class)
+        var query = """
+                SELECT CASE
+                         WHEN EXISTS (SELECT 1 FROM cedears WHERE broker_id = :brokerId) THEN 1
+                         ELSE 0
+                       END
+                FROM brokers b
+                WHERE b.id = :brokerId
+                FOR UPDATE
+                """;
+        var results = getEntityManager()
+                .createNativeQuery(query, Integer.class)
                 .setParameter("brokerId", brokerId)
                 .getResultList();
 
@@ -51,7 +85,8 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
     }
 
     public void validateNameDoesNotExists(String name) {
-        var exists = find("name ILIKE ?1", name)
+        var query = "name ILIKE ?1";
+        var exists = find(query, name)
                 .firstResultOptional();
 
         if (exists.isPresent()) {
@@ -61,7 +96,8 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
     }
 
     public void validateNameDoesNotExists(String name, UUID excludingBrokerId) {
-        var exists = find("name ILIKE ?1 and id <> ?2", name, excludingBrokerId)
+        var query = "name ILIKE ?1 and id <> ?2";
+        var exists = find(query, name, excludingBrokerId)
                 .firstResultOptional();
 
         if (exists.isPresent()) {
@@ -72,7 +108,8 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
 
     public BrokerEntity update(UUID id, BrokerRequest brokerRequest) {
         var brokerName = brokerRequest.name();
-        var result = update("name = ?1 where id = ?2", brokerName, id);
+        var query = "name = ?1 where id = ?2";
+        var result = update(query, brokerName, id);
 
         if (result == 0) {
             var message = String.format(BROKER_NOT_FOUND, id);
