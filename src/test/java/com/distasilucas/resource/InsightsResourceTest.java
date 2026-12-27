@@ -6,7 +6,7 @@ import com.distasilucas.model.DateRange;
 import com.distasilucas.model.external.CedearSummaryResponse;
 import com.distasilucas.model.external.CedearTopGainerResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
-import com.distasilucas.model.response.BrokerResponse;
+import com.distasilucas.model.response.BrokerSummary;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerCedearHolding;
@@ -244,7 +244,7 @@ class InsightsResourceTest {
     @Test
     void shouldReturnOkWithBrokerPortfolioInsights() {
         var expectedResponse = new BrokerPortfolioInsightsResponse(
-                new BrokerResponse(BROKER_ID, "Balanz"),
+                new BrokerSummary(BROKER_ID, "Balanz"),
                 new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
                 List.of(new BrokerCedearHolding(
                         "SPY",

@@ -2,9 +2,10 @@ package com.distasilucas.service;
 
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.Broker;
+import com.distasilucas.model.BrokerManagement;
 import com.distasilucas.model.event.CacheInvalidationTrigger;
 import com.distasilucas.model.event.CacheInvalidationTriggerEvent;
-import com.distasilucas.model.request.BrokerRequest;
 import com.distasilucas.repository.BrokerRepository;
 import jakarta.enterprise.event.Event;
 import jakarta.ws.rs.core.Response;
@@ -19,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.distasilucas.service.TestUtils.BROKER_ID;
@@ -27,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -51,14 +53,12 @@ class BrokerServiceTest {
     }
 
     @Test
-    void shouldReturnBrokerById() {
-        var broker = TestUtils.brokerEntity();
-
-        when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.of(broker));
+    void shouldReturnBrokerByIdWithoutExposingPersistenceEntity() {
+        when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.of(TestUtils.brokerEntity()));
 
         var result = brokerService.findById(BROKER_ID);
 
-        assertEquals(broker, result);
+        assertEquals(TestUtils.broker(), result);
         verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
     }
 
@@ -74,124 +74,130 @@ class BrokerServiceTest {
     }
 
     @Test
-    void shouldSaveBrokerSuccessfully() {
-        var brokerRequest = TestUtils.brokerRequest();
-        var brokerEntityCaptor = ArgumentCaptor.forClass(BrokerEntity.class);
-        var cacheEventCaptor = ArgumentCaptor.forClass(CacheInvalidationTriggerEvent.class);
+    void shouldReturnManagementStateWhenFindingBrokerById() {
+        when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.of(TestUtils.brokerEntity()));
+        when(brokerRepositoryMock.hasAssociatedCedearsForRead(BROKER_ID)).thenReturn(true);
 
-        doNothing().when(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
-        doNothing().when(brokerRepositoryMock).persist(brokerEntityCaptor.capture());
+        var result = brokerService.findByIdForManagement(BROKER_ID);
 
-        var result = brokerService.save(brokerRequest);
-
-        assertEquals(brokerEntityCaptor.getValue(), result);
-        verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name());
-        verify(brokerRepositoryMock).persist(brokerEntityCaptor.getValue());
-        verify(cacheInvalidationEventMock).fire(cacheEventCaptor.capture());
-
-        var event = cacheEventCaptor.getValue();
-        assertEquals(CacheInvalidationTrigger.BROKER_SAVED, event.trigger());
-        assertNull(event.brokerId());
-        assertNull(null, event.ticker());
+        assertEquals(new BrokerManagement(TestUtils.broker(), false, false), result);
+        verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
+        verify(brokerRepositoryMock).hasAssociatedCedearsForRead(BROKER_ID);
     }
 
     @Test
-    void shouldUpdateBrokerSuccessfully() {
-        var brokerRequest = new BrokerRequest("IOL");
+    void shouldSaveBrokerAndReturnManagementState() {
+        var brokerName = "Balanz";
+        var eventCaptor = ArgumentCaptor.forClass(CacheInvalidationTriggerEvent.class);
+
+        when(brokerRepositoryMock.persistBroker(brokerName)).thenReturn(TestUtils.brokerEntity());
+
+        var result = brokerService.save(brokerName);
+
+        assertEquals(new BrokerManagement(TestUtils.broker(), true, true), result);
+        verify(brokerRepositoryMock).validateNameDoesNotExists(brokerName);
+        verify(brokerRepositoryMock).persistBroker(brokerName);
+        verify(cacheInvalidationEventMock).fire(eventCaptor.capture());
+
+        var event = eventCaptor.getValue();
+        assertEquals(CacheInvalidationTrigger.BROKER_SAVED, event.trigger());
+        assertNull(event.brokerId());
+        assertNull(event.ticker());
+    }
+
+    @Test
+    void shouldUpdateBrokerAndReturnManagementState() {
+        var brokerName = "IOL";
         var existingEntity = TestUtils.brokerEntity();
-        var updatedEntity = new BrokerEntity(BROKER_ID, "IOL");
+        var updatedEntity = new BrokerEntity(BROKER_ID, brokerName);
 
-        when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(false);
         when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.of(existingEntity));
-        doNothing().when(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name(), BROKER_ID);
-        when(brokerRepositoryMock.update(BROKER_ID, brokerRequest)).thenReturn(updatedEntity);
+        when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(false);
+        when(brokerRepositoryMock.update(existingEntity, brokerName)).thenReturn(updatedEntity);
 
-        var result = brokerService.update(BROKER_ID, brokerRequest);
+        var result = brokerService.update(BROKER_ID, brokerName);
 
-        assertEquals(updatedEntity, result);
+        assertEquals(new BrokerManagement(new Broker(BROKER_ID, brokerName), true, true), result);
         InOrder repositoryCalls = inOrder(brokerRepositoryMock);
         repositoryCalls.verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
         repositoryCalls.verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
-        repositoryCalls.verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name(), BROKER_ID);
-        repositoryCalls.verify(brokerRepositoryMock).update(BROKER_ID, brokerRequest);
+        repositoryCalls.verify(brokerRepositoryMock).validateNameDoesNotExists(brokerName, BROKER_ID);
+        repositoryCalls.verify(brokerRepositoryMock).update(existingEntity, brokerName);
         verifyBrokerMutatedEvent(BROKER_ID, CacheInvalidationTrigger.BROKER_MUTATED);
     }
 
     @Test
-    void shouldSkipPersistenceAndCacheInvalidationWhenBrokerNameIsUnchanged() {
-        var brokerRequest = new BrokerRequest("BALANZ");
-        var existingBroker = TestUtils.brokerEntity();
+    void shouldReturnCurrentManagementStateWhenBrokerNameIsUnchanged() {
+        when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.of(TestUtils.brokerEntity()));
+        when(brokerRepositoryMock.hasAssociatedCedearsForRead(BROKER_ID)).thenReturn(true);
 
-        when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.of(existingBroker));
+        var result = brokerService.update(BROKER_ID, "BALANZ");
 
-        var result = brokerService.update(BROKER_ID, brokerRequest);
-
-        assertEquals(existingBroker, result);
+        assertEquals(new BrokerManagement(TestUtils.broker(), false, false), result);
         verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
+        verify(brokerRepositoryMock).hasAssociatedCedearsForRead(BROKER_ID);
         verify(brokerRepositoryMock, never()).hasAssociatedCedears(BROKER_ID);
-        verify(brokerRepositoryMock, never()).validateNameDoesNotExists(any(String.class), any(UUID.class));
-        verify(brokerRepositoryMock, never()).update(BROKER_ID, brokerRequest);
+        verify(brokerRepositoryMock, never()).update(any(BrokerEntity.class), anyString());
         verify(cacheInvalidationEventMock, never()).fire(any());
     }
 
     @Test
     void shouldThrowNotFoundBeforeCheckingAssociationsWhenUpdatingMissingBroker() {
-        var brokerRequest = new BrokerRequest("BALANZ");
         when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.empty());
 
-        var exception = assertThrows(ApiException.class, () -> brokerService.update(BROKER_ID, brokerRequest));
+        var exception = assertThrows(ApiException.class, () -> brokerService.update(BROKER_ID, "BALANZ"));
 
         assertEquals(404, exception.getStatusCode());
         assertEquals("Broker with id 'b1767d88-1f8f-4245-87fc-ac10cb2ffb6c' not found", exception.getMessage());
         verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
         verify(brokerRepositoryMock, never()).hasAssociatedCedears(BROKER_ID);
-        verify(brokerRepositoryMock, never()).validateNameDoesNotExists(any(String.class), any(UUID.class));
-        verify(brokerRepositoryMock, never()).update(BROKER_ID, brokerRequest);
+        verify(brokerRepositoryMock, never()).update(any(BrokerEntity.class), anyString());
         verify(cacheInvalidationEventMock, never()).fire(any());
     }
 
     @Test
     void shouldNotUpdateOrInvalidateCachesWhenRequestedNameAlreadyExists() {
-        var brokerRequest = new BrokerRequest("IOL");
+        var brokerName = "IOL";
+
         when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.of(TestUtils.brokerEntity()));
         when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(false);
         doThrow(new ApiException("Broker with name IOL already exists", Response.Status.CONFLICT))
                 .when(brokerRepositoryMock)
-                .validateNameDoesNotExists(brokerRequest.name(), BROKER_ID);
+                .validateNameDoesNotExists(brokerName, BROKER_ID);
 
-        var exception = assertThrows(ApiException.class, () -> brokerService.update(BROKER_ID, brokerRequest));
+        var exception = assertThrows(ApiException.class, () -> brokerService.update(BROKER_ID, brokerName));
 
         assertEquals(409, exception.getStatusCode());
         assertEquals("Broker with name IOL already exists", exception.getMessage());
         InOrder repositoryCalls = inOrder(brokerRepositoryMock);
         repositoryCalls.verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
         repositoryCalls.verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
-        repositoryCalls.verify(brokerRepositoryMock).validateNameDoesNotExists(brokerRequest.name(), BROKER_ID);
-        verify(brokerRepositoryMock, never()).update(BROKER_ID, brokerRequest);
+        repositoryCalls.verify(brokerRepositoryMock).validateNameDoesNotExists(brokerName, BROKER_ID);
+        verify(brokerRepositoryMock, never()).update(any(BrokerEntity.class), anyString());
         verify(cacheInvalidationEventMock, never()).fire(any());
     }
 
     @Test
-    void shouldRetrieveAllBrokers() {
-        var brokerEntity = TestUtils.brokerEntity();
+    void shouldReturnAllBrokersWithManagementStateUsingOneBatchLookup() {
+        when(brokerRepositoryMock.listAll()).thenReturn(List.of(TestUtils.brokerEntity()));
+        when(brokerRepositoryMock.findBrokerIdsWithAssociatedCedears(List.of(BROKER_ID))).thenReturn(Set.of(BROKER_ID));
 
-        when(brokerRepositoryMock.listAll()).thenReturn(List.of(brokerEntity));
+        var result = brokerService.findAllForManagement();
 
-        var result = brokerService.findAll();
-
-        assertEquals(1, result.size());
-        assertEquals(List.of(brokerEntity), result);
+        assertEquals(List.of(new BrokerManagement(TestUtils.broker(), false, false)), result);
         verify(brokerRepositoryMock).listAll();
+        verify(brokerRepositoryMock).findBrokerIdsWithAssociatedCedears(List.of(BROKER_ID));
     }
 
     @Test
-    void shouldReturnEmptyWhenRetrievingAllBrokers() {
+    void shouldReturnEmptyListWithoutCheckingAssociatedCedearsWhenNoBrokersExist() {
         when(brokerRepositoryMock.listAll()).thenReturn(Collections.emptyList());
 
-        var result = brokerService.findAll();
+        var result = brokerService.findAllForManagement();
 
         assertTrue(result.isEmpty());
         verify(brokerRepositoryMock).listAll();
+        verify(brokerRepositoryMock, never()).findBrokerIdsWithAssociatedCedears(any());
     }
 
     @Test
@@ -207,7 +213,7 @@ class BrokerServiceTest {
     }
 
     @Test
-    void shouldNotDeleteBrokerWhenNotFound() {
+    void shouldNotInvalidateCachesWhenBrokerWasNotFoundDuringDelete() {
         when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(false);
         when(brokerRepositoryMock.deleteById(BROKER_ID)).thenReturn(false);
 
@@ -219,7 +225,7 @@ class BrokerServiceTest {
     }
 
     @Test
-    void shouldThrowApiExceptionWhenBrokerHasAssociatedCedears() {
+    void shouldThrowApiExceptionWhenBrokerHasAssociatedCedearsDuringDelete() {
         when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(true);
 
         var exception = assertThrows(ApiException.class, () -> brokerService.deleteById(BROKER_ID));
@@ -234,12 +240,10 @@ class BrokerServiceTest {
 
     @Test
     void shouldThrowApiExceptionWhenUpdatingBrokerWithAssociatedCedears() {
-        var brokerRequest = new BrokerRequest("IOL");
         when(brokerRepositoryMock.findByIdOptional(BROKER_ID)).thenReturn(Optional.of(TestUtils.brokerEntity()));
-
         when(brokerRepositoryMock.hasAssociatedCedears(BROKER_ID)).thenReturn(true);
 
-        var exception = assertThrows(ApiException.class, () -> brokerService.update(BROKER_ID, brokerRequest));
+        var exception = assertThrows(ApiException.class, () -> brokerService.update(BROKER_ID, "IOL"));
 
         assertEquals(409, exception.getStatusCode());
         assertEquals("Cannot update broker", exception.getMessage());
@@ -247,9 +251,8 @@ class BrokerServiceTest {
         InOrder repositoryCalls = inOrder(brokerRepositoryMock);
         repositoryCalls.verify(brokerRepositoryMock).findByIdOptional(BROKER_ID);
         repositoryCalls.verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
-        verify(brokerRepositoryMock).hasAssociatedCedears(BROKER_ID);
-        verify(brokerRepositoryMock, never()).validateNameDoesNotExists(any(String.class), any(UUID.class));
-        verify(brokerRepositoryMock, never()).update(BROKER_ID, brokerRequest);
+        verify(brokerRepositoryMock, never()).validateNameDoesNotExists("IOL", BROKER_ID);
+        verify(brokerRepositoryMock, never()).update(any(BrokerEntity.class), anyString());
         verify(cacheInvalidationEventMock, never()).fire(any());
     }
 
@@ -260,6 +263,6 @@ class BrokerServiceTest {
         var event = captor.getValue();
         assertEquals(expectedTrigger, event.trigger());
         assertEquals(expectedBrokerId, event.brokerId());
-        assertNull(null, event.ticker());
+        assertNull(event.ticker());
     }
 }

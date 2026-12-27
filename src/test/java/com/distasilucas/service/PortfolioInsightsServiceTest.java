@@ -7,7 +7,7 @@ import com.distasilucas.exception.ApiException;
 import com.distasilucas.mapper.PortfolioInsightsMapper;
 import com.distasilucas.model.external.CedearPriceResponse;
 import com.distasilucas.model.response.BalanceSummaryResponse;
-import com.distasilucas.model.response.BrokerResponse;
+import com.distasilucas.model.response.BrokerSummary;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerCedearHolding;
 import com.distasilucas.model.response.insights.BrokerPortfolioInsightsResponse;
@@ -596,7 +596,7 @@ class PortfolioInsightsServiceTest {
         var spy = new CedearEntity(UUID.randomUUID(), "SPY", 20L, broker);
         var qqq = new CedearEntity(UUID.randomUUID(), "QQQ", 5L, broker);
 
-        when(brokerServiceMock.findById(TestUtils.BROKER_ID)).thenReturn(broker);
+        when(brokerServiceMock.findById(TestUtils.BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearServiceMock.findAllByBrokerId(TestUtils.BROKER_ID)).thenReturn(List.of(spy, qqq));
         when(cedearsClientMock.retrieveCedearPrices(Set.of("SPY", "QQQ"))).thenReturn(Map.of(
                 "SPY", new CedearPriceResponse(new BigDecimal("75000"), new BigDecimal("62.50")),
@@ -604,7 +604,7 @@ class PortfolioInsightsServiceTest {
         ));
 
         var expected = new BrokerPortfolioInsightsResponse(
-                new BrokerResponse(TestUtils.BROKER_ID, "Balanz"),
+                new BrokerSummary(TestUtils.BROKER_ID, "Balanz"),
                 new Balance(new BigDecimal("2290000.00"), new BigDecimal("1908.00")),
                 List.of(
                         new BrokerCedearHolding(
@@ -632,7 +632,7 @@ class PortfolioInsightsServiceTest {
 
     @Test
     void shouldReturnEmptyBrokerInsightsWhenExistingBrokerHasNoCedears() {
-        when(brokerServiceMock.findById(TestUtils.BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(TestUtils.BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearServiceMock.findAllByBrokerId(TestUtils.BROKER_ID)).thenReturn(Collections.emptyList());
 
         var result = portfolioInsightsService.retrieveBrokerPortfolioInsights(TestUtils.BROKER_ID);

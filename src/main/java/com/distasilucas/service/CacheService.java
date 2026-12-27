@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import static com.distasilucas.constants.Constants.FIND_ALL_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.FIND_BROKER_BY_ID_CACHE;
+import static com.distasilucas.constants.Constants.FIND_BROKER_MANAGEMENT_BY_ID_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BROKER_PORTFOLIO_CACHE;
@@ -26,6 +27,7 @@ public class CacheService {
 
     @LoggedCacheEvict
     @CacheInvalidate(cacheName = FIND_BROKER_BY_ID_CACHE)
+    @CacheInvalidate(cacheName = FIND_BROKER_MANAGEMENT_BY_ID_CACHE)
     @CacheInvalidate(cacheName = INSIGHTS_BROKER_PORTFOLIO_CACHE)
     @CacheInvalidateAll(cacheName = FIND_ALL_BROKERS_CACHE)
     public void evictBrokerCaches(UUID id) {
@@ -52,9 +54,11 @@ public class CacheService {
     @CacheInvalidateAll(cacheName = INSIGHTS_BROKERS_CACHE)
     @CacheInvalidateAll(cacheName = INSIGHTS_BROKER_PORTFOLIO_CACHE)
     @CacheInvalidateAll(cacheName = INSIGHTS_CEDEARS_CHANGE_CACHE)
+    @CacheInvalidateAll(cacheName = FIND_ALL_BROKERS_CACHE)
+    @CacheInvalidateAll(cacheName = FIND_BROKER_MANAGEMENT_BY_ID_CACHE)
     @CacheInvalidate(cacheName = INSIGHTS_CEDEAR_DETAILS_CACHE)
-    public void evictInsightsCachesOnTransaction(String ticker) {
-        log.debug("Invalidating insights caches after transaction for ticker [{}]", ticker);
+    public void evictCachesOnCedearTransaction(String ticker) {
+        log.debug("Invalidating caches after CEDEAR transaction for ticker [{}]", ticker);
     }
 
     @LoggedCacheEvict

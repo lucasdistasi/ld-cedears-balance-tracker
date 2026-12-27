@@ -970,7 +970,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         when(cedearsServiceClient.retrieveCedearPrices(anyCollection()))
                 .thenReturn(Map.of("SPY", new CedearPriceResponse(new BigDecimal("100"), new BigDecimal("1"))));
 
-        cacheService.evictInsightsCachesOnTransaction("SPY");
+        cacheService.evictCachesOnCedearTransaction("SPY");
 
         var firstHoldingsResponse = given()
                 .when()
@@ -997,7 +997,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
         assertEquals(200, cachedHoldingsResponse.statusCode());
         assertEquals("200", cachedHoldingsResponse.jsonPath().getString("balance.ars"));
 
-        cacheService.evictInsightsCachesOnTransaction("SPY");
+        cacheService.evictCachesOnCedearTransaction("SPY");
 
         var updatedHoldingsResponse = given()
                 .when()

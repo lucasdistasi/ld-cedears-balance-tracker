@@ -199,9 +199,9 @@ public class TransactionService {
         var broker = context.broker();
         var ccl = context.ccl();
         var ticker = request.ticker();
-        var aggregateId = ticker + "_" + broker.getId();
+        var aggregateId = ticker + "_" + broker.id();
 
-        var transactionEvent = request.toTransactionEvent(context.idempotencyKey(), broker.getName(), ccl);
+        var transactionEvent = request.toTransactionEvent(context.idempotencyKey(), broker.name(), ccl);
 
         outboxPublisherService.publishOutboxEvent(aggregateId, transactionTopic, transactionEvent);
 

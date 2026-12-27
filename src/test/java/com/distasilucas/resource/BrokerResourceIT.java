@@ -4,6 +4,7 @@ import com.distasilucas.AbstractRedisIntegrationTest;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.repository.BrokerRepository;
 import com.distasilucas.repository.CedearRepository;
+import com.distasilucas.service.CacheService;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
@@ -27,6 +28,9 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
 
     @Inject
     CedearRepository cedearRepository;
+
+    @Inject
+    CacheService cacheService;
 
     @Inject
     ObjectMapper objectMapper;
@@ -221,10 +225,15 @@ class BrokerResourceIT extends AbstractRedisIntegrationTest {
         assertTrue(objectMapper.readTree(initialListResponse.asString()).get(0).get("canEdit").asBoolean());
         assertTrue(objectMapper.readTree(initialListResponse.asString()).get(0).get("canDelete").asBoolean());
 
+        var initialBrokerResponse = given().when().get("/v1/brokers/" + id).then().extract().response();
+        assertTrue(objectMapper.readTree(initialBrokerResponse.asString()).get("canEdit").asBoolean());
+        assertTrue(objectMapper.readTree(initialBrokerResponse.asString()).get("canDelete").asBoolean());
+
         QuarkusTransaction.requiringNew().run(() -> {
             var broker = brokerRepository.findById(java.util.UUID.fromString(id));
             cedearRepository.persist(new CedearEntity("SPY", 1L, broker));
         });
+        cacheService.evictCachesOnCedearTransaction("SPY");
 
         var updatedListResponse = given().when().get("/v1/brokers").then().extract().response();
         var updatedBrokerResponse = objectMapper.readTree(updatedListResponse.asString()).get(0);

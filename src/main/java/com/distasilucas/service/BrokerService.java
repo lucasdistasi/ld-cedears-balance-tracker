@@ -2,8 +2,9 @@ package com.distasilucas.service;
 
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.exception.ApiException;
+import com.distasilucas.model.Broker;
+import com.distasilucas.model.BrokerManagement;
 import com.distasilucas.model.event.CacheInvalidationTriggerEvent;
-import com.distasilucas.model.request.BrokerRequest;
 import com.distasilucas.repository.BrokerRepository;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -14,14 +15,13 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.Collection;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static com.distasilucas.constants.Constants.BROKER_NOT_FOUND;
 import static com.distasilucas.constants.Constants.FIND_ALL_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.FIND_BROKER_BY_ID_CACHE;
+import static com.distasilucas.constants.Constants.FIND_BROKER_MANAGEMENT_BY_ID_CACHE;
 
 @Slf4j
 @ApplicationScoped
@@ -32,52 +32,39 @@ public class BrokerService {
     private final Event<CacheInvalidationTriggerEvent> cacheInvalidationEvent;
 
     @CacheResult(cacheName = FIND_BROKER_BY_ID_CACHE)
-    public BrokerEntity findById(UUID id) {
+    public Broker findById(UUID id) {
         log.debug("Retrieving broker by id {}", id);
 
-        return brokerRepository.findByIdOptional(id)
-                .orElseThrow(() -> {
-                    var message = String.format(BROKER_NOT_FOUND, id);
-
-                    return new ApiException(message, Response.Status.NOT_FOUND);
-                });
+        return toModel(findBrokerEntityOrThrow(id));
     }
 
-    public boolean hasAssociatedCedearsForRead(UUID brokerId) {
-        return brokerRepository.hasAssociatedCedearsForRead(brokerId);
-    }
-
-    public Set<UUID> findBrokerIdsWithAssociatedCedears(Collection<UUID> brokerIds) {
-        return brokerRepository.findBrokerIdsWithAssociatedCedears(brokerIds);
+    @CacheResult(cacheName = FIND_BROKER_MANAGEMENT_BY_ID_CACHE)
+    public BrokerManagement findByIdForManagement(UUID id) {
+        var broker = toModel(findBrokerEntityOrThrow(id));
+        return toManagement(broker, brokerRepository.hasAssociatedCedearsForRead(id));
     }
 
     @Transactional
-    public BrokerEntity save(BrokerRequest brokerRequest) {
-        log.info("Saving broker {}", brokerRequest);
-        validateNameDoesNotExists(brokerRequest.name());
-        var entity = new BrokerEntity(brokerRequest.name());
-
-        brokerRepository.persist(entity);
-        log.info("Saved Broker {}", entity);
+    public BrokerManagement save(String brokerName) {
+        log.info("Saving broker {}", brokerName);
+        validateNameDoesNotExists(brokerName);
+        var broker = toModel(brokerRepository.persistBroker(brokerName));
+        log.info("Saved Broker {}", broker);
         cacheInvalidationEvent.fire(CacheInvalidationTriggerEvent.brokerSaved());
 
-        return entity;
+        return toManagement(broker, false);
     }
 
     @Transactional
-    public BrokerEntity update(UUID id, BrokerRequest brokerRequest) {
+    public BrokerManagement update(UUID id, String brokerName) {
         log.info("Updating broker with id {}", id);
 
-        var existingBroker = brokerRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ApiException(
-                        String.format(BROKER_NOT_FOUND, id),
-                        Response.Status.NOT_FOUND
-                ));
-        var brokerName = brokerRequest.name();
+        var existingBrokerEntity = findBrokerEntityOrThrow(id);
+        var existingBroker = toModel(existingBrokerEntity);
 
-        if (brokerName.equalsIgnoreCase(existingBroker.getName())) {
+        if (brokerName.equalsIgnoreCase(existingBroker.name())) {
             log.debug("Broker with id {} already has the requested name", id);
-            return existingBroker;
+            return toManagement(existingBroker, brokerRepository.hasAssociatedCedearsForRead(id));
         }
 
         if (brokerRepository.hasAssociatedCedears(id)) {
@@ -91,18 +78,33 @@ public class BrokerService {
 
         brokerRepository.validateNameDoesNotExists(brokerName, id);
 
-        var entity = brokerRepository.update(id, brokerRequest);
+        var broker = toModel(brokerRepository.update(existingBrokerEntity, brokerName));
         log.info("Updated broker in database with id {}. New name is {}", id, brokerName);
         cacheInvalidationEvent.fire(CacheInvalidationTriggerEvent.brokerMutated(id));
 
-        return entity;
+        return toManagement(broker, false);
     }
 
     @CacheResult(cacheName = FIND_ALL_BROKERS_CACHE)
-    public List<BrokerEntity> findAll() {
+    public List<BrokerManagement> findAllForManagement() {
         log.debug("Retrieving all brokers");
 
-        return brokerRepository.listAll();
+        var entities = brokerRepository.listAll();
+        if (entities.isEmpty()) {
+            return List.of();
+        }
+
+        var brokers = entities.stream()
+                .map(this::toModel)
+                .toList();
+        var brokerIds = brokers.stream()
+                .map(Broker::id)
+                .toList();
+        var brokerIdsWithAssociatedCedears = brokerRepository.findBrokerIdsWithAssociatedCedears(brokerIds);
+
+        return brokers.stream()
+                .map(broker -> toManagement(broker, brokerIdsWithAssociatedCedears.contains(broker.id())))
+                .toList();
     }
 
     @Transactional
@@ -128,9 +130,27 @@ public class BrokerService {
         }
     }
 
+    private BrokerManagement toManagement(Broker broker, boolean hasAssociatedCedears) {
+        var canManage = !hasAssociatedCedears;
+        return new BrokerManagement(broker, canManage, canManage);
+    }
+
+    private Broker toModel(BrokerEntity entity) {
+        return new Broker(entity.getId(), entity.getName());
+    }
+
     private void validateNameDoesNotExists(String name) {
         log.debug("Validating if name {} already exists", name);
 
         brokerRepository.validateNameDoesNotExists(name);
+    }
+
+    private BrokerEntity findBrokerEntityOrThrow(UUID id) {
+        return brokerRepository.findByIdOptional(id)
+                .orElseThrow(() -> {
+                    var message = String.format(BROKER_NOT_FOUND, id);
+
+                    return new ApiException(message, Response.Status.NOT_FOUND);
+                });
     }
 }

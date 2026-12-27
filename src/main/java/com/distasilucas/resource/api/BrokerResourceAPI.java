@@ -1,7 +1,7 @@
 package com.distasilucas.resource.api;
 
 import com.distasilucas.model.request.BrokerRequest;
-import com.distasilucas.model.response.BrokerManagementResponse;
+import com.distasilucas.model.response.BrokerResponse;
 import com.distasilucas.model.response.ErrorResponse;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -36,7 +36,7 @@ public interface BrokerResourceAPI {
             description = "Broker found",
             content = @Content(
                     mediaType = "application/json",
-                    schema = @Schema(implementation = BrokerManagementResponse.class),
+                    schema = @Schema(implementation = BrokerResponse.class),
                     examples = @ExampleObject(
                             name = "Broker found",
                             value = """
@@ -131,7 +131,7 @@ public interface BrokerResourceAPI {
             description = "Retrieve all brokers",
             content = @Content(
                     mediaType = "application/json",
-                    schema = @Schema(implementation = BrokerManagementResponse[].class),
+                    schema = @Schema(implementation = BrokerResponse[].class),
                     examples = @ExampleObject(
                             name = "Brokers list",
                             value = """
@@ -182,7 +182,7 @@ public interface BrokerResourceAPI {
             description = "Broker created successfully",
             content = @Content(
                     mediaType = "application/json",
-                    schema = @Schema(implementation = BrokerManagementResponse.class),
+                    schema = @Schema(implementation = BrokerResponse.class),
                     examples = @ExampleObject(
                             name = "Broker created",
                             value = """
@@ -267,7 +267,7 @@ public interface BrokerResourceAPI {
             description = "Broker updated successfully",
             content = @Content(
                     mediaType = "application/json",
-                    schema = @Schema(implementation = BrokerManagementResponse.class),
+                    schema = @Schema(implementation = BrokerResponse.class),
                     examples = @ExampleObject(
                             name = "Broker updated",
                             value = """

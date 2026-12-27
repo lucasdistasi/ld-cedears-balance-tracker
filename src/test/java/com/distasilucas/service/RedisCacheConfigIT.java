@@ -12,6 +12,7 @@ import static com.distasilucas.constants.Constants.CEDEAR_CLIENT_TICKER_CACHE;
 import static com.distasilucas.constants.Constants.DOLLAR_CCL_CACHE;
 import static com.distasilucas.constants.Constants.FIND_ALL_BROKERS_CACHE;
 import static com.distasilucas.constants.Constants.FIND_BROKER_BY_ID_CACHE;
+import static com.distasilucas.constants.Constants.FIND_BROKER_MANAGEMENT_BY_ID_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_ALL_CEDEARS_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BALANCE_SUMMARY_CACHE;
 import static com.distasilucas.constants.Constants.INSIGHTS_BROKER_PORTFOLIO_CACHE;
@@ -36,6 +37,7 @@ class RedisCacheConfigIT extends AbstractRedisIntegrationTest {
                 CEDEAR_CLIENT_TICKER_CACHE,
                 DOLLAR_CCL_CACHE,
                 FIND_BROKER_BY_ID_CACHE,
+                FIND_BROKER_MANAGEMENT_BY_ID_CACHE,
                 FIND_ALL_BROKERS_CACHE,
                 INSIGHTS_ALL_CEDEARS_CACHE,
                 INSIGHTS_BALANCE_SUMMARY_CACHE,

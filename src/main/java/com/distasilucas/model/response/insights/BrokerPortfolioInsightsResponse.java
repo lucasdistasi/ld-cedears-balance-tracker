@@ -1,11 +1,11 @@
 package com.distasilucas.model.response.insights;
 
-import com.distasilucas.model.response.BrokerResponse;
+import com.distasilucas.model.response.BrokerSummary;
 
 import java.util.List;
 
 public record BrokerPortfolioInsightsResponse(
-        BrokerResponse broker,
+        BrokerSummary broker,
         Balance balance,
         List<BrokerCedearHolding> cedears
 ) {
