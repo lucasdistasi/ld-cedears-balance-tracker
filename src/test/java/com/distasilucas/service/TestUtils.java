@@ -6,6 +6,7 @@ import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.model.external.CedearClientResponse;
 import com.distasilucas.model.external.LastDayChange;
 import com.distasilucas.model.external.Price;
+import com.distasilucas.model.Broker;
 import com.distasilucas.model.request.BrokerRequest;
 
 import java.math.BigDecimal;
@@ -54,6 +55,13 @@ public class TestUtils {
 
     public static BrokerEntity brokerEntity() {
         return new BrokerEntity(
+                UUID.fromString("b1767d88-1f8f-4245-87fc-ac10cb2ffb6c"),
+                "Balanz"
+        );
+    }
+
+    public static Broker broker() {
+        return new Broker(
                 UUID.fromString("b1767d88-1f8f-4245-87fc-ac10cb2ffb6c"),
                 "Balanz"
         );

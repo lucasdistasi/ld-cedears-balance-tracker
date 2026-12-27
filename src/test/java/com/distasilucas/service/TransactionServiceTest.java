@@ -107,7 +107,7 @@ class TransactionServiceTest {
                 cedearEntity.getBroker()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
         when(cedearServiceMock.subtractQuantityIfEnough("SPY", 20L, BROKER_ID)).thenReturn(1);
@@ -139,7 +139,7 @@ class TransactionServiceTest {
                 TestUtils.brokerEntity()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
         when(cedearServiceMock.subtractQuantityIfEnough("SPY", 10L, BROKER_ID)).thenReturn(1);
@@ -165,9 +165,9 @@ class TransactionServiceTest {
                 BROKER_ID,
                 LocalDateTime.now()
         );
-        var brokerEntity = TestUtils.brokerEntity();
+        var broker = TestUtils.broker();
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(brokerEntity);
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(broker);
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
 
@@ -196,7 +196,7 @@ class TransactionServiceTest {
                 TestUtils.brokerEntity()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearServiceMock.subtractQuantityIfEnough("SPY", 20L, BROKER_ID)).thenReturn(1);
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
@@ -220,7 +220,7 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
         when(cedearServiceMock.subtractQuantityIfEnough("SPY", 1L, BROKER_ID)).thenReturn(0);
@@ -247,7 +247,7 @@ class TransactionServiceTest {
         );
         var cedearEntity = TestUtils.cedearEntity();
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
         when(cedearServiceMock.subtractQuantityIfEnough("SPY", 21L, BROKER_ID)).thenReturn(0);
@@ -273,7 +273,7 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(null);
 
@@ -296,7 +296,7 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(BigDecimal.ZERO);
 
@@ -318,7 +318,7 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(new BigDecimal("-1"));
 
@@ -340,7 +340,7 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenThrow(new ApiException("Cedear not found", Response.Status.NOT_FOUND));
         lenient().when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
 
@@ -360,7 +360,7 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("SPY")).thenThrow(new AssertionError("unexpected linkage failure"));
 
         var exception = assertThrows(ApiException.class, () -> transactionService.execute(IDEMPOTENCY_KEY, transactionRequest));
@@ -382,7 +382,7 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         lenient().when(cedearsServiceClientMock.findByTicker("SPY")).thenReturn(TestUtils.cedear());
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class)))
                 .thenThrow(new ApiException("CCL upstream failed", Response.Status.BAD_GATEWAY));
@@ -403,7 +403,7 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("INVALID")).thenReturn(null);
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
 
@@ -429,7 +429,7 @@ class TransactionServiceTest {
                 LocalDateTime.now()
         );
 
-        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.brokerEntity());
+        when(brokerServiceMock.findById(BROKER_ID)).thenReturn(TestUtils.broker());
         when(cedearsServiceClientMock.findByTicker("INVALID")).thenReturn(null);
         when(arsDollarServiceClientMock.findCclMidPriceByDate(any(LocalDate.class))).thenReturn(CCL_VALUE);
 

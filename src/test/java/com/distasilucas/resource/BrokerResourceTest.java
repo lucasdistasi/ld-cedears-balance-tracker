@@ -1,6 +1,8 @@
 package com.distasilucas.resource;
 
-import com.distasilucas.model.response.BrokerManagementResponse;
+import com.distasilucas.model.Broker;
+import com.distasilucas.model.BrokerManagement;
+import com.distasilucas.model.response.BrokerResponse;
 import com.distasilucas.service.BrokerService;
 import com.distasilucas.service.TestUtils;
 import jakarta.ws.rs.core.Response;
@@ -11,14 +13,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Set;
 
 import static com.distasilucas.service.TestUtils.BROKER_ID;
-import static com.distasilucas.service.TestUtils.brokerEntity;
 import static com.distasilucas.service.TestUtils.brokerRequest;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,85 +38,79 @@ class BrokerResourceTest {
     }
 
     @Test
-    void shouldReturnOkWithBrokerById() {
-        var expectedBroker = brokerEntity();
-        var expectedResponse = new BrokerManagementResponse(BROKER_ID, "BALANZ", true, true);
+    void shouldReturnOkWithBrokerByIdUsingOneServiceCall() {
+        var management = management(true);
+        var expectedResponse = new BrokerResponse(BROKER_ID, "BALANZ", true, true);
 
-        when(brokerService.findById(BROKER_ID)).thenReturn(expectedBroker);
-        when(brokerService.hasAssociatedCedearsForRead(BROKER_ID)).thenReturn(false);
+        when(brokerService.findByIdForManagement(BROKER_ID)).thenReturn(management);
 
         try (Response response = brokerResource.findById(BROKER_ID_STRING)) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(brokerService).findById(BROKER_ID);
-        verify(brokerService).hasAssociatedCedearsForRead(BROKER_ID);
+        verify(brokerService).findByIdForManagement(BROKER_ID);
+        verifyNoMoreInteractions(brokerService);
     }
 
     @Test
-    void shouldReturnOkWithAllBrokers() {
-        var expectedBrokers = List.of(brokerEntity());
-        var expectedResponse = List.of(new BrokerManagementResponse(BROKER_ID, "BALANZ", true, true));
+    void shouldReturnOkWithAllBrokersUsingOneServiceCall() {
+        var expectedResponse = List.of(new BrokerResponse(BROKER_ID, "BALANZ", true, true));
 
-        when(brokerService.findAll()).thenReturn(expectedBrokers);
-        when(brokerService.findBrokerIdsWithAssociatedCedears(List.of(BROKER_ID))).thenReturn(Set.of());
+        when(brokerService.findAllForManagement()).thenReturn(List.of(management(true)));
 
         try (Response response = brokerResource.findAll()) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(brokerService).findAll();
-        verify(brokerService).findBrokerIdsWithAssociatedCedears(List.of(BROKER_ID));
+        verify(brokerService).findAllForManagement();
+        verifyNoMoreInteractions(brokerService);
     }
 
     @Test
     void shouldReturnNoContentWithEmptyBrokerList() {
-        when(brokerService.findAll()).thenReturn(List.of());
+        when(brokerService.findAllForManagement()).thenReturn(List.of());
 
         try (Response response = brokerResource.findAll()) {
             assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
             assertFalse(response.hasEntity());
         }
 
-        verify(brokerService).findAll();
+        verify(brokerService).findAllForManagement();
+        verifyNoMoreInteractions(brokerService);
     }
 
     @Test
-    void shouldReturnCreatedWithSavedBroker() {
+    void shouldReturnCreatedWithSavedBrokerUsingOneServiceCall() {
         var request = brokerRequest();
-        var expectedBroker = brokerEntity();
-        var expectedResponse = new BrokerManagementResponse(BROKER_ID, "BALANZ", true, true);
+        var expectedResponse = new BrokerResponse(BROKER_ID, "BALANZ", true, true);
 
-        when(brokerService.save(request)).thenReturn(expectedBroker);
-        when(brokerService.hasAssociatedCedearsForRead(BROKER_ID)).thenReturn(false);
+        when(brokerService.save(request.name())).thenReturn(management(true));
 
         try (var response = brokerResource.save(request)) {
             assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(brokerService).save(request);
-        verify(brokerService).hasAssociatedCedearsForRead(BROKER_ID);
+        verify(brokerService).save(request.name());
+        verifyNoMoreInteractions(brokerService);
     }
 
     @Test
-    void shouldReturnOkWithUpdatedBroker() {
+    void shouldReturnOkWithUpdatedBrokerUsingOneServiceCall() {
         var request = brokerRequest();
-        var expectedBroker = brokerEntity();
-        var expectedResponse = new BrokerManagementResponse(BROKER_ID, "BALANZ", true, true);
+        var expectedResponse = new BrokerResponse(BROKER_ID, "BALANZ", false, false);
 
-        when(brokerService.update(BROKER_ID, request)).thenReturn(expectedBroker);
-        when(brokerService.hasAssociatedCedearsForRead(BROKER_ID)).thenReturn(false);
+        when(brokerService.update(BROKER_ID, request.name())).thenReturn(management(false));
 
         try (var response = brokerResource.update(BROKER_ID_STRING, request)) {
             assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
             assertEquals(expectedResponse, response.getEntity());
         }
 
-        verify(brokerService).update(BROKER_ID, request);
-        verify(brokerService).hasAssociatedCedearsForRead(BROKER_ID);
+        verify(brokerService).update(BROKER_ID, request.name());
+        verifyNoMoreInteractions(brokerService);
     }
 
     @Test
@@ -126,5 +121,14 @@ class BrokerResourceTest {
         }
 
         verify(brokerService).deleteById(BROKER_ID);
+        verifyNoMoreInteractions(brokerService);
+    }
+
+    private static BrokerManagement management(boolean canManage) {
+        return new BrokerManagement(
+                new Broker(BROKER_ID, "Balanz"),
+                canManage,
+                canManage
+        );
     }
 }

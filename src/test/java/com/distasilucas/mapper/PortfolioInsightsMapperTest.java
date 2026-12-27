@@ -4,9 +4,10 @@ import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.CedearEntity;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.model.BalanceShare;
+import com.distasilucas.model.Broker;
 import com.distasilucas.model.BrokerCedearBalance;
 import com.distasilucas.model.response.BalanceSummaryResponse;
-import com.distasilucas.model.response.BrokerResponse;
+import com.distasilucas.model.response.BrokerSummary;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerCedearHolding;
@@ -112,7 +113,7 @@ class PortfolioInsightsMapperTest {
 
     @Test
     void shouldMapBrokerPortfolioAndRoundTotalBalances() {
-        var broker = new BrokerEntity(UUID.randomUUID(), "Balanz");
+        var broker = new Broker(UUID.randomUUID(), "Balanz");
         var holding = new BrokerCedearHolding(
                 "SPY",
                 20L,
@@ -120,7 +121,7 @@ class PortfolioInsightsMapperTest {
                 new PercentageAllocation(100.0, 100.0)
         );
         var expected = new BrokerPortfolioInsightsResponse(
-                new BrokerResponse(broker.getId(), "Balanz"),
+                new BrokerSummary(broker.id(), "Balanz"),
                 new Balance(new BigDecimal("100.01"), new BigDecimal("10.01")),
                 List.of(holding)
         );

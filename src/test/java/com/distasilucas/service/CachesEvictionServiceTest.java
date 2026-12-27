@@ -59,7 +59,7 @@ class CachesEvictionServiceTest {
         cachesEvictionService.onCacheInvalidation(CacheInvalidationTriggerEvent.cedearBought(ticker));
 
         var inOrder = inOrder(cacheServiceMock, redisCacheInvalidationServiceMock);
-        inOrder.verify(cacheServiceMock).evictInsightsCachesOnTransaction(ticker);
+        inOrder.verify(cacheServiceMock).evictCachesOnCedearTransaction(ticker);
         inOrder.verify(redisCacheInvalidationServiceMock).invalidate(CEDEAR_BOUGHT_EVENT);
         inOrder.verifyNoMoreInteractions();
     }
@@ -71,7 +71,7 @@ class CachesEvictionServiceTest {
         cachesEvictionService.onCacheInvalidation(CacheInvalidationTriggerEvent.cedearSold(ticker));
 
         var inOrder = inOrder(cacheServiceMock, redisCacheInvalidationServiceMock);
-        inOrder.verify(cacheServiceMock).evictInsightsCachesOnTransaction(ticker);
+        inOrder.verify(cacheServiceMock).evictCachesOnCedearTransaction(ticker);
         inOrder.verify(redisCacheInvalidationServiceMock).invalidate(CEDEAR_SOLD_EVENT);
         inOrder.verifyNoMoreInteractions();
     }

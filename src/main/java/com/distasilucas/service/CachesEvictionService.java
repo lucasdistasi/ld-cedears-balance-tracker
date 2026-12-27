@@ -6,9 +6,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.TransactionPhase;
 import jakarta.inject.Inject;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor(onConstructor_ = {@Inject})
 public class CachesEvictionService {
@@ -27,7 +25,7 @@ public class CachesEvictionService {
                 cacheService.evictInsightsCedearDetails();
             }
             case CEDEAR_BOUGHT, CEDEAR_SOLD -> {
-                cacheService.evictInsightsCachesOnTransaction(event.ticker());
+                cacheService.evictCachesOnCedearTransaction(event.ticker());
                 redisCacheInvalidationService.invalidate(event.trigger().crossServiceEventType());
             }
             case DATE_BALANCE_UPDATED -> {

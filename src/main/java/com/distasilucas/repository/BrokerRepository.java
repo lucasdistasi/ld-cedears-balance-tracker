@@ -2,7 +2,6 @@ package com.distasilucas.repository;
 
 import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.exception.ApiException;
-import com.distasilucas.model.request.BrokerRequest;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.core.Response;
@@ -10,8 +9,6 @@ import jakarta.ws.rs.core.Response;
 import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
-
-import static com.distasilucas.constants.Constants.BROKER_NOT_FOUND;
 
 @ApplicationScoped
 public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUID> {
@@ -30,20 +27,21 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
                 .isEmpty();
     }
 
-    public Set<UUID> findBrokerIdsWithAssociatedCedears(Collection<UUID> brokerIds) {
-        if (brokerIds.isEmpty()) {
-            return Set.of();
-        }
+    public void validateNameDoesNotExists(String name) {
+        var query = "name ILIKE ?1";
+        var exists = find(query, name)
+                .firstResultOptional();
 
-        var query = """
-                SELECT DISTINCT cedear.broker.id
-                FROM CedearEntity cedear
-                WHERE cedear.broker.id IN :brokerIds
-                """;
-        return Set.copyOf(getEntityManager()
-                .createQuery(query, UUID.class)
-                .setParameter("brokerIds", brokerIds)
-                .getResultList());
+        if (exists.isPresent()) {
+            var message = String.format("Broker with name %s already exists", name);
+            throw new ApiException(message, Response.Status.CONFLICT);
+        }
+    }
+
+    public BrokerEntity persistBroker(String name) {
+        var entity = new BrokerEntity(name);
+        persist(entity);
+        return entity;
     }
 
     /**
@@ -84,17 +82,6 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
         return results.getFirst() == 1;
     }
 
-    public void validateNameDoesNotExists(String name) {
-        var query = "name ILIKE ?1";
-        var exists = find(query, name)
-                .firstResultOptional();
-
-        if (exists.isPresent()) {
-            var message = String.format("Broker with name %s already exists", name);
-            throw new ApiException(message, Response.Status.CONFLICT);
-        }
-    }
-
     public void validateNameDoesNotExists(String name, UUID excludingBrokerId) {
         var query = "name ILIKE ?1 and id <> ?2";
         var exists = find(query, name, excludingBrokerId)
@@ -106,16 +93,25 @@ public class BrokerRepository implements PanacheRepositoryBase<BrokerEntity, UUI
         }
     }
 
-    public BrokerEntity update(UUID id, BrokerRequest brokerRequest) {
-        var brokerName = brokerRequest.name();
-        var query = "name = ?1 where id = ?2";
-        var result = update(query, brokerName, id);
+    public BrokerEntity update(BrokerEntity broker, String brokerName) {
+        broker.setName(brokerName);
+        return broker;
+    }
 
-        if (result == 0) {
-            var message = String.format(BROKER_NOT_FOUND, id);
-            throw new ApiException(message, Response.Status.NOT_FOUND);
+    public Set<UUID> findBrokerIdsWithAssociatedCedears(Collection<UUID> brokerIds) {
+        if (brokerIds.isEmpty()) {
+            return Set.of();
         }
 
-        return brokerRequest.toUpdatedEntity(id);
+        var query = """
+                SELECT DISTINCT cedear.broker.id
+                FROM CedearEntity cedear
+                WHERE cedear.broker.id IN :brokerIds
+                """;
+        return Set.copyOf(getEntityManager()
+                .createQuery(query, UUID.class)
+                .setParameter("brokerIds", brokerIds)
+                .getResultList());
     }
+
 }

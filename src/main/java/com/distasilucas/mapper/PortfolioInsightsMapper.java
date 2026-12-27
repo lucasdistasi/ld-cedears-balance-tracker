@@ -1,11 +1,11 @@
 package com.distasilucas.mapper;
 
-import com.distasilucas.entity.BrokerEntity;
 import com.distasilucas.entity.DateBalanceEntity;
 import com.distasilucas.model.BalanceShare;
+import com.distasilucas.model.Broker;
 import com.distasilucas.model.BrokerCedearBalance;
 import com.distasilucas.model.response.BalanceSummaryResponse;
-import com.distasilucas.model.response.BrokerResponse;
+import com.distasilucas.model.response.BrokerSummary;
 import com.distasilucas.model.response.insights.Balance;
 import com.distasilucas.model.response.insights.BrokerBalanceResponse;
 import com.distasilucas.model.response.insights.BrokerCedearHolding;
@@ -15,7 +15,6 @@ import com.distasilucas.model.response.insights.NetChange;
 import com.distasilucas.model.response.insights.PercentageAllocation;
 import com.distasilucas.model.response.insights.PercentageChange;
 import com.distasilucas.model.response.insights.TopCedearResponse;
-
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.math.BigDecimal;
@@ -87,13 +86,13 @@ public class PortfolioInsightsMapper {
     }
 
     public BrokerPortfolioInsightsResponse toBrokerPortfolioInsightsResponse(
-            BrokerEntity broker,
+            Broker broker,
             BigDecimal totalArs,
             BigDecimal totalUsd,
             List<BrokerCedearHolding> holdings
     ) {
         return new BrokerPortfolioInsightsResponse(
-                new BrokerResponse(broker.getId(), broker.getName()),
+                new BrokerSummary(broker.id(), broker.name()),
                 new Balance(
                         totalArs.setScale(2, RoundingMode.HALF_UP),
                         totalUsd.setScale(2, RoundingMode.HALF_UP)

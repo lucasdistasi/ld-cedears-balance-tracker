@@ -1,8 +1,8 @@
 package com.distasilucas.resource;
 
-import com.distasilucas.entity.BrokerEntity;
+import com.distasilucas.model.BrokerManagement;
 import com.distasilucas.model.request.BrokerRequest;
-import com.distasilucas.model.response.BrokerManagementResponse;
+import com.distasilucas.model.response.BrokerResponse;
 import com.distasilucas.resource.api.BrokerResourceAPI;
 import com.distasilucas.service.BrokerService;
 import jakarta.inject.Inject;
@@ -21,28 +21,22 @@ public class BrokerResource implements BrokerResourceAPI {
 
     @Override
     public Response findById(@PathParam("id") @UUID(message = "id must be a valid UUID") String id) {
-        var brokerId = java.util.UUID.fromString(id);
-        var brokerEntity = brokerService.findById(brokerId);
-        var hasAssociatedCedears = brokerService.hasAssociatedCedearsForRead(brokerId);
-        var response = toResponse(brokerEntity, !hasAssociatedCedears);
+        var management = brokerService.findByIdForManagement(java.util.UUID.fromString(id));
+        var response = toResponse(management);
 
         return Response.ok(response).build();
     }
 
     @Override
     public Response findAll() {
-        var brokers = brokerService.findAll();
+        var brokers = brokerService.findAllForManagement();
 
         if (brokers.isEmpty()) {
             return Response.noContent().build();
         }
 
-        var brokerIds = brokers.stream()
-                .map(BrokerEntity::getId)
-                .toList();
-        var brokerIdsWithAssociatedCedears = brokerService.findBrokerIdsWithAssociatedCedears(brokerIds);
         var response = brokers.stream()
-                .map(broker -> toResponse(broker, !brokerIdsWithAssociatedCedears.contains(broker.getId())))
+                .map(this::toResponse)
                 .toList();
 
         return Response.ok(response).build();
@@ -50,8 +44,8 @@ public class BrokerResource implements BrokerResourceAPI {
 
     @Override
     public Response save(@Valid BrokerRequest brokerRequest) {
-        var brokerEntity = brokerService.save(brokerRequest);
-        var response = toResponse(brokerEntity, !brokerService.hasAssociatedCedearsForRead(brokerEntity.getId()));
+        var management = brokerService.save(brokerRequest.name());
+        var response = toResponse(management);
 
         return Response.status(Response.Status.CREATED)
                 .entity(response)
@@ -66,8 +60,8 @@ public class BrokerResource implements BrokerResourceAPI {
 
             @Valid
             BrokerRequest brokerRequest) {
-        var brokerEntity = brokerService.update(java.util.UUID.fromString(id), brokerRequest);
-        var response = toResponse(brokerEntity, !brokerService.hasAssociatedCedearsForRead(brokerEntity.getId()));
+        var management = brokerService.update(java.util.UUID.fromString(id), brokerRequest.name());
+        var response = toResponse(management);
 
         return Response.ok(response).build();
     }
@@ -79,12 +73,12 @@ public class BrokerResource implements BrokerResourceAPI {
         return Response.noContent().build();
     }
 
-    private BrokerManagementResponse toResponse(BrokerEntity broker, boolean canEditAndDelete) {
-        return new BrokerManagementResponse(
-                broker.getId(),
-                broker.getName().toUpperCase(Locale.ROOT),
-                canEditAndDelete,
-                canEditAndDelete
+    private BrokerResponse toResponse(BrokerManagement management) {
+        return new BrokerResponse(
+                management.broker().id(),
+                management.broker().name().toUpperCase(Locale.ROOT),
+                management.canEdit(),
+                management.canDelete()
         );
     }
 }
