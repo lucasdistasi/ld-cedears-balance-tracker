@@ -172,6 +172,7 @@ class CedearInsightsMapperTest {
     @Test
     void shouldMapCedearDetailsAndBrokerHoldings() {
         var holding = new BrokerHolding(
+                UUID.fromString("b1767d88-1f8f-4245-87fc-ac10cb2ffb6c"),
                 "Balanz",
                 20L,
                 new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
@@ -255,7 +256,13 @@ class CedearInsightsMapperTest {
     @Test
     void shouldMapBrokerHoldingFieldsAndBalances() {
         var cedearEntity = cedearEntity();
-        var expected = new BrokerHolding("Balanz", 20L, new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")), 100.0);
+        var expected = new BrokerHolding(
+                cedearEntity.getBroker().getId(),
+                "Balanz",
+                20L,
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                100.0
+        );
 
         var brokerHolding = mapper.toBrokerHolding(
                 cedearEntity,

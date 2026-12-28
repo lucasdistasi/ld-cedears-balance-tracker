@@ -279,7 +279,13 @@ class InsightsResourceTest {
         var expectedResponse = new CedearDetailsResponse(
                 new CedearInfo("SPY", "SPDR S&P 500 ETF Trust", 20L, new CurrentPrice(new BigDecimal("50000"), new BigDecimal("33")), new PercentageChange(1.25, 0.75)),
                 new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
-                List.of(new BrokerHolding("Balanz", 20L, new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")), 100.0))
+                List.of(new BrokerHolding(
+                        BROKER_ID,
+                        "Balanz",
+                        20L,
+                        new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                        100.0
+                ))
         );
 
         when(cedearInsightsService.retrieveCedearDetails("SPY")).thenReturn(expectedResponse);

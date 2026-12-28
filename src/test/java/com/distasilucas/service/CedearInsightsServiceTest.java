@@ -545,7 +545,13 @@ class CedearInsightsServiceTest {
                 new PercentageChange(1.25, 0.75)
         );
         var expectedBalances = new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00"));
-        var expectedBrokerHolding = new BrokerHolding("Balanz", 20L, new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")), 100.0);
+        var expectedBrokerHolding = new BrokerHolding(
+                TestUtils.BROKER_ID,
+                "Balanz",
+                20L,
+                new Balance(new BigDecimal("1000000.00"), new BigDecimal("660.00")),
+                100.0
+        );
 
         assertEquals(expectedCedearInfo, result.cedearInfo());
         assertEquals(expectedBalances, result.balance());
@@ -576,10 +582,12 @@ class CedearInsightsServiceTest {
         var iol = result.brokers().stream().filter(b -> b.name().equals("IOL")).findFirst().orElseThrow();
 
         assertEquals(10L, balanz.quantity());
+        assertEquals(broker1.getId(), balanz.brokerId());
         assertEquals(new Balance(new BigDecimal("500000.00"), new BigDecimal("330.00")), balanz.balance());
         assertEquals(50.0, balanz.percentage());
 
         assertEquals(10L, iol.quantity());
+        assertEquals(broker2.getId(), iol.brokerId());
         assertEquals(new Balance(new BigDecimal("500000.00"), new BigDecimal("330.00")), iol.balance());
         assertEquals(50.0, iol.percentage());
     }
@@ -600,7 +608,13 @@ class CedearInsightsServiceTest {
         );
         assertEquals(new Balance(new BigDecimal("0.00"), new BigDecimal("0.00")), result.balance());
         assertEquals(
-                new BrokerHolding("Balanz", 20L, new Balance(new BigDecimal("0.00"), new BigDecimal("0.00")), 100.0),
+                new BrokerHolding(
+                        TestUtils.BROKER_ID,
+                        "Balanz",
+                        20L,
+                        new Balance(new BigDecimal("0.00"), new BigDecimal("0.00")),
+                        100.0
+                ),
                 result.brokers().getFirst()
         );
     }
