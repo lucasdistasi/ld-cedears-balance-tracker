@@ -1070,6 +1070,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   },
                   "brokers": [
                     {
+                      "brokerId": "b1767d88-1f8f-4245-87fc-ac10cb2ffb6c",
                       "name": "Balanz",
                       "quantity": 20,
                       "balance": {
@@ -1130,6 +1131,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                   },
                   "brokers": [
                     {
+                      "brokerId": "b1767d88-1f8f-4245-87fc-ac10cb2ffb6c",
                       "name": "Balanz",
                       "quantity": 10,
                       "balance": {
@@ -1139,6 +1141,7 @@ class InsightsResourceIT extends AbstractRedisIntegrationTest {
                       "percentage": 50.0
                     },
                     {
+                      "brokerId": "b2767d88-1f8f-4245-87fc-ac10cb2ffb6c",
                       "name": "IOL",
                       "quantity": 10,
                       "balance": {

@@ -69,6 +69,7 @@ public class CedearInsightsMapper {
             double percentage
     ) {
         return new BrokerHolding(
+                cedear.getBroker().getId(),
                 cedear.getBroker().getName(),
                 cedear.getQuantity(),
                 new Balance(arsBalance, usdBalance),

@@ -451,6 +451,7 @@ public interface InsightsResourceAPI {
                                       },
                                       "brokers": [
                                         {
+                                          "brokerId": "b1767d88-1f8f-4245-87fc-ac10cb2ffb6c",
                                           "name": "BALANZ",
                                           "quantity": 10,
                                           "balance": {
@@ -460,6 +461,7 @@ public interface InsightsResourceAPI {
                                           "percentage": 50.0
                                         },
                                         {
+                                          "brokerId": "b2767d88-1f8f-4245-87fc-ac10cb2ffb6c",
                                           "name": "IOL",
                                           "quantity": 10,
                                           "balance": {
